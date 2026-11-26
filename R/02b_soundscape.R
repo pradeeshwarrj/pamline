@@ -285,8 +285,8 @@ pam_soundscape_out_dir <- function(cfg) {
 #'     \item{`"maad"`}{A Python script using scikit-maad, run in pamflow's
 #'       soundscape environment (create it once with
 #'       `pam_birdnet_setup("soundscape")`), with `soundscape$workers` worker
-#'       processes. It gives the R engine's numbers (ADI within 0.1%, the
-#'       other indices within rounding) and is faster on long recordings.}
+#'       processes. It gives the R engine's numbers (within rounding) and
+#'       is faster on long recordings.}
 #'   }
 #'   Progress is saved after every `soundscape$batch_size` files (default 50),
 #'   so an interrupted run resumes where it stopped.

@@ -35,6 +35,12 @@ pam_config_read <- function(path) {
   user <- yaml::read_yaml(path)
   if (!is.list(user)) user <- list()
   cfg <- utils::modifyList(defaults, user)
+  # The user's acoustic_indices is a selection, not overrides of the template:
+  # modifyList() would drop indices listed without settings ("ACI:") and keep
+  # template indices the user left out.
+  if (is.list(user$soundscape) && "acoustic_indices" %in% names(user$soundscape)) {
+    cfg$soundscape["acoustic_indices"] <- list(user$soundscape$acoustic_indices)
+  }
 
   config_dir <- dirname(normalizePath(path, winslash = "/", mustWork = TRUE))
   root_dir <- pam_or(cfg$paths$project_root, ".")

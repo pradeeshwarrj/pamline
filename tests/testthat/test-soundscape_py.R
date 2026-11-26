@@ -22,6 +22,17 @@ test_that("settings come from the soundscape section, with per-index overrides",
   expect_equal(d$low_stop_hz, 500)
 })
 
+test_that("the config keeps exactly the indices the user lists, also those without settings", {
+  dir <- withr::local_tempdir()
+  f <- file.path(dir, "config.yml")
+  writeLines(c("paths:", "  project_root: \".\"", "soundscape:", "  acoustic_indices:",
+               "    ACI:", "    ADI:", "      fmax: 24000", "    AEve:", "    M:"), f)
+  cfg <- pam_config_read(f)
+  expect_equal(names(cfg$soundscape$acoustic_indices), c("ACI", "ADI", "AEve", "M"))
+  expect_equal(pam_soundscape_params(cfg)$indices, c("ACI", "ADI", "AEve", "M"))
+  expect_equal(cfg$soundscape$window_mins, 10)               # other soundscape defaults still apply
+})
+
 test_that("script arguments carry the settings", {
   p <- pam_soundscape_params(list(soundscape = list(window_mins = 10,
     acoustic_indices = list(ACI = NULL, Foo = NULL, NDSI = NULL))))
@@ -138,9 +149,7 @@ test_that("the Python engine gives the R engine's numbers on real audio", {
   py_res <- pam_soundscape_run_batch_py(f, pam_soundscape_params(cfg), py)[[1]]
   expect_s3_class(py_res, "data.table")
   expect_equal(py_res$window_end_sec, r$window_end_sec)
-  for (k in c("aci", "aeve", "bio", "h", "m", "ndsi")) {
+  for (k in c("aci", "adi", "aeve", "bio", "h", "m", "ndsi")) {
     expect_equal(py_res[[k]], r[[k]], tolerance = 1e-8, info = k)
   }
-  # ADI comes from scikit-maad, whose frequency bands include the edge rows
-  expect_equal(py_res$adi, r$adi, tolerance = 1e-3)
 })

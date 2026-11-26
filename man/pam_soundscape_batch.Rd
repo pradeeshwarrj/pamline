@@ -27,8 +27,8 @@ Two engines compute the same indices (\code{soundscape$engine}):
 \item{\code{"maad"}}{A Python script using scikit-maad, run in pamflow's
 soundscape environment (create it once with
 \code{pam_birdnet_setup("soundscape")}), with \code{soundscape$workers} worker
-processes. It gives the R engine's numbers (ADI within 0.1\%, the
-other indices within rounding) and is faster on long recordings.}
+processes. It gives the R engine's numbers (within rounding) and
+is faster on long recordings.}
 }
 Progress is saved after every \code{soundscape$batch_size} files (default 50),
 so an interrupted run resumes where it stopped.

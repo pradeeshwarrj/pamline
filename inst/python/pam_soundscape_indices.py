@@ -3,9 +3,10 @@
 
 pamflow starts this script once per batch when `soundscape$engine` is "maad".
 It gives the same numbers as pamflow's R engine, which follows soundecology and
-seewave: ACI and ADI come from scikit-maad, applied to the spectrograms that
-soundecology uses (ACI in 5 s blocks); AEI, BI, NDSI, H and M are ports of the
-soundecology / seewave formulas, because scikit-maad defines those differently.
+seewave: ACI comes from scikit-maad, applied to the spectrogram that
+soundecology uses, in 5 s blocks; ADI, AEI, BI, NDSI, H and M are ports of the
+soundecology / seewave formulas, because scikit-maad defines those differently
+(for ADI and AEI it selects the rows of each frequency band differently).
 
 Inputs
     --files    text file, one audio path per line (UTF-8); WAV or FLAC
@@ -23,10 +24,16 @@ spaced samples (as tuneR::downsample), each window is split into sub-windows,
 each sub-window is high-passed, and the window value is the mean over its
 sub-windows. Only the first channel is used.
 """
+import os
+
+# One math thread per worker: with many workers, numpy's default of one thread
+# per core makes the workers fight over the CPU.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import argparse
 import csv
 import math
-import os
 import sys
 import time
 import traceback
@@ -128,21 +135,20 @@ def band_scores(spec_db, max_freq=10000, db_threshold=-50, freq_step=1000):
 
 
 def adi_aeve(x, sr, want_adi=True, want_aeve=True):
-    """ADI from scikit-maad and AEI (Gini, as soundecology) on one shared spectrogram."""
+    """ADI (Shannon) and AEI (Gini) of the band scores, as soundecology, on one spectrogram."""
     import numpy as np
     wl = int(sr / 10)
     wl += wl % 2
-    spec = spectrogram(x, wl, "hanning")
+    scores = band_scores(20 * np.log10(spectrogram(x, wl, "hanning")))
     out = {}
     if want_adi:
-        from maad import features
-        fn = np.arange(wl // 2) * sr / wl
-        out["adi"] = round(float(features.acoustic_diversity_index(
-            spec, fn, fmin=0, fmax=10000, bin_step=1000, dB_threshold=-50, index="shannon")), 6)
+        p = scores / scores.sum()
+        p = p[p > 0]
+        out["adi"] = round(float(-np.sum(p * np.log(p))), 6)
     if want_aeve:
-        scores = np.sort(band_scores(20 * np.log10(spec)))
-        n = len(scores)
-        out["aeve"] = round(float((2 * np.sum(scores * np.arange(1, n + 1)) / scores.sum() - (n + 1)) / n), 6)
+        s = np.sort(scores)
+        n = len(s)
+        out["aeve"] = round(float((2 * np.sum(s * np.arange(1, n + 1)) / s.sum() - (n + 1)) / n), 6)
     return out
 
 
@@ -170,10 +176,14 @@ def ndsi(x, sr, anthro, bio_band, fft_w=1024):
     win = 0.54 - 0.46 * np.cos(2 * np.pi * np.arange(fft_w) / (fft_w - 1))
     step = fft_w - fft_w // 2 + 1                           # oce::pwelch
     starts = np.arange(0, sr - fft_w + 1, step)
-    seg = np.stack([x[s * sr + st: s * sr + st + fft_w] for s in range(n_sec) for st in starts]) * win
+    frames = np.lib.stride_tricks.sliding_window_view(x[:n_sec * sr].reshape(n_sec, sr), fft_w, axis=1)
+    seg = (frames[:, starts, :] * win).reshape(-1, fft_w)   # one copy; no list of slices
     t = np.arange(1, fft_w + 1) - (fft_w + 1) / 2           # linear detrend, as spec.pgram
-    seg = seg - seg.mean(axis=1, keepdims=True) - np.outer(seg @ t / (fft_w * (fft_w ** 2 - 1) / 12), t)
-    power = np.abs(np.fft.rfft(seg, axis=1))[:, 1:fft_w // 2 + 1] ** 2 / (fft_w * sr)
+    slope = seg @ t / (fft_w * (fft_w ** 2 - 1) / 12)
+    seg -= seg.mean(axis=1, keepdims=True)
+    seg -= slope[:, None] * t
+    z = np.fft.rfft(seg, axis=1)[:, 1:fft_w // 2 + 1]
+    power = (z.real ** 2 + z.imag ** 2) / (fft_w * sr)
     spec = power.mean(axis=0) / np.mean(win ** 2)
 
     def trapz(y):
@@ -222,8 +232,12 @@ def _th(env):
 def h_and_m(x, spec512):
     """H = sh(mean spectrum) * th(Hilbert envelope) (seewave::H); M = median envelope (seewave::M)."""
     import numpy as np
-    from scipy.signal import hilbert
-    env = np.abs(hilbert(x))
+    # Hilbert envelope |x + iH(x)| from real FFTs: half the memory of scipy.signal.hilbert
+    spec = np.fft.rfft(x)
+    spec[0] = 0
+    if len(x) % 2 == 0:
+        spec[-1] = 0
+    env = np.hypot(x, np.fft.irfft(-1j * spec, len(x)))
     mean_spec = spec512.mean(axis=1)
     mean_spec = mean_spec / mean_spec.max()
     mean_spec[mean_spec == 0] = 1e-06
@@ -282,6 +296,12 @@ def process_file(task):
             n = int(math.ceil(sr * n_in / sr0))
             step = (n_in - 1) / (n - 1) if n > 1 else 0.0
 
+            ratio = sr0 // sr
+            # For a whole-number ratio (48 -> 24 kHz) tuneR's samples are simply every
+            # ratio-th sample, apart from the last one; check the largest drift once.
+            strided = (sr0 % sr == 0 and n > 2 and
+                       math.floor(1 + (n - 2) * step) - 1 == ratio * (n - 2))
+
             def source_index(k0, k1):
                 idx = np.floor(1 + np.arange(k0, k1) * step).astype(np.int64) - 1
                 if k1 == n:
@@ -289,9 +309,7 @@ def process_file(task):
                 return idx
         else:
             sr, n = sr0, n_in
-
-            def source_index(k0, k1):
-                return np.arange(k0, k1)
+            ratio, strided = 1, True
 
         duration = n / sr
         win = opts["window_sec"]
@@ -301,21 +319,30 @@ def process_file(task):
         names = [col for name, col in INDEX_COLUMNS if name in opts["indices"]]
         rows = []
         with sf.SoundFile(path) as fh:
-            def read(k0, k1):                                # output samples k0..k1-1
+            def read(k0, k1):                                # output samples k0..k1-1, in one disk read
+                # float32 holds 16- and 24-bit samples exactly and halves the memory
+                if strided:                                  # a slice: no index arrays
+                    last = n_in - 1 if (k1 == n and ratio > 1) else ratio * (k1 - 1)
+                    fh.seek(ratio * k0)
+                    block = fh.read(last - ratio * k0 + 1, dtype="float32", always_2d=True)[:, 0]
+                    out = block[::ratio][:k1 - k0].copy()
+                    out[-1] = block[-1]                      # the last sample (differs only at the file end)
+                    return out
                 idx = source_index(k0, k1)
                 fh.seek(int(idx[0]))
-                block = fh.read(int(idx[-1] - idx[0] + 1), dtype="float64", always_2d=True)[:, 0]
+                block = fh.read(int(idx[-1] - idx[0] + 1), dtype="float32", always_2d=True)[:, 0]
                 return block[idx - idx[0]]
 
             for i, w_start in enumerate(starts, start=1):
                 w_end = min(w_start + (win if win > 0 else duration), duration)
                 sub = min(opts["sub_window_sec"], w_end - w_start)
+                spans = [(max(1, math.floor(s0 * sr) + 1), min(n, math.ceil(min(s0 + sub, w_end) * sr)))
+                         for s0 in np.arange(w_start, w_end - 1e-3, sub)]
+                first = min(a for a, _ in spans) - 1
+                window = read(first, max(b for _, b in spans))  # whole window: few long reads, not one per minute
                 values = {c: [] for c in names}
-                for s_start in np.arange(w_start, w_end - 1e-3, sub):
-                    s_end = min(s_start + sub, w_end)
-                    a = max(1, math.floor(s_start * sr) + 1)
-                    b = min(n, math.ceil(s_end * sr))
-                    res = sub_window_indices(read(a - 1, b), sr, opts)
+                for a, b in spans:
+                    res = sub_window_indices(window[a - 1 - first:b - first].astype(np.float64), sr, opts)
                     for c in names:
                         values[c].append(res.get(c, float("nan")))
                 row = [path, file_id, i, round(float(w_start), 2), round(float(w_end), 2)]
@@ -369,6 +396,7 @@ def run_batch(args):
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    sys.dont_write_bytecode = True                          # no __pycache__ inside the installed package
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from pam_birdnet_predict import kill_children_with_me   # Windows: workers die with this process
     kill_children_with_me()
