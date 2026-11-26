@@ -42,6 +42,8 @@ from functools import lru_cache
 EXIT_OK = 0
 EXIT_FATAL = 2
 TARGET_RATE = 24000
+MIN_WINDOW_SEC = 5          # a shorter last window is dropped (ACI needs 5 s, NDSI 1 s)
+MAX_DURATION_SEC = 7 * 86400  # a header claiming more than a week of audio is corrupt
 # output order matches pamflow's R engine
 INDEX_COLUMNS = [("ACI", "aci"), ("ADI", "adi"), ("AEve", "aeve"), ("Bio", "bio"),
                  ("H", "h"), ("M", "m"), ("NDSI", "ndsi")]
@@ -291,6 +293,9 @@ def process_file(task):
         import soundfile as sf
         info = sf.info(path)
         sr0, n_in = info.samplerate, info.frames
+        if n_in <= 0 or n_in / sr0 > MAX_DURATION_SEC:
+            raise ValueError("the file header reports an implausible length (%d samples at %d Hz): "
+                             "the file is corrupt" % (n_in, sr0))
         if sr0 > TARGET_RATE:                                # evenly spaced samples, as tuneR::downsample
             sr = TARGET_RATE
             n = int(math.ceil(sr * n_in / sr0))
@@ -315,6 +320,8 @@ def process_file(task):
         win = opts["window_sec"]
         split = win > 0 and duration > win
         starts = np.arange(0, duration - 1e-3, win) if split else np.array([0.0])
+        if len(starts) > 1 and duration - starts[-1] < MIN_WINDOW_SEC:
+            starts = starts[:-1]                             # leftover sliver at the end of the file
         file_id = os.path.splitext(os.path.basename(path))[0]
         names = [col for name, col in INDEX_COLUMNS if name in opts["indices"]]
         rows = []

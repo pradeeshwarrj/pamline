@@ -127,6 +127,53 @@ test_that("an unknown engine is rejected by the batch and by the config check", 
   expect_silent(pam_config_validate(list(soundscape = list(engine = "maad"))))
 })
 
+# a WAV of `seconds` seconds of noise at 24 kHz
+write_noise_wav <- function(seconds, dir) {
+  skip_if_not_installed("tuneR")
+  n <- 24000 * seconds
+  f <- file.path(dir, sprintf("G0001_20260101_%06d.wav", seconds))
+  tuneR::writeWave(tuneR::Wave(left = as.integer(withr::with_seed(3, round(stats::rnorm(n, 0, 3000)))),
+                               samp.rate = 24000, bit = 16), f)
+  f
+}
+
+test_that("a last window shorter than 5 s is dropped, a short file keeps its only window", {
+  dir <- withr::local_tempdir()
+  cfg <- list(paths = list(logs = withr::local_tempdir()),
+              soundscape = list(window_sec = 10, sub_window_sec = 10, low_stop_hz = 0,
+                                acoustic_indices = list(ADI = list())))
+  ends <- function(seconds) pam_soundscape_one(write_noise_wav(seconds, dir), cfg = cfg)$window_end_sec
+  expect_equal(ends(22), c(10, 20))          # 2 s left over: dropped
+  expect_equal(ends(26), c(10, 20, 26))      # 6 s left over: kept
+  expect_equal(ends(3), 3)                   # the whole file is shorter than 5 s: kept
+})
+
+test_that("the Python engine drops short last windows and rejects a corrupt header", {
+  py <- Sys.getenv("PAMFLOW_SOUNDSCAPE_PYTHON",
+                   pam_birdnet_python_path(pam_birdnet_env_dir("soundscape")))
+  skip_if_not(file.exists(py), "soundscape Python environment not installed")
+  skip_if_not(pam_soundscape_py_check(py)$ok, "soundscape Python environment incomplete")
+  dir <- withr::local_tempdir()
+  p <- pam_soundscape_params(list(soundscape = list(window_sec = 10, sub_window_sec = 10,
+                                                    low_stop_hz = 0,
+                                                    acoustic_indices = list(ADI = list()))))
+  good <- write_noise_wav(22, dir)
+
+  # a FLAC whose header claims 2^36 - 1 samples (as the broken file in the pilot data)
+  skip_if_not_installed("av")
+  flac <- file.path(dir, "G0001_20260101_corrupt.flac")
+  av::av_audio_convert(good, flac, verbose = FALSE)
+  bytes <- readBin(flac, "raw", file.size(flac))
+  expect_equal(rawToChar(bytes[1:4]), "fLaC")
+  bytes[22] <- as.raw(bitwOr(as.integer(bytes[22]), 0x0F))   # low 36 bits of the 64-bit field
+  bytes[23:26] <- as.raw(0xFF)
+  writeBin(bytes, flac)
+
+  res <- pam_soundscape_run_batch_py(c(good, flac), p, py)
+  expect_equal(res[[1]]$window_end_sec, c(10, 20))
+  expect_match(res[[2]]$error, "implausible length")
+})
+
 test_that("the Python engine gives the R engine's numbers on real audio", {
   py <- Sys.getenv("PAMFLOW_SOUNDSCAPE_PYTHON",
                    pam_birdnet_python_path(pam_birdnet_env_dir("soundscape")))

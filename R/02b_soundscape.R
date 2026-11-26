@@ -135,6 +135,13 @@ pam_soundscape_one <- function(audio_path, low_stop_hz = NULL, cfg = NULL, windo
   } else {
     starts <- 0
   }
+  # A leftover sliver at the end of a file (for example 0.26 s after 40 minutes)
+  # has no meaningful indices: ACI needs 5 s and NDSI 1 s. Drop it; a file that is
+  # shorter than the minimum as a whole keeps its single window.
+  min_window_sec <- 5
+  if (length(starts) > 1L && dur_sec - starts[length(starts)] < min_window_sec) {
+    starts <- starts[-length(starts)]
+  }
 
   res_list <- vector("list", length(starts))
 
