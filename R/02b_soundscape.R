@@ -14,7 +14,7 @@ if (getRversion() >= "2.15.1") {
   utils::globalVariables(c(
     "file_id", "..meta_cols", "window_start_sec",
     "start_time_utc", "window_datetime_utc", "hour",
-    "diel_phase", "grid"
+    "diel_phase", "grid", "input"
   ))
 }
 
@@ -105,19 +105,11 @@ pam_soundscape_one <- function(audio_path, low_stop_hz = NULL, cfg = NULL, windo
     stop(glue::glue("Audio file not found: {audio_path}"))
   }
 
-  sc_cfg <- pam_or(cfg$soundscape, cfg$settings$soundscape)
-  low_stop_hz <- to_scalar_num(pam_or(low_stop_hz, pam_or(sc_cfg$low_stop_hz, 500)))
-  anthro_range <- pam_or(sc_cfg$anthro_range, c(1000, 2000))
-  bio_range <- pam_or(sc_cfg$bio_range, c(2000, 11000))
-
-  win_sec <- to_scalar_num(pam_or(
-    window_sec,
-    pam_or(
-      if (!is.null(sc_cfg$window_mins)) sc_cfg$window_mins * 60 else NULL,
-      pam_or(sc_cfg$window_sec, 600)
-    )
-  ))
-  sub_win_sec <- to_scalar_num(pam_or(sc_cfg$sub_window_sec, 60))
+  p <- pam_soundscape_params(cfg, low_stop_hz = low_stop_hz, window_sec = window_sec)
+  low_stop_hz <- p$low_stop_hz
+  win_sec <- p$win_sec
+  sub_win_sec <- p$sub_win_sec
+  idx_settings <- p$idx_settings
 
   file_id <- tools::file_path_sans_ext(basename(audio_path))
 
@@ -145,11 +137,6 @@ pam_soundscape_one <- function(audio_path, low_stop_hz = NULL, cfg = NULL, windo
   }
 
   res_list <- vector("list", length(starts))
-
-  idx_settings <- pam_or(sc_cfg$acoustic_indices, NULL)
-  if (is.null(idx_settings)) {
-    idx_settings <- list(ACI = list(), ADI = list(), AEve = list(), Bio = list(), H = list(), M = list(), NDSI = list())
-  }
 
   null_path <- nullfile()
   sink_con <- tryCatch(file(null_path, open = "wt"), error = function(e) NULL)
@@ -183,34 +170,19 @@ pam_soundscape_one <- function(audio_path, low_stop_hz = NULL, cfg = NULL, windo
       samp_end <- min(length(wave@left), ceiling(s_end * wave@samp.rate))
 
       sub_left <- wave@left[samp_start:samp_end]
-      sub_right <- if (isTRUE(wave@stereo) && length(wave@right) >= samp_end) {
-        wave@right[samp_start:samp_end]
-      } else {
-        numeric(0)
-      }
 
-      # High-pass filter sub-window; flatten matrix -> 1D numeric for tuneR::Wave
-      if (!is.na(low_stop_hz) && low_stop_hz > 0 && length(sub_left) > 512) {
-        filt_left <- calc_quiet(as.numeric(seewave::ffilter(
-          sub_left, f = wave@samp.rate, from = low_stop_hz, output = "matrix"
-        )))
-        if (!is.null(filt_left) && length(filt_left) == length(sub_left)) {
-          sub_left <- filt_left
-        }
-
-        if (length(sub_right) > 512) {
-          filt_right <- calc_quiet(as.numeric(seewave::ffilter(
-            sub_right, f = wave@samp.rate, from = low_stop_hz, output = "matrix"
-          )))
-          if (!is.null(filt_right) && length(filt_right) == length(sub_right)) {
-            sub_right <- filt_right
-          }
-        }
-      }
+      # High-pass and amplitude envelope from one FFT (see pam_filter_envelope).
+      # Only the left channel is used: every index below is reported for the left channel.
+      need_env <- any(c("H", "M") %in% names(idx_settings))
+      fe <- calc_quiet(pam_filter_envelope(
+        sub_left, wave@samp.rate,
+        low_stop_hz = if (length(sub_left) > 512) low_stop_hz else 0,
+        envelope = need_env
+      ))
+      if (is.null(fe)) fe <- list(signal = sub_left, envelope = NULL)
 
       sub_wave <- tuneR::Wave(
-        left = sub_left,
-        right = sub_right,
+        left = fe$signal,
         samp.rate = wave@samp.rate,
         bit = wave@bit,
         pcm = wave@pcm
@@ -218,62 +190,40 @@ pam_soundscape_one <- function(audio_path, low_stop_hz = NULL, cfg = NULL, windo
 
       sub_res_list <- list(file_name = basename(audio_path), window_start_sec = w_start)
 
+      sr <- as.numeric(wave@samp.rate)
+      x <- fe$signal
+      spec512 <- NULL
       if ("ACI" %in% names(idx_settings)) {
-        res <- calc_quiet(soundecology::acoustic_complexity(sub_wave))
-        sub_res_list$aci <- to_scalar_num(get_soundeco_val(res, c(
-          "Acoustic_Complexity", "AcousticComplexityValue_all",
-          "AcousticComplexityValue_left", "AcousticComplexityValue",
-          "aci_tot", "AciTotAll_Run"
-        )))
+        sub_res_list$aci <- to_scalar_num(calc_quiet(
+          pam_aci(pam_spectrogram(x, 512L, "hamming"), sr, length(x))
+        ))
       }
-      if ("ADI" %in% names(idx_settings)) {
-        res <- calc_quiet(soundecology::acoustic_diversity(sub_wave))
-        sub_res_list$adi <- to_scalar_num(get_soundeco_val(res, c(
-          "Acoustic_Diversity_Value", "adi_left", "adi_all", "adi"
-        )))
+      if (any(c("ADI", "AEve") %in% names(idx_settings))) {
+        wlen <- sr / 10                                  # 10 Hz per row, as soundecology
+        if (wlen %% 2 == 1) wlen <- wlen + 1
+        adi_aeve <- calc_quiet(pam_adi_aeve(pam_band_scores(pam_spectrogram(x, wlen, db = TRUE))))
+        if ("ADI" %in% names(idx_settings)) sub_res_list$adi <- to_scalar_num(adi_aeve$adi)
+        if ("AEve" %in% names(idx_settings)) sub_res_list$aeve <- to_scalar_num(adi_aeve$aeve)
       }
-      if ("AEve" %in% names(idx_settings)) {
-        res <- calc_quiet(soundecology::acoustic_evenness(sub_wave))
-        sub_res_list$aeve <- to_scalar_num(get_soundeco_val(res, c(
-          "Acoustic_Evenness_Value", "aeve_left", "aeve_all", "aeve"
-        )))
+      if (any(c("Bio", "H", "M") %in% names(idx_settings))) {
+        spec512 <- calc_quiet(pam_spectrogram(x, 512L))   # shared by Bio and H
       }
       if ("Bio" %in% names(idx_settings)) {
-        flim <- pam_or(idx_settings$Bio$flim, bio_range)
-        res <- calc_quiet(soundecology::bioacoustic_index(
-          sub_wave, min_freq = flim[1], max_freq = flim[2]
+        sub_res_list$bio <- to_scalar_num(calc_quiet(
+          pam_bio(20 * log10(spec512), sr, min_freq = p$bio_flim[1], max_freq = p$bio_flim[2])
         ))
-        sub_res_list$bio <- to_scalar_num(get_soundeco_val(res, c(
-          "Left_Bioacc", "left_area", "area", "bio_index"
-        )))
       }
-      if ("H" %in% names(idx_settings)) {
-        h_res <- calc_quiet(seewave::sh(sub_wave, f = sub_wave@samp.rate))
-        sub_res_list$h <- to_scalar_num(
-          if (is.list(h_res)) get_soundeco_val(h_res, "sh") else h_res
-        )
-      }
-      if ("M" %in% names(idx_settings)) {
-        m_res <- calc_quiet(seewave::M(sub_wave, f = sub_wave@samp.rate))
-        sub_res_list$m <- to_scalar_num(m_res)
+      if (need_env) {
+        hm <- if (is.null(fe$envelope) || is.null(spec512)) NULL else {
+          calc_quiet(pam_entropy_median(spec512, fe$envelope, wave@bit))
+        }
+        if ("H" %in% names(idx_settings)) sub_res_list$h <- to_scalar_num(hm$H)
+        if ("M" %in% names(idx_settings)) sub_res_list$m <- to_scalar_num(hm$M)
       }
       if ("NDSI" %in% names(idx_settings)) {
-        anthro <- pam_or(
-          idx_settings$NDSI$anthro_range,
-          pam_or(idx_settings$NDSI$flim_antroPh, anthro_range)
-        )
-        bio <- pam_or(
-          idx_settings$NDSI$bio_range,
-          pam_or(idx_settings$NDSI$flim_bioPh, bio_range)
-        )
-        res <- calc_quiet(soundecology::ndsi(
-          sub_wave,
-          anthro_min = anthro[1], anthro_max = anthro[2],
-          bio_min = bio[1], bio_max = bio[2]
+        sub_res_list$ndsi <- to_scalar_num(calc_quiet(
+          pam_ndsi(x, sr, anthro = p$anthro, bio = p$bio)
         ))
-        sub_res_list$ndsi <- to_scalar_num(get_soundeco_val(res, c(
-          "ndsi_left", "ndsi_all", "ndsi"
-        )))
       }
 
       sub_res[[j]] <- data.table::as.data.table(sub_res_list)
@@ -328,6 +278,18 @@ pam_soundscape_out_dir <- function(cfg) {
 #' @param test_n Integer. Optional. Process only this many files (for tests).
 #'
 #' @return A \code{data.table} containing raw soundscape index values.
+#' @details Two engines compute the same indices (`soundscape$engine`):
+#'   \describe{
+#'     \item{`"r"` (default)}{\code{\link{pam_soundscape_one}} in R, in
+#'       `soundscape$workers` parallel R processes.}
+#'     \item{`"maad"`}{A Python script using scikit-maad, run in pamflow's
+#'       soundscape environment (create it once with
+#'       `pam_birdnet_setup("soundscape")`), with `soundscape$workers` worker
+#'       processes. It gives the R engine's numbers (ADI within 0.1%, the
+#'       other indices within rounding) and is faster on long recordings.}
+#'   }
+#'   Progress is saved after every `soundscape$batch_size` files (default 50),
+#'   so an interrupted run resumes where it stopped.
 #' @export
 pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
   stage <- "02b_soundscape"
@@ -399,9 +361,22 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
   if (is.na(n_cores) || n_cores < 1) n_cores <- 1
   n_cores <- min(n_cores, length(to_process))
 
+  engine <- pam_or(sc_cfg$engine, "r")
+  if (!engine %in% c("r", "maad")) {
+    stop("soundscape$engine must be \"r\" or \"maad\", not \"", engine, "\"")
+  }
+  if (engine == "maad") {                   # scikit-maad in pamflow's soundscape Python environment
+    py_bin <- pam_soundscape_python(cfg)
+    chk <- pam_soundscape_py_check(py_bin)
+    if (!chk$ok) {
+      rlang::abort(c("The scikit-maad soundscape engine could not start.", i = chk$message))
+    }
+    py_params <- pam_soundscape_params(cfg)
+  }
+
   pam_log(
     "INFO",
-    glue::glue("Starting soundscape processing for {length(to_process)} remaining files across {n_cores} worker core(s)..."),
+    glue::glue("Starting soundscape processing ({engine} engine{if (engine == 'maad') paste0(': ', chk$versions) else ''}) for {length(to_process)} remaining files across {n_cores} worker core(s)..."),
     stage, log_dir
   )
 
@@ -410,6 +385,17 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
   # without loading the installed pamflow namespace on workers.
   export_env <- pam_soundscape_export_env(list(
     pam_soundscape_one = pam_soundscape_one,
+    pam_soundscape_params = pam_soundscape_params,
+    pam_soundscape_index_names = pam_soundscape_index_names,
+    pam_filter_envelope = pam_filter_envelope,
+    pam_highpass_gain  = pam_highpass_gain,
+    pam_entropy_median = pam_entropy_median,
+    pam_ndsi           = pam_ndsi,
+    pam_spectrogram    = pam_spectrogram,
+    pam_aci            = pam_aci,
+    pam_band_scores    = pam_band_scores,
+    pam_adi_aeve       = pam_adi_aeve,
+    pam_bio            = pam_bio,
     to_scalar_num      = to_scalar_num,
     get_soundeco_val   = get_soundeco_val,
     pam_or             = pam_or,
@@ -422,7 +408,7 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
   ))
 
   cl <- NULL
-  if (n_cores > 1) {
+  if (engine == "r" && n_cores > 1) {
     cl <- tryCatch({
       c_obj <- parallel::makePSOCKcluster(n_cores)
       parallel::clusterEvalQ(c_obj, {
@@ -430,7 +416,6 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
           library(data.table)
           library(tuneR)
           library(seewave)
-          library(soundecology)
           library(glue)
           library(av)
         })
@@ -475,7 +460,7 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
     }
   }
 
-  batch_size <- 50
+  batch_size <- max(1L, as.integer(pam_or(sc_cfg$batch_size, 50L)))   # files per checkpoint
   n_batches <- ceiling(length(to_process) / batch_size)
   start_time <- Sys.time()
 
@@ -484,7 +469,10 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
     idx_end <- min(b * batch_size, length(to_process))
     current_batch <- to_process[idx_start:idx_end]
 
-    if (!is.null(cl)) {
+    if (engine == "maad") {
+      batch_results <- pam_soundscape_run_batch_py(current_batch, py_params, py_bin,
+                                                   n_workers = n_cores)
+    } else if (!is.null(cl)) {
       worker_fn <- function(fpath) {
         tryCatch(
           pam_soundscape_one(fpath, low_stop_hz = NULL, cfg = cfg),

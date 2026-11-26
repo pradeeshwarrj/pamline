@@ -666,8 +666,12 @@ vis <- pam_soundscape_run_vis(cfg)       # Stage 2c: diel plots, day/night compa
 
 The settings are in the `soundscape` section of the config: the window
 length, the 500 Hz low-stop filter, which indices to compute and their
-frequency ranges, and the day and night hours. This needs the
-`soundecology` package.
+frequency ranges, the day and night hours, and the engine. With
+`engine: "r"` (the default) the indices are computed in R. With
+`engine: "maad"` the same indices are computed in Python with
+scikit-maad, which is several times faster on long recordings; set up its
+environment once with `pam_birdnet_setup("soundscape")`. `workers` sets how
+many files are processed at the same time.
 
 **Outputs:** `data/soundscape/run01/` with `soundscape_raw.csv`,
 `soundscape_hourly.csv`, `soundscape_diel_summary.csv`,

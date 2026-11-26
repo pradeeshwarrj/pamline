@@ -6,13 +6,15 @@
 \usage{
 pam_birdnet_doctor(
   envs = list(inference = pam_birdnet_env_dir("inference"), training =
-    pam_birdnet_env_dir("training")),
+    pam_birdnet_env_dir("training"), soundscape = pam_birdnet_env_dir("soundscape")),
   quiet = FALSE
 )
 }
 \arguments{
-\item{envs}{Named list with the folders of the "inference" and "training"
-environments. Defaults to pamflow's private environments.}
+\item{envs}{Named list with the folders of the "inference", "training" and
+"soundscape" environments. Defaults to pamflow's private environments. A
+missing soundscape environment is only a warning: it is needed just for
+\code{soundscape$engine: maad}.}
 
 \item{quiet}{If TRUE, return the table without printing it.}
 }

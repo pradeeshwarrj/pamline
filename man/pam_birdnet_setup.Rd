@@ -5,7 +5,7 @@
 \title{Create a private Python environment for BirdNET}
 \usage{
 pam_birdnet_setup(
-  component = c("inference", "training"),
+  component = c("inference", "training", "soundscape"),
   python_version = "3.11",
   packages = NULL,
   envdir = pam_birdnet_env_dir(component),
@@ -17,7 +17,8 @@ pam_birdnet_setup(
 \arguments{
 \item{component}{"inference" (the \code{birdnet} package, used by Stage 3) or
 "training" (BirdNET-Analyzer, used only by the standalone training tools,
-which are not part of the workflow).}
+which are not part of the workflow) or "soundscape" (scikit-maad, used by
+Stage 2b when \code{soundscape$engine} is \code{"maad"}).}
 
 \item{python_version}{Python version for the environment. Default "3.11",
 chosen as widely supported by TensorFlow; change it if a package install
@@ -54,6 +55,7 @@ Afterwards run \code{pam_birdnet_doctor()}.
 \dontrun{
 pam_birdnet_setup("inference", dry_run = TRUE)
 pam_birdnet_setup("inference")
+pam_birdnet_setup("soundscape")   # only for soundscape$engine: maad
 pam_birdnet_setup("training")
 }
 }

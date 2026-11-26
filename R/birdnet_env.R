@@ -3,11 +3,11 @@
 #' Environments live outside the project (in the user's R data directory) so
 #' they are shared by all projects and never touch the system Python.
 #'
-#' @param component One of "inference" or "training".
+#' @param component One of "inference", "training" or "soundscape".
 #' @return A path (the environment may not exist yet).
 #' @keywords internal
 #' @noRd
-pam_birdnet_env_dir <- function(component = c("inference", "training")) {
+pam_birdnet_env_dir <- function(component = c("inference", "training", "soundscape")) {
   component <- match.arg(component)
   normalizePath(file.path(tools::R_user_dir("pamflow", which = "data"), "venvs",
                           paste0("birdnet-", component)),
@@ -32,15 +32,18 @@ pam_birdnet_python_path <- function(envdir) {
 #'
 #' The inference component uses the `birdnet` Python package (the same API
 #' that `birdnetR` wraps; it brings in TensorFlow). The training
-#' component uses the BirdNET-Analyzer package. They are kept in separate
-#' environments because their TensorFlow pins may conflict.
+#' component uses the BirdNET-Analyzer package. The soundscape component uses
+#' scikit-maad (and soundfile, to read WAV and FLAC) for the soundscape indices
+#' of Stage 2b. They are kept in separate environments because the TensorFlow
+#' pins may conflict with the scientific Python packages.
 #'
 #' @return A named list of character vectors.
 #' @keywords internal
 #' @noRd
 pam_birdnet_default_requirements <- function() {
   list(inference = c("birdnet>=0.2.16,<0.3"),
-       training = c("birdnet-analyzer"))
+       training = c("birdnet-analyzer"),
+       soundscape = c("scikit-maad>=1.5,<2", "soundfile"))
 }
 
 #' Python probe script run inside an environment (internal)
@@ -60,7 +63,7 @@ pam_birdnet_probe_script <- function() {
     "emit('python', platform.python_version())",
     "from importlib import metadata",
     "found = {}",
-    "for dist in ('tensorflow', 'birdnet', 'birdnet-analyzer'):",
+    "for dist in ('tensorflow', 'birdnet', 'birdnet-analyzer', 'scikit-maad', 'soundfile'):",
     "    try:",
     "        found[dist] = metadata.version(dist)",
     "    except Exception:",
@@ -170,8 +173,10 @@ pam_doctor_row <- function(check, status, detail) {
 #' to do about it. Nothing is installed or changed. TensorFlow is probed in a
 #' separate process, so this never loads Python into your R session.
 #'
-#' @param envs Named list with the folders of the "inference" and "training"
-#'   environments. Defaults to pamflow's private environments.
+#' @param envs Named list with the folders of the "inference", "training" and
+#'   "soundscape" environments. Defaults to pamflow's private environments. A
+#'   missing soundscape environment is only a warning: it is needed just for
+#'   `soundscape$engine: maad`.
 #' @param quiet If TRUE, return the table without printing it.
 #' @return Invisibly, a data.frame with columns `check`, `status`
 #'   (`ok`/`warn`/`fail`/`info`) and `detail`. Class `pam_birdnet_doctor`.
@@ -185,7 +190,8 @@ pam_doctor_row <- function(check, status, detail) {
 #' }
 #' @export
 pam_birdnet_doctor <- function(envs = list(inference = pam_birdnet_env_dir("inference"),
-                                           training = pam_birdnet_env_dir("training")),
+                                           training = pam_birdnet_env_dir("training"),
+                                           soundscape = pam_birdnet_env_dir("soundscape")),
                                quiet = FALSE) {
   acc <- new.env(parent = emptyenv())   # local accumulator (no `<<-`)
   acc$rows <- list()
@@ -221,11 +227,13 @@ pam_birdnet_doctor <- function(envs = list(inference = pam_birdnet_env_dir("infe
 
   # Python environments
   need <- list(inference = c("tensorflow", "birdnet"),
-               training = c("tensorflow", "birdnet-analyzer"))
+               training = c("tensorflow", "birdnet-analyzer"),
+               soundscape = c("scikit-maad", "soundfile"))
   for (comp in names(envs)) {
     py <- pam_birdnet_python_path(envs[[comp]])
     if (!file.exists(py)) {
-      add(paste0("env_", comp), "fail",
+      # the soundscape environment is optional: only soundscape$engine "maad" needs it
+      add(paste0("env_", comp), if (comp == "soundscape") "warn" else "fail",
           sprintf("not found at %s: run pam_birdnet_setup('%s')", envs[[comp]], comp))
       next
     }
@@ -300,7 +308,8 @@ pam_find_uv <- function() {
 #'
 #' @param component "inference" (the `birdnet` package, used by Stage 3) or
 #'   "training" (BirdNET-Analyzer, used only by the standalone training tools,
-#'   which are not part of the workflow).
+#'   which are not part of the workflow) or "soundscape" (scikit-maad, used by
+#'   Stage 2b when `soundscape$engine` is `"maad"`).
 #' @param python_version Python version for the environment. Default "3.11",
 #'   chosen as widely supported by TensorFlow; change it if a package install
 #'   reports an unsupported version.
@@ -320,10 +329,11 @@ pam_find_uv <- function() {
 #' \dontrun{
 #' pam_birdnet_setup("inference", dry_run = TRUE)
 #' pam_birdnet_setup("inference")
+#' pam_birdnet_setup("soundscape")   # only for soundscape$engine: maad
 #' pam_birdnet_setup("training")
 #' }
 #' @export
-pam_birdnet_setup <- function(component = c("inference", "training"),
+pam_birdnet_setup <- function(component = c("inference", "training", "soundscape"),
                               python_version = "3.11",
                               packages = NULL,
                               envdir = pam_birdnet_env_dir(component),

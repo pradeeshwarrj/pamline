@@ -131,6 +131,11 @@ pam_config_validate <- function(cfg) {
     }
   }
 
+  if (!is.null(cfg$soundscape$engine)) {
+    chk(length(cfg$soundscape$engine) == 1L && cfg$soundscape$engine %in% c("r", "maad"),
+        "soundscape$engine must be \"r\" or \"maad\"")
+  }
+
   if (!is.null(cfg$occupancy$occasion_length_days)) {
     chk(cfg$occupancy$occasion_length_days >= 1, "occupancy$occasion_length_days must be >= 1")
   }

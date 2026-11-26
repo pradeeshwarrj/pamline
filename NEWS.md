@@ -1,3 +1,12 @@
+# pamflow (development version)
+
+## Soundscape indices (Stage 2b)
+* **Faster.** The indices are now computed with a few whole-window FFTs instead of `seewave`/`soundecology` calls that each rebuilt their own spectrogram, filtered with a 1024-point STFT and looped in R. ACI, ADI, AEve, Bio and NDSI equal the `soundecology` values on the same audio; about 3x faster per file in R.
+* **New `soundscape$engine: "maad"`** computes the same indices in 'Python' with scikit-maad (Ulloa et al. 2021), which is faster again on long recordings. Set it up once with `pam_birdnet_setup("soundscape")`; `pam_birdnet_doctor()` reports it. The default stays `"r"`, which needs no 'Python'. New `soundscape$batch_size` sets how many files are processed between checkpoints.
+* **H was always missing.** The acoustic entropy H was computed with a wrong call and came out as `NaN`; it is now spectral entropy times temporal entropy, as `seewave::H()`.
+* **M was about 1000 times too small.** The high-pass filter returned the signal divided by its window length (1024), which only M (median amplitude envelope) depends on. M is now on the scale of `seewave::M()` (a fraction of full scale).
+* The high-pass now keeps the full length of every window; before, a window whose length was not a multiple of 256 samples (for example the last, shorter window of a file) was silently left unfiltered. Values of the other indices change by less than 0.2% because of the filter. Re-run Stage 2b for a project rather than resuming an old run, so all windows use the same method.
+
 # pamflow 0.6.1
 
 Patch release made in response to the CRAN review of 0.6.0 (which was not published on CRAN).

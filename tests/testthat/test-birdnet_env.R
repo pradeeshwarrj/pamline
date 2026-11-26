@@ -32,9 +32,11 @@ test_that("python path follows the platform layout", {
   }
 })
 
-test_that("default requirements keep inference and training separate", {
+test_that("default requirements keep inference, training and soundscape separate", {
   req <- pam_birdnet_default_requirements()
-  expect_named(req, c("inference", "training"))
+  expect_named(req, c("inference", "training", "soundscape"))
+  expect_true(any(grepl("^scikit-maad>=", req$soundscape)))
+  expect_true("soundfile" %in% req$soundscape)
   expect_true(any(grepl("^birdnet>=", req$inference)))
   expect_true(any(grepl("birdnet-analyzer", req$training)))
 })
@@ -48,6 +50,18 @@ test_that("doctor reports missing environments as failures without erroring", {
   expect_true(all(res$status %in% c("ok", "warn", "fail", "info")))
   expect_equal(res$status[res$check == "env_inference"], "fail")
   expect_equal(res$status[res$check == "env_training"], "fail")
+})
+
+test_that("a missing soundscape environment is only a warning", {
+  envs <- list(soundscape = file.path(tempdir(), "no_soundscape_env"))
+  res <- suppressMessages(pam_birdnet_doctor(envs = envs, quiet = TRUE))
+  expect_equal(res$status[res$check == "env_soundscape"], "warn")
+})
+
+test_that("the soundscape environment has its own folder and setup plan", {
+  expect_match(pam_birdnet_env_dir("soundscape"), "birdnet-soundscape$")
+  plan <- pam_birdnet_setup("soundscape", envdir = file.path(tempdir(), "dry_ss"), dry_run = TRUE)
+  expect_true("soundfile" %in% plan$packages)
 })
 
 test_that("setup dry run returns the plan and creates nothing", {

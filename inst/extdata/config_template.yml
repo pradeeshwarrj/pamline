@@ -95,6 +95,9 @@ processing:
 
 soundscape:
   enabled: true
+  engine: "r"                    # "r" (no Python needed) or "maad" (scikit-maad, faster; run pam_birdnet_setup("soundscape") once)
+  workers: 1                     # parallel worker processes
+  batch_size: 50                 # files per checkpoint (progress is saved after each batch)
   window_mins: 10                # Compute indices per 10-min window (null = whole file)
   low_stop_hz: 500               # high-pass filter frequency
   acoustic_indices:
