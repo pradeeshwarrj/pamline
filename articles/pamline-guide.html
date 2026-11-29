@@ -540,8 +540,8 @@ handles covariates, several species and several seasons:</p>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">hist</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>              <span class="co"># drop the site_id column</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">hist</span><span class="op">$</span><span class="va">site_id</span></span>
 <span></span>
-<span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu">unmarkedFrameOccu</span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span><span class="op">)</span></span>
-<span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu">occu</span><span class="op">(</span><span class="op">~</span> <span class="fl">1</span> <span class="op">~</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">umf</span><span class="op">)</span></span>
+<span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu"><a href="https://ecoverseR.github.io/unmarked/reference/unmarkedFrameOccu.html" class="external-link">unmarkedFrameOccu</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span><span class="op">)</span></span>
+<span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu"><a href="https://ecoverseR.github.io/unmarked/reference/occu.html" class="external-link">occu</a></span><span class="op">(</span><span class="op">~</span> <span class="fl">1</span> <span class="op">~</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">umf</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fm</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
@@ -623,13 +623,13 @@ contains its first day. Seasonal covariates (for example rainfall) go in
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># unmarked: occupancy</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu">unmarkedFrameOccu</span><span class="op">(</span>y <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">y</span>, siteCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">siteCovs</span>, obsCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obsCovs</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu">occu</span><span class="op">(</span><span class="op">~</span> <span class="va">effort</span> <span class="op">~</span> <span class="va">canopy</span>, data <span class="op">=</span> <span class="va">umf</span><span class="op">)</span></span>
+<span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu"><a href="https://ecoverseR.github.io/unmarked/reference/unmarkedFrameOccu.html" class="external-link">unmarkedFrameOccu</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">y</span>, siteCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">siteCovs</span>, obsCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obsCovs</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu"><a href="https://ecoverseR.github.io/unmarked/reference/occu.html" class="external-link">occu</a></span><span class="op">(</span><span class="op">~</span> <span class="va">effort</span> <span class="op">~</span> <span class="va">canopy</span>, data <span class="op">=</span> <span class="va">umf</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># unmarked: N-mixture abundance index</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span><span class="op">)</span></span>
-<span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu">unmarkedFramePCount</span><span class="op">(</span>y <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">y</span>, siteCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">siteCovs</span>, obsCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obsCovs</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu">pcount</span><span class="op">(</span><span class="op">~</span> <span class="va">effort</span> <span class="op">~</span> <span class="va">canopy</span>, data <span class="op">=</span> <span class="va">umf</span>, K <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu"><a href="https://ecoverseR.github.io/unmarked/reference/unmarkedFramePCount.html" class="external-link">unmarkedFramePCount</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">y</span>, siteCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">siteCovs</span>, obsCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obsCovs</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu"><a href="https://ecoverseR.github.io/unmarked/reference/pcount.html" class="external-link">pcount</a></span><span class="op">(</span><span class="op">~</span> <span class="va">effort</span> <span class="op">~</span> <span class="va">canopy</span>, data <span class="op">=</span> <span class="va">umf</span>, K <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># spOccupancy: the same pieces under other names</span></span>
 <span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">y</span>, occ.covs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">siteCovs</span>, det.covs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obsCovs</span>, coords <span class="op">=</span> <span class="va">coords</span><span class="op">)</span></span></code></pre></div>
@@ -751,6 +751,36 @@ installation).</p>
 <span><span class="va">files</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/pam_report.html">pam_report</a></span><span class="op">(</span><span class="va">cfg</span>, formats <span class="op">=</span> <span class="st">"html"</span><span class="op">)</span>      <span class="co"># only the HTML report</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="sharing-the-results-pamdp-and-darwin-core">Sharing the results: pamDP and Darwin Core<a class="anchor" aria-label="anchor" href="#sharing-the-results-pamdp-and-darwin-core"></a>
+</h3>
+<p>Detections are easier to reuse and to publish when they follow a
+standard. <code><a href="../reference/pam_export_pamdp.html">pam_export_pamdp()</a></code> writes the three tables of the
+pamDP layout (the layout of the Python package pamflow, Betancourt et
+al. 2026, adapted from Camtrap DP): <code>deployments.csv</code>,
+<code>media.csv</code> and <code>observations.csv</code>, plus a
+<code>datapackage.json</code> that describes them for the Frictionless
+Data Package standard. <code><a href="../reference/pam_export_darwincore.html">pam_export_darwincore()</a></code> writes
+<code>occurrence.csv</code>, a flat table with Darwin Core terms that
+publishing tools for GBIF map from.</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_export_pamdp.html">pam_export_pamdp</a></span><span class="op">(</span><span class="va">cfg</span>, license <span class="op">=</span> <span class="st">"CC-BY-4.0"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pam_export_darwincore.html">pam_export_darwincore</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># audio files published online, and marked as public</span></span>
+<span><span class="fu"><a href="../reference/pam_export_pamdp.html">pam_export_pamdp</a></span><span class="op">(</span><span class="va">cfg</span>, media_url <span class="op">=</span> <span class="st">"https://example.org/audio"</span>, file_public <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>Deployments come from your deployment sheet, media from the Stage 1
+master table and observations from the Stage 4 events. Times carry the
+project’s UTC offset. Where you have reviewed detections in Stage 5,
+events you judged correct are written as human-verified and events you
+judged incorrect are left out (<code>use_validation = FALSE</code> keeps
+every event as a machine classification). Fields pamline does not know,
+such as the recorder model, are left empty and nothing is made up. The
+tables are checked against the specification before they are written,
+and a problem stops the export with a list. A Darwin Core Archive for
+GBIF also needs a <code>meta.xml</code> and metadata, which publishing
+tools create from <code>occurrence.csv</code>.</p>
 <hr>
 </div>
 </div>
@@ -761,7 +791,7 @@ installation).</p>
 1, it computes acoustic indices for each window of each recording, then
 summarizes them by hour of day and by day and night, and draws the
 plots.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_soundscape_run.html">pam_soundscape_run</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>            <span class="co"># Stage 2b: indices per 10-minute window</span></span>
 <span><span class="va">vis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_soundscape_run_vis.html">pam_soundscape_run_vis</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>       <span class="co"># Stage 2c: diel plots, day/night comparison, HTML report</span></span></code></pre></div>
 <p>The settings are in the <code>soundscape</code> section of the
@@ -986,6 +1016,17 @@ standalone HTML report.</p>
 <td>HTML, PDF and Excel reports</td>
 </tr>
 <tr class="odd">
+<td><code>pam_export_pamdp(cfg)</code></td>
+<td>Export</td>
+<td>Deployments, media, observations and <code>datapackage.json</code>
+in the pamDP layout</td>
+</tr>
+<tr class="even">
+<td><code>pam_export_darwincore(cfg)</code></td>
+<td>Export</td>
+<td>Darwin Core occurrence table for GBIF tools</td>
+</tr>
+<tr class="odd">
 <td><code>pam_audio_history(cfg)</code></td>
 <td>Any</td>
 <td>Follow audio files across the stages</td>
@@ -999,7 +1040,7 @@ standalone HTML report.</p>
 <div class="section level2">
 <h2 id="typical-workflow">9. Typical Workflow<a class="anchor" aria-label="anchor" href="#typical-workflow"></a>
 </h2>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/my_pam_project/config/config.yml"</span><span class="op">)</span></span>
 <span></span>
@@ -1083,7 +1124,7 @@ optional)<a class="anchor" aria-label="anchor" href="#appendix-training-a-custom
 <p>Training is <strong>not part of the workflow</strong>. No stage calls
 it and the workflow does not need it; it only produces the model files
 that Stage 3 uses.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Once: create the training environment (downloads BirdNET-Analyzer and TensorFlow)</span></span>
 <span><span class="fu"><a href="../reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"training"</span><span class="op">)</span></span>
 <span></span>
@@ -1100,9 +1141,9 @@ scores come from clips held out of the training folder and are
 optimistic. <code><a href="../reference/pam_birdnet_train_repeat.html">pam_birdnet_train_repeat()</a></code> trains the same
 classifier several times to show how much the scores vary.</p>
 <p>To use the trained model, point the config at it:</p>
-<div class="sourceCode" id="cb32"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
-<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/models"</span></span>
-<span id="cb32-3"><a href="#cb32-3" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"MyModel"</span></span></code></pre></div>
+<div class="sourceCode" id="cb33"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
+<span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/models"</span></span>
+<span id="cb33-3"><a href="#cb33-3" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"MyModel"</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="39%">

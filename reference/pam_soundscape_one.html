@@ -86,6 +86,12 @@ configured acoustic indices (ACI, ADI, AEve, Bio, H, M, NDSI).</p>
 <span class="r-in"><span>  <span class="co"># the example tones are only 2 s long and 8 kHz, so some indices come out as NA</span></span></span>
 <span class="r-in"><span>  <span class="fu">pam_soundscape_one</span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">files</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, cfg <span class="op">=</span> <span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  file_id window_index window_start_sec window_end_sec   aci</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   &lt;char&gt;        &lt;int&gt;            &lt;num&gt;          &lt;num&gt; &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1: G0059_20260405_183000            1                0              2   NaN</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      adi  aeve   bio         h           m  ndsi</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;num&gt; &lt;num&gt; &lt;num&gt;     &lt;num&gt;       &lt;num&gt; &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:   NaN   NaN   NaN 0.8516867 8.53627e-06   NaN</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
