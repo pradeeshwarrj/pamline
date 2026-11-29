@@ -35,6 +35,13 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pamline-development-version">pamline (development version)<a class="anchor" aria-label="anchor" href="#pamline-development-version"></a></h2>
 <div class="section level3">
+<h3 id="calibration-stagec-development-version">Calibration (Stage 5c)<a class="anchor" aria-label="anchor" href="#calibration-stagec-development-version"></a></h3>
+<ul><li>
+<strong>New <code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code></strong> relates the reviewed verdicts of Stage 5 (correct or incorrect) to the detector score with a logistic regression, one model per species, and solves each model for the score at which a detection has a chosen probability of being correct (default 0.9; Wood and Kahl 2024, Navine et al. 2024). It returns the thresholds with an interval, the fitted curves, and the expected precision of the events kept. Species without enough reviewed samples, with no positive slope, or with a perfectly separated fit get the threshold of a pooled model or the default, and <code>reason</code> says why. New <code><a href="../reference/pam_plot_calibration.html">pam_plot_calibration()</a></code> draws the curves, and a new <code>calibration</code> section in the config sets the defaults.</li>
+<li>
+<strong><code>pam_species_thresholds(method = "logistic", target = )</code></strong> uses this calibration and returns the same table, so Stages 4 and 6 read the file as before. The default stays <code>method = "plateau"</code>.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="examples-development-version">Examples<a class="anchor" aria-label="anchor" href="#examples-development-version"></a></h3>
 <ul><li>The example project, help-page examples, tests, README and vignette now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill, Southern Hill Myna) and coordinates in the Anamalai hills, instead of the Nicobar Islands.</li>
 </ul></div>

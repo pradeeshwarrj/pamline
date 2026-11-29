@@ -1,0 +1,160 @@
+# Calibrate detector scores with logistic regression (Stage 5c)
+
+Relates the reviewed verdicts of Stage 5 (correct or incorrect) to the
+detector's score with a logistic regression, one model per species, and
+solves each model for the score at which a detection has the probability
+`target` of being correct. This is the calibration approach described by
+Wood and Kahl (2024) and Navine et al. (2024).
+
+## Usage
+
+``` r
+pam_calibrate(
+  cfg,
+  run_id = cfg$birdnet$run_id,
+  target = pam_or(cfg$calibration$target_precision, 0.9),
+  score_scale = pam_or(cfg$calibration$score_scale, "logit"),
+  min_judged = pam_or(cfg$calibration$min_judged, 30),
+  min_per_class = pam_or(cfg$calibration$min_per_class, 5),
+  conf = 0.95,
+  pooled_fallback = TRUE,
+  write = FALSE
+)
+```
+
+## Arguments
+
+- cfg:
+
+  A `pam_config` object.
+
+- run_id:
+
+  Detection run (sub-folder of paths\$detections).
+
+- target:
+
+  Probability that a kept detection is correct, strictly between 0
+  and 1. Defaults to `calibration$target_precision` in the config (0.9).
+
+- score_scale:
+
+  `"logit"` (default) fits the model on the log-odds of the score;
+  `"raw"` uses the score itself. Defaults to `calibration$score_scale`.
+
+- min_judged:
+
+  Minimum judged samples (correct or incorrect) a species needs for its
+  own model. Defaults to `calibration$min_judged` (30).
+
+- min_per_class:
+
+  Minimum number of correct and of incorrect samples a species needs.
+  Defaults to `calibration$min_per_class` (5).
+
+- conf:
+
+  Confidence level of the threshold interval.
+
+- pooled_fallback:
+
+  If `TRUE` (default), a species without a usable model of its own gets
+  the threshold of the pooled model fitted on all species. If `FALSE` it
+  gets `processing$min_confidence`.
+
+- write:
+
+  If `TRUE`, save `calibration_models.csv` and
+  `calibration_thresholds.csv` in `<detections>/<run_id>/validation/`.
+  Nothing is written by default.
+
+## Value
+
+A list:
+
+- `thresholds`: one row per species with `scientific_name`, `threshold`,
+  `ci_low`, `ci_high`, `method` ("logistic", "pooled" or "default"),
+  `p_at_threshold` (fitted probability of being correct at the
+  threshold), `precision_est` (expected share of the kept events that
+  are correct), `n_events_kept`, `n_judged` and `reason`.
+
+- `models`: the fitted coefficients and diagnostics per species and for
+  the pooled model ("ALL").
+
+- `curve`: the fitted probability over the reviewed score range, with an
+  interval, for plotting.
+
+- `data`: the judged samples used.
+
+- `target`, `score_scale`.
+
+## Details
+
+### What the threshold means
+
+The threshold is the score at which a single detection has probability
+`target` of being correct. `precision_est` is a different number: the
+expected precision of **all** events at or above the threshold,
+estimated as the average fitted probability over the events in the pool.
+It is usually higher than `target`, because events above the threshold
+score higher still. Both are reported.
+
+### What the review sample needs
+
+The model is fitted to the reviewed samples only, so they must cover the
+range of scores you intend to use. Stratified samples (the Stage 5
+default) are fine, because choosing samples by score does not bias a
+regression of the outcome on the score. Scores below
+`birdnet$min_confidence` are not in the pool and the model is never
+extrapolated below the lowest reviewed score. "Unsure" verdicts are
+ignored.
+
+### When a species gets no model
+
+A species needs `min_judged` judged samples, at least `min_per_class` of
+each outcome, a spread of scores, and a positive slope. A fit in which
+the outcome is perfectly predicted by the score (complete separation) is
+rejected, because its coefficients are meaningless. Such species get the
+pooled model (see `pooled_fallback`) or the default threshold; `reason`
+says why. The pooled model assumes all species share one curve, so treat
+its thresholds as a rough guide.
+
+## References
+
+Wood, C. M. and Kahl, S. (2024). Guidelines for appropriate use of
+BirdNET scores and other detector outputs. *Journal of Ornithology* 165:
+777-782.
+[doi:10.1007/s10336-024-02144-5](https://doi.org/10.1007/s10336-024-02144-5)
+
+Navine, A. K., Denton, T., Weldy, M. J. and Hart, P. J. (2024). All
+thresholds barred: direct estimation of call density in bioacoustic
+data. *Frontiers in Bird Science* 3: 1380636.
+[doi:10.3389/fbirs.2024.1380636](https://doi.org/10.3389/fbirs.2024.1380636)
+
+## See also
+
+[`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md),
+[`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)
+
+## Examples
+
+``` r
+ex <- pam_example_project()
+# the later stages read the master table that the scan builds
+res <- suppressMessages(pam_scan_audio(ex$cfg))
+new <- suppressMessages(pam_validation_draw(ex$cfg, strategy = "random", n = 8))
+val_dir <- file.path(ex$cfg$paths$detections, "run01", "validation")
+# normally the review app writes this file; here the verdicts are made up
+results <- data.frame(sample_id = new$sample_id,
+                      verdict = rep_len(c("correct", "correct", "incorrect"), nrow(new)),
+                      true_species = NA_character_, note = "", reviewer = "example",
+                      reviewed_at = format(Sys.time()), stringsAsFactors = FALSE)
+utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
+# a real project needs many more reviewed samples per species
+cal <- suppressMessages(pam_calibrate(ex$cfg, min_judged = 3, min_per_class = 1))
+as.data.frame(cal$thresholds)[, c("scientific_name", "threshold", "method")]
+#>          scientific_name threshold  method
+#> 1         Gracula indica       0.5 default
+#> 2       Ocyceros griseus       0.5 default
+#> 3 Psittacula columboides       0.5 default
+```

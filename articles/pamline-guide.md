@@ -574,11 +574,31 @@ the lowest confidence whose estimated precision is within a tolerance
 Species with too little validation get the global threshold (the
 `reason` column says why), and you can override any species.
 
+If you would rather choose a precision target, `method = "logistic"`
+uses the calibration of Stage 5c
+([`pam_calibrate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md)).
+For each species it fits a logistic regression of the reviewed verdicts
+(correct or incorrect) on the BirdNET score, then solves for the score
+at which a detection has the probability `target` (default 0.9) of being
+correct (Wood and Kahl 2024; Navine et al. 2024). The result also gives
+an interval for each threshold and the expected precision of the
+detections you keep. A species needs about 30 reviewed samples, with at
+least 5 correct and 5 incorrect, spread over the range of scores;
+species without that get the threshold of a pooled model fitted on all
+species (rough, and labeled `pooled`) or the default.
+[`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
+shows the fitted curves.
+
 ``` r
 thr <- pam_species_thresholds(cfg)                       # one row per species
 thr <- pam_species_thresholds(cfg, manual = data.frame(
   scientific_name = "Gracula indica", threshold = 0.8))
 pam_species_thresholds(cfg, write = TRUE)                # saves species_thresholds.csv
+
+cal <- pam_calibrate(cfg, target = 0.9)                  # Stage 5c: logistic calibration
+cal$thresholds                                           # threshold, interval, expected precision
+pam_plot_calibration(cal)
+thr <- pam_species_thresholds(cfg, method = "logistic")  # same table layout as above
 ```
 
 Set `processing.species_thresholds_file` in the config to that file to

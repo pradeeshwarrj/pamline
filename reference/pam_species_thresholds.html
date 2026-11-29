@@ -55,7 +55,9 @@ for a precision target.</p>
 <span>  min_judged <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  min_coverage <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  manual <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  write <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  write <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"plateau"</span>, <span class="st">"logistic"</span><span class="op">)</span>,</span>
+<span>  target <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">target_precision</span>, <span class="fl">0.9</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -97,6 +99,19 @@ the estimate.</p></dd>
 <dd><p>If <code>TRUE</code>, save the table as
 <code>&lt;detections&gt;/&lt;run_id&gt;/validation/species_thresholds.csv</code>. Nothing is
 written by default.</p></dd>
+
+
+<dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
+<dd><p><code>"plateau"</code> (default, the rule below) or <code>"logistic"</code>, which
+takes each species' threshold from the logistic-regression calibration of
+<code><a href="pam_calibrate.html">pam_calibrate()</a></code>. With <code>"logistic"</code>, <code>tolerance</code> and <code>min_coverage</code> are
+not used, and <code>min_judged</code> defaults to <code>calibration$min_judged</code> (30).</p></dd>
+
+
+<dt id="arg-target">target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
+<dd><p>With <code>method = "logistic"</code>: the probability that a detection
+at the threshold is correct. Defaults to <code>calibration$target_precision</code>
+in the config (0.9).</p></dd>
 
 </dl></div>
     <div class="section level2">

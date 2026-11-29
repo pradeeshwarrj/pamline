@@ -294,6 +294,12 @@
 <span><span class="va">pool</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_validation_pool.html">pam_validation_pool</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/pam_validation_metrics.html">pam_validation_metrics</a></span><span class="op">(</span><span class="va">val</span>, <span class="va">pool</span>, bands <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.6</span>, <span class="fl">0.7</span>, <span class="fl">0.8</span>, <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># Stage 5c (optional): logistic regression of correct/incorrect on the score;</span></span>
+<span><span class="co"># the score at which a detection is correct with probability 0.9, per species</span></span>
+<span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_calibrate.html">pam_calibrate</a></span><span class="op">(</span><span class="va">cfg</span>, target <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
+<span><span class="va">cal</span><span class="op">$</span><span class="va">thresholds</span></span>
+<span><span class="fu"><a href="reference/pam_plot_calibration.html">pam_plot_calibration</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># Stage 5b (optional): ground-truth segments to estimate recall</span></span>
 <span><span class="co"># pam_recall_draw(cfg); pam_recall_export(cfg)</span></span>
 <span></span>
@@ -333,6 +339,8 @@
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># One confidence threshold per species, from the Stage 5 validation</span></span>
 <span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, write <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co"># or from the logistic calibration of Stage 5c</span></span>
+<span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, method <span class="op">=</span> <span class="st">"logistic"</span>, target <span class="op">=</span> <span class="fl">0.9</span>, write <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Activity: detections per recorded hour, by hour of day, day, week or month</span></span>
 <span><span class="va">act</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">cfg</span>, by <span class="op">=</span> <span class="st">"hour"</span><span class="op">)</span></span>
@@ -434,6 +442,14 @@
 <td>5</td>
 <td><code><a href="reference/pam_validation_metrics.html">pam_validation_metrics()</a></code></td>
 <td>Computes precision by species and confidence band</td>
+</tr>
+<tr>
+<td>A</td>
+<td>5c</td>
+<td>
+<code><a href="reference/pam_calibrate.html">pam_calibrate()</a></code> / <code><a href="reference/pam_plot_calibration.html">pam_plot_calibration()</a></code>
+</td>
+<td>Logistic regression of the reviewed verdicts on the score; the score with a chosen probability of being correct, per species</td>
 </tr>
 <tr>
 <td>A</td>
