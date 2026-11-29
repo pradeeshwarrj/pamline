@@ -35,6 +35,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pamline-development-version">pamline (development version)<a class="anchor" aria-label="anchor" href="#pamline-development-version"></a></h2>
 <div class="section level3">
+<h3 id="examples-development-version">Examples<a class="anchor" aria-label="anchor" href="#examples-development-version"></a></h3>
+<ul><li>The example project, help-page examples, tests, README and vignette now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill, Southern Hill Myna) and coordinates in the Anamalai hills, instead of the Nicobar Islands.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="soundscape-indices-stageb-development-version">Soundscape indices (Stage 2b)<a class="anchor" aria-label="anchor" href="#soundscape-indices-stageb-development-version"></a></h3>
 <ul><li>
 <strong>Faster.</strong> The indices are now computed with a few whole-window FFTs instead of <code>seewave</code>/<code>soundecology</code> calls that each rebuilt their own spectrogram, filtered with a 1024-point STFT and looped in R. ACI, ADI, AEve, Bio and NDSI equal the <code>soundecology</code> values on the same audio; about 3x faster per file in R.</li>

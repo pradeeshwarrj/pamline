@@ -52,7 +52,7 @@ segments <- suppressMessages(pam_recall_draw(ex$cfg, n = 12, run_id = NULL))
 gt_dir <- file.path(ex$cfg$paths$validation, "ground_truth")
 # normally the annotation app writes this file; here the parakeet is "heard" everywhere
 truth <- data.frame(segment_id = segments$segment_id,
-                    present = "Psittacula longicauda_Long-tailed Parakeet",
+                    present = "Psittacula columboides_Malabar Parakeet",
                     possible = "", other = "", none_audible = FALSE, note = "",
                     reviewer = "example", reviewed_at = format(Sys.time()),
                     stringsAsFactors = FALSE)

@@ -161,8 +161,8 @@ a number (`59` becomes the grid `G0059`):
 
 ``` csv
 deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,59,Forest,Asha,7.01,93.82,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,110,Plantation,Ravi,7.05,93.85,01-04-2026,06:00,10-04-2026,18:00
+13,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
+7,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00
 ```
 
 [`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)
@@ -451,12 +451,12 @@ species in every site and occasion (a block of
 effort and days.
 
 ``` r
-hist <- pam_count_history(cfg, species = "Gracula religiosa")
+hist <- pam_count_history(cfg, species = "Gracula indica")
 hist$y                                  # sites x occasions
 hist$effort                             # recorded hours, same shape
 
 # count recordings with a detection instead of detected events
-hist_files <- pam_count_history(cfg, species = "Gracula religiosa", count = "files")
+hist_files <- pam_count_history(cfg, species = "Gracula indica", count = "files")
 ```
 
 `species` can be a scientific name, a common name or the species label,
@@ -577,7 +577,7 @@ Species with too little validation get the global threshold (the
 ``` r
 thr <- pam_species_thresholds(cfg)                       # one row per species
 thr <- pam_species_thresholds(cfg, manual = data.frame(
-  scientific_name = "Gracula religiosa", threshold = 0.8))
+  scientific_name = "Gracula indica", threshold = 0.8))
 pam_species_thresholds(cfg, write = TRUE)                # saves species_thresholds.csv
 ```
 
@@ -607,7 +607,7 @@ midnight is split over the hours it covers.
 act <- pam_activity(cfg, by = "hour")                    # diel pattern
 act_week <- pam_activity(cfg, by = "week", by_site = TRUE)
 pam_plot_activity(act)
-pam_plot_activity(act, species = "Gracula religiosa", relative = TRUE)
+pam_plot_activity(act, species = "Gracula indica", relative = TRUE)
 ```
 
 The rate is an activity index: it depends on how often animals call, not
@@ -754,7 +754,7 @@ pam_validation_report(cfg)
 occ <- pam_build_occupancy(cfg)    # Stage 6
 occ$summary
 
-hist <- pam_count_history(cfg, species = "Gracula religiosa")   # Stage 7
+hist <- pam_count_history(cfg, species = "Gracula indica")   # Stage 7
 x <- pam_model_input(hist, binary = TRUE)   # input for unmarked, ubms, spOccupancy
 
 act <- pam_activity(cfg)           # activity patterns

@@ -190,8 +190,8 @@
 </h3>
 <p>One row per deployment. Columns are read by position, so keep this order (dates as <code>dd-mm-yyyy</code>, times as <code>hh:mm</code>; give the grid as a number, for example <code>59</code> for <code>G0059</code>):</p>
 <pre class="csv"><code>deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,59,Forest,Asha,7.01,93.82,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,110,Plantation,Ravi,7.05,93.85,01-04-2026,06:00,10-04-2026,18:00</code></pre>
+13,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
+7,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00</code></pre>
 </div>
 <div class="section level3">
 <h3 id="id_3-create-configconfigyml">3. Create <code>config/config.yml</code>
@@ -301,7 +301,7 @@
 <span><span class="fu"><a href="reference/pam_build_occupancy.html">pam_build_occupancy</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Stage 7: Input for occupancy and abundance models (you fit them yourself)</span></span>
-<span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula religiosa"</span><span class="op">)</span></span>
+<span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># y, siteCovs, obsCovs</span></span>
 <span></span>
 <span><span class="co"># Stage 8: Generate species detection reports</span></span>
@@ -344,7 +344,7 @@
 <span><span class="fu"><a href="reference/pam_plot_richness.html">pam_plot_richness</a></span><span class="op">(</span><span class="va">rich</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Input for occupancy and abundance models (one species, or many, and seasons)</span></span>
-<span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula religiosa"</span><span class="op">)</span></span>
+<span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>    <span class="co"># y, siteCovs, obsCovs</span></span>
 <span><span class="fu"><a href="reference/pam_check_model_input.html">pam_check_model_input</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu">unmarkedFrameOccu</span><span class="op">(</span>y <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">y</span>, siteCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">siteCovs</span>, obsCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obsCovs</span><span class="op">)</span></span></code></pre></div>

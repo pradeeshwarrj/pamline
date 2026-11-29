@@ -121,14 +121,14 @@ up to <code>rare_n</code> events of each.</p></li>
 <span class="r-in"><span><span class="co"># at most one event per species and confidence band</span></span></span>
 <span class="r-in"><span><span class="va">smp</span> <span class="op">&lt;-</span> <span class="fu">pam_validation_sample</span><span class="op">(</span><span class="va">pool</span>, <span class="st">"stratified"</span>, bands <span class="op">=</span> <span class="va">bands</span>, n_per_cell <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">smp</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species"</span>, <span class="st">"confidence"</span>, <span class="st">"band"</span><span class="op">)</span><span class="op">]</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                      species confidence      band</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Ducula nicobarica_Nicobar Imperial-Pigeon       0.71 0.70-1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Psittacula longicauda_Long-tailed Parakeet       0.74 0.70-1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  Ducula nicobarica_Nicobar Imperial-Pigeon       0.64 0.50-0.70</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4         Gracula religiosa_Common Hill Myna       0.31 0.30-0.40</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Psittacula longicauda_Long-tailed Parakeet       0.66 0.50-0.70</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6         Gracula religiosa_Common Hill Myna       0.95 0.70-1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7 Psittacula longicauda_Long-tailed Parakeet       0.45 0.40-0.50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                   species confidence      band</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Ocyceros griseus_Malabar Gray Hornbill       0.71 0.70-1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Psittacula columboides_Malabar Parakeet       0.74 0.70-1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       Gracula indica_Southern Hill Myna       0.31 0.30-0.40</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  Ocyceros griseus_Malabar Gray Hornbill       0.58 0.50-0.70</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Psittacula columboides_Malabar Parakeet       0.66 0.50-0.70</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       Gracula indica_Southern Hill Myna       0.95 0.70-1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 Psittacula columboides_Malabar Parakeet       0.45 0.40-0.50</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># five events at random from the whole pool</span></span></span>
 <span class="r-in"><span><span class="va">rnd</span> <span class="op">&lt;-</span> <span class="fu">pam_validation_sample</span><span class="op">(</span><span class="va">pool</span>, <span class="st">"random"</span>, bands <span class="op">=</span> <span class="va">bands</span>, n <span class="op">=</span> <span class="fl">5</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span></span>

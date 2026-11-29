@@ -66,12 +66,12 @@ val <- pam_validation_import(ex$cfg)
 pool <- suppressMessages(pam_validation_pool(ex$cfg))
 metrics <- pam_validation_metrics(val, pool, bands = unlist(ex$cfg$validation$bands))
 as.data.frame(metrics$cells)[, c("scientific_name", "band", "n_pool", "n_reviewed", "precision")]
-#>         scientific_name      band n_pool n_reviewed precision
-#> 1     Ducula nicobarica 0.50-0.70      2          0        NA
-#> 2     Ducula nicobarica 0.70-1.00      2          1       1.0
-#> 3     Gracula religiosa 0.30-0.40      1          1       1.0
-#> 4     Gracula religiosa 0.70-1.00      1          1       1.0
-#> 5 Psittacula longicauda 0.40-0.50      1          1       0.0
-#> 6 Psittacula longicauda 0.50-0.70      2          2       0.5
-#> 7 Psittacula longicauda 0.70-1.00      3          2       1.0
+#>          scientific_name      band n_pool n_reviewed precision
+#> 1         Gracula indica 0.30-0.40      1          0        NA
+#> 2         Gracula indica 0.70-1.00      1          0        NA
+#> 3       Ocyceros griseus 0.50-0.70      2          1       1.0
+#> 4       Ocyceros griseus 0.70-1.00      2          2       1.0
+#> 5 Psittacula columboides 0.40-0.50      1          1       0.0
+#> 6 Psittacula columboides 0.50-0.70      2          2       0.5
+#> 7 Psittacula columboides 0.70-1.00      3          2       1.0
 ```

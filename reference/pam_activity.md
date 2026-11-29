@@ -106,26 +106,26 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))
 act <- suppressMessages(pam_activity(ex$cfg, by = "hour"))
 as.data.frame(act)[, c("period", "species", "n_detections", "detections_per_hour")]
-#>   period                                    species n_detections
-#> 1      6  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 2     18  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 3      6         Gracula religiosa_Common Hill Myna            1
-#> 4     18         Gracula religiosa_Common Hill Myna            0
-#> 5      6 Psittacula longicauda_Long-tailed Parakeet            2
-#> 6     18 Psittacula longicauda_Long-tailed Parakeet            3
+#>   period                                 species n_detections
+#> 1      6       Gracula indica_Southern Hill Myna            1
+#> 2     18       Gracula indica_Southern Hill Myna            0
+#> 3      6  Ocyceros griseus_Malabar Gray Hornbill            2
+#> 4     18  Ocyceros griseus_Malabar Gray Hornbill            2
+#> 5      6 Psittacula columboides_Malabar Parakeet            2
+#> 6     18 Psittacula columboides_Malabar Parakeet            3
 #>   detections_per_hour
-#> 1                1200
-#> 2                1200
-#> 3                 600
-#> 4                   0
+#> 1                 600
+#> 2                   0
+#> 3                1200
+#> 4                1200
 #> 5                1200
 #> 6                1800
 # one row per site and day
 day <- suppressMessages(pam_activity(ex$cfg, by = "day", by_site = TRUE))
 head(as.data.frame(day)[, c("site_id", "period", "species", "n_detections")], 4)
-#>   site_id     period                                    species n_detections
-#> 1   G0059 2026-04-05  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 2   G0059 2026-04-05         Gracula religiosa_Common Hill Myna            0
-#> 3   G0059 2026-04-05 Psittacula longicauda_Long-tailed Parakeet            3
-#> 4   G0110 2026-04-06  Ducula nicobarica_Nicobar Imperial-Pigeon            2
+#>   site_id     period                                 species n_detections
+#> 1   G0059 2026-04-05       Gracula indica_Southern Hill Myna            0
+#> 2   G0059 2026-04-05  Ocyceros griseus_Malabar Gray Hornbill            2
+#> 3   G0059 2026-04-05 Psittacula columboides_Malabar Parakeet            3
+#> 4   G0110 2026-04-06       Gracula indica_Southern Hill Myna            1
 ```

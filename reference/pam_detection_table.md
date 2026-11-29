@@ -104,13 +104,13 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))
 tab <- suppressMessages(pam_detection_table(ex$cfg))
 as.data.frame(tab)[, c("site_id", "bin_start", "species", "n_detections", "effort_hours")]
-#>   site_id  bin_start                                    species n_detections
-#> 1   G0059 2026-04-05  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 2   G0059 2026-04-05         Gracula religiosa_Common Hill Myna            0
-#> 3   G0059 2026-04-05 Psittacula longicauda_Long-tailed Parakeet            3
-#> 4   G0110 2026-04-06  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 5   G0110 2026-04-06         Gracula religiosa_Common Hill Myna            1
-#> 6   G0110 2026-04-06 Psittacula longicauda_Long-tailed Parakeet            2
+#>   site_id  bin_start                                 species n_detections
+#> 1   G0059 2026-04-05       Gracula indica_Southern Hill Myna            0
+#> 2   G0059 2026-04-05  Ocyceros griseus_Malabar Gray Hornbill            2
+#> 3   G0059 2026-04-05 Psittacula columboides_Malabar Parakeet            3
+#> 4   G0110 2026-04-06       Gracula indica_Southern Hill Myna            1
+#> 5   G0110 2026-04-06  Ocyceros griseus_Malabar Gray Hornbill            2
+#> 6   G0110 2026-04-06 Psittacula columboides_Malabar Parakeet            2
 #>   effort_hours
 #> 1  0.001666667
 #> 2  0.001666667

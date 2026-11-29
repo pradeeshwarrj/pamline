@@ -100,7 +100,7 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))
 hists <- suppressMessages(pam_count_histories(ex$cfg))
 names(hists)
-#> [1] "Ducula nicobarica_Nicobar Imperial-Pigeon" 
-#> [2] "Gracula religiosa_Common Hill Myna"        
-#> [3] "Psittacula longicauda_Long-tailed Parakeet"
+#> [1] "Gracula indica_Southern Hill Myna"      
+#> [2] "Ocyceros griseus_Malabar Gray Hornbill" 
+#> [3] "Psittacula columboides_Malabar Parakeet"
 ```

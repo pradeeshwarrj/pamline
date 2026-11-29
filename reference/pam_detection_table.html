@@ -152,13 +152,13 @@ covers the same dates at every site.</p>
 <span class="r-in"><span><span class="va">proc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_process_detections.html">pam_process_detections</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_detection_table</span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">tab</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"site_id"</span>, <span class="st">"bin_start"</span>, <span class="st">"species"</span>, <span class="st">"n_detections"</span>, <span class="st">"effort_hours"</span><span class="op">)</span><span class="op">]</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   site_id  bin_start                                    species n_detections</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   G0059 2026-04-05  Ducula nicobarica_Nicobar Imperial-Pigeon            2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   G0059 2026-04-05         Gracula religiosa_Common Hill Myna            0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   G0059 2026-04-05 Psittacula longicauda_Long-tailed Parakeet            3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   G0110 2026-04-06  Ducula nicobarica_Nicobar Imperial-Pigeon            2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   G0110 2026-04-06         Gracula religiosa_Common Hill Myna            1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   G0110 2026-04-06 Psittacula longicauda_Long-tailed Parakeet            2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   site_id  bin_start                                 species n_detections</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   G0059 2026-04-05       Gracula indica_Southern Hill Myna            0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   G0059 2026-04-05  Ocyceros griseus_Malabar Gray Hornbill            2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   G0059 2026-04-05 Psittacula columboides_Malabar Parakeet            3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   G0110 2026-04-06       Gracula indica_Southern Hill Myna            1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   G0110 2026-04-06  Ocyceros griseus_Malabar Gray Hornbill            2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   G0110 2026-04-06 Psittacula columboides_Malabar Parakeet            2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   effort_hours</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.001666667</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.001666667</span>

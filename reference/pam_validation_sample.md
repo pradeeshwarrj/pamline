@@ -74,14 +74,14 @@ bands <- unlist(ex$cfg$validation$bands)
 # at most one event per species and confidence band
 smp <- pam_validation_sample(pool, "stratified", bands = bands, n_per_cell = 1)
 as.data.frame(smp)[, c("species", "confidence", "band")]
-#>                                      species confidence      band
-#> 1  Ducula nicobarica_Nicobar Imperial-Pigeon       0.71 0.70-1.00
-#> 2 Psittacula longicauda_Long-tailed Parakeet       0.74 0.70-1.00
-#> 3  Ducula nicobarica_Nicobar Imperial-Pigeon       0.64 0.50-0.70
-#> 4         Gracula religiosa_Common Hill Myna       0.31 0.30-0.40
-#> 5 Psittacula longicauda_Long-tailed Parakeet       0.66 0.50-0.70
-#> 6         Gracula religiosa_Common Hill Myna       0.95 0.70-1.00
-#> 7 Psittacula longicauda_Long-tailed Parakeet       0.45 0.40-0.50
+#>                                   species confidence      band
+#> 1  Ocyceros griseus_Malabar Gray Hornbill       0.71 0.70-1.00
+#> 2 Psittacula columboides_Malabar Parakeet       0.74 0.70-1.00
+#> 3       Gracula indica_Southern Hill Myna       0.31 0.30-0.40
+#> 4  Ocyceros griseus_Malabar Gray Hornbill       0.58 0.50-0.70
+#> 5 Psittacula columboides_Malabar Parakeet       0.66 0.50-0.70
+#> 6       Gracula indica_Southern Hill Myna       0.95 0.70-1.00
+#> 7 Psittacula columboides_Malabar Parakeet       0.45 0.40-0.50
 
 # five events at random from the whole pool
 rnd <- pam_validation_sample(pool, "random", bands = bands, n = 5, seed = 42)

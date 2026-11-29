@@ -2,6 +2,13 @@
 
 ## pamline (development version)
 
+### Examples
+
+- The example project, help-page examples, tests, README and vignette
+  now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill,
+  Southern Hill Myna) and coordinates in the Anamalai hills, instead of
+  the Nicobar Islands.
+
 ### Soundscape indices (Stage 2b)
 
 - **Faster.** The indices are now computed with a few whole-window FFTs

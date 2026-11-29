@@ -40,13 +40,13 @@ results <- data.frame(sample_id = new$sample_id,
 utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
 val <- pam_validation_import(ex$cfg)
 as.data.frame(val)[, c("sample_id", "species", "confidence", "verdict")]
-#>   sample_id                                    species confidence   verdict
-#> 1         1 Psittacula longicauda_Long-tailed Parakeet       0.81   correct
-#> 2         2 Psittacula longicauda_Long-tailed Parakeet       0.66   correct
-#> 3         3 Psittacula longicauda_Long-tailed Parakeet       0.58 incorrect
-#> 4         4         Gracula religiosa_Common Hill Myna       0.95   correct
-#> 5         5  Ducula nicobarica_Nicobar Imperial-Pigeon       0.71   correct
-#> 6         6 Psittacula longicauda_Long-tailed Parakeet       0.45 incorrect
-#> 7         7 Psittacula longicauda_Long-tailed Parakeet       0.74   correct
-#> 8         8         Gracula religiosa_Common Hill Myna       0.31   correct
+#>   sample_id                                 species confidence   verdict
+#> 1         1 Psittacula columboides_Malabar Parakeet       0.81   correct
+#> 2         2 Psittacula columboides_Malabar Parakeet       0.66   correct
+#> 3         3 Psittacula columboides_Malabar Parakeet       0.58 incorrect
+#> 4         4  Ocyceros griseus_Malabar Gray Hornbill       0.83   correct
+#> 5         5  Ocyceros griseus_Malabar Gray Hornbill       0.71   correct
+#> 6         6 Psittacula columboides_Malabar Parakeet       0.45 incorrect
+#> 7         7 Psittacula columboides_Malabar Parakeet       0.74   correct
+#> 8         8  Ocyceros griseus_Malabar Gray Hornbill       0.64   correct
 ```
