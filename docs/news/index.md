@@ -2,6 +2,28 @@
 
 ## pamline (development version)
 
+### Export (pamDP and Darwin Core)
+
+- **New
+  [`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)**
+  writes the results as `deployments.csv`, `media.csv` and
+  `observations.csv`, using the field names of pamDP (the layout of the
+  Python package pamflow, Betancourt et al. 2026, adapted from Camtrap
+  DP), plus a Frictionless `datapackage.json` with table schemas, keys
+  and the allowed values. Deployments come from the deployment sheet,
+  media from the Stage 1 master table and observations from the Stage 4
+  events; times carry the project’s UTC offset. Events you judged
+  correct in Stage 5 are written as human-verified and incorrect ones
+  are left out (`use_validation = FALSE` turns this off). The tables are
+  checked (required fields, unique IDs, keys, ranges) before anything is
+  written. Fields pamline does not know are left empty.
+- **New
+  [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)**
+  writes a flat `occurrence.csv` with Darwin Core terms from the same
+  observations, for GBIF publishing tools such as an IPT.
+- New `export` section in the config (`license`, `file_public`,
+  `media_url`, `title`). New dependency: `jsonlite`.
+
 ### Calibration (Stage 5c)
 
 - **New

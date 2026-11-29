@@ -706,6 +706,41 @@ files
 pam_report(cfg, formats = "html")      # only the HTML report
 ```
 
+### Sharing the results: pamDP and Darwin Core
+
+Detections are easier to reuse and to publish when they follow a
+standard.
+[`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)
+writes the three tables of the pamDP layout (the layout of the Python
+package pamflow, Betancourt et al. 2026, adapted from Camtrap DP):
+`deployments.csv`, `media.csv` and `observations.csv`, plus a
+`datapackage.json` that describes them for the Frictionless Data Package
+standard.
+[`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)
+writes `occurrence.csv`, a flat table with Darwin Core terms that
+publishing tools for GBIF map from.
+
+``` r
+
+pam_export_pamdp(cfg, license = "CC-BY-4.0")
+pam_export_darwincore(cfg)
+
+# audio files published online, and marked as public
+pam_export_pamdp(cfg, media_url = "https://example.org/audio", file_public = TRUE)
+```
+
+Deployments come from your deployment sheet, media from the Stage 1
+master table and observations from the Stage 4 events. Times carry the
+project’s UTC offset. Where you have reviewed detections in Stage 5,
+events you judged correct are written as human-verified and events you
+judged incorrect are left out (`use_validation = FALSE` keeps every
+event as a machine classification). Fields pamline does not know, such
+as the recorder model, are left empty and nothing is made up. The tables
+are checked against the specification before they are written, and a
+problem stops the export with a list. A Darwin Core Archive for GBIF
+also needs a `meta.xml` and metadata, which publishing tools create from
+`occurrence.csv`.
+
 ------------------------------------------------------------------------
 
 ## 7. Soundscape Analysis (Workflow B)
@@ -778,6 +813,8 @@ sets how many files are processed at the same time.
 | `pam_richness(cfg)` | Eco | Richness, Hill numbers, accumulation, Chao2 |
 | `pam_plot_richness(rich)` | Eco | Plot richness |
 | `pam_report(cfg)` | 8 | HTML, PDF and Excel reports |
+| `pam_export_pamdp(cfg)` | Export | Deployments, media, observations and `datapackage.json` in the pamDP layout |
+| `pam_export_darwincore(cfg)` | Export | Darwin Core occurrence table for GBIF tools |
 | `pam_audio_history(cfg)` | Any | Follow audio files across the stages |
 
 Every function has a help page with an example you can run on

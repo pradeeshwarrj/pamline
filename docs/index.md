@@ -290,6 +290,10 @@ x <- pam_model_input(hist, binary = TRUE)   # y, siteCovs, obsCovs
 
 # Stage 8: Generate species detection reports
 pam_report(cfg)
+
+# Share the results: pamDP tables + datapackage.json, and a Darwin Core occurrence table
+pam_export_pamdp(cfg, license = "CC-BY-4.0")
+pam_export_darwincore(cfg)
 ```
 
 ## Workflow B: Soundscape Analysis Pipeline
@@ -371,6 +375,7 @@ for several species, several seasons and the details of each function.
 | A | Eco | [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md) | One confidence threshold per species from the validation |
 | A | Eco | [`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md) / [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md) | Activity patterns and species richness and diversity from the detections |
 | A | 8 | [`pam_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md) | Generates HTML, PDF and Excel reports, including richness and activity |
+| A | Export | [`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md) / [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md) | Writes the detections in the pamDP layout (deployments, media, observations and `datapackage.json`) and as a Darwin Core occurrence table, for sharing and for GBIF publishing tools |
 
 > **Note:** All stage functions take `cfg` as their primary argument.
 > The run_id is read from the config file. Stage 00 can also be run

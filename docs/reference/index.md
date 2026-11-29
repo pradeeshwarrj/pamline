@@ -236,6 +236,16 @@ does not fit the models.
 - [`pam_report_excel()`](https://pradeeshwarrj.github.io/pamline/reference/pam_report_excel.md)
   : Write summary tables to an Excel workbook
 
+## Export — pamDP and Darwin Core
+
+Write the results in a standard layout for sharing and for GBIF
+publishing tools.
+
+- [`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)
+  : Export results as a pamDP data package
+- [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)
+  : Export detections as a Darwin Core occurrence table
+
 ## Standalone tool — BirdNET model training (not a workflow stage)
 
 Train your own BirdNET classifier from R or in a point-and-click app.

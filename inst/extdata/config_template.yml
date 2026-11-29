@@ -128,6 +128,12 @@ validation:
   reviewer: ""
   seed: 1
 
+export:                              # pam_export_pamdp() and pam_export_darwincore()
+  license: null                      # e.g. "CC-BY-4.0"; nothing is assumed when empty
+  file_public: false                 # true marks every audio file as publicly accessible
+  media_url: null                    # web address of the published audio folder
+  title: null                        # title of the data package
+
 calibration:                         # Stage 5c: logistic regression of correct/incorrect on the score
   target_precision: 0.9              # probability that a detection at the threshold is correct
   min_judged: 30                     # judged samples a species needs for its own model

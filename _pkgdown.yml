@@ -159,6 +159,12 @@ reference:
       - pam_report_data
       - pam_report_excel
 
+  - title: "Export — pamDP and Darwin Core"
+    desc: "Write the results in a standard layout for sharing and for GBIF publishing tools."
+    contents:
+      - pam_export_pamdp
+      - pam_export_darwincore
+
   - title: "Standalone tool — BirdNET model training (not a workflow stage)"
     desc: >
       Train your own BirdNET classifier from R or in a point-and-click app.
