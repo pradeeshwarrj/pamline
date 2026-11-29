@@ -17,7 +17,8 @@ pam_calibrate(
   min_judged = pam_or(cfg$calibration$min_judged, 30),
   min_per_class = pam_or(cfg$calibration$min_per_class, 5),
   conf = 0.95,
-  pooled_fallback = TRUE,
+  pooled_fallback = FALSE,
+  pooled_max_p = 0.05,
   write = FALSE
 )
 ```
@@ -58,9 +59,15 @@ pam_calibrate(
 
 - pooled_fallback:
 
-  If `TRUE` (default), a species without a usable model of its own gets
-  the threshold of the pooled model fitted on all species. If `FALSE` it
-  gets `processing$min_confidence`.
+  If `TRUE`, a species without a usable model of its own gets the
+  threshold of the pooled model fitted on all species, provided that
+  model's slope is significant (see `pooled_max_p`). If `FALSE`
+  (default) it gets `processing$min_confidence`.
+
+- pooled_max_p:
+
+  Largest p-value of the pooled model's slope for which it may be used
+  as a fallback (default 0.05).
 
 - write:
 
@@ -115,9 +122,13 @@ A species needs `min_judged` judged samples, at least `min_per_class` of
 each outcome, a spread of scores, and a positive slope. A fit in which
 the outcome is perfectly predicted by the score (complete separation) is
 rejected, because its coefficients are meaningless. Such species get the
-pooled model (see `pooled_fallback`) or the default threshold; `reason`
-says why. The pooled model assumes all species share one curve, so treat
-its thresholds as a rough guide.
+default threshold, or, if you set `pooled_fallback = TRUE`, the
+threshold of the pooled model; `reason` says why. The pooled model
+assumes all species share one curve, which is often untrue, so it is off
+by default, it is used only when its slope is significant, and its
+thresholds are a rough guide. When a species' own reviewed samples were
+all correct or all incorrect (at least 5), `reason` says so, because no
+shared curve describes that species.
 
 ## References
 

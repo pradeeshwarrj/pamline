@@ -13,8 +13,12 @@
   et al. 2024). It returns the thresholds with an interval, the fitted
   curves, and the expected precision of the events kept. Species without
   enough reviewed samples, with no positive slope, or with a perfectly
-  separated fit get the threshold of a pooled model or the default, and
-  `reason` says why. New
+  separated fit get the default threshold, and `reason` says why (and
+  flags a species whose reviewed samples were all correct or all
+  incorrect). `pooled_fallback = TRUE` gives them the threshold of a
+  pooled model fitted on all species instead, but only when that model’s
+  slope is significant; it is off by default because it assumes all
+  species share one curve. New
   [`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
   draws the curves, and a new `calibration` section in the config sets
   the defaults.

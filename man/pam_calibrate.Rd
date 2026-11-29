@@ -12,7 +12,8 @@ pam_calibrate(
   min_judged = pam_or(cfg$calibration$min_judged, 30),
   min_per_class = pam_or(cfg$calibration$min_per_class, 5),
   conf = 0.95,
-  pooled_fallback = TRUE,
+  pooled_fallback = FALSE,
+  pooled_max_p = 0.05,
   write = FALSE
 )
 }
@@ -35,9 +36,13 @@ species needs. Defaults to \code{calibration$min_per_class} (5).}
 
 \item{conf}{Confidence level of the threshold interval.}
 
-\item{pooled_fallback}{If \code{TRUE} (default), a species without a usable model
-of its own gets the threshold of the pooled model fitted on all species.
-If \code{FALSE} it gets \code{processing$min_confidence}.}
+\item{pooled_fallback}{If \code{TRUE}, a species without a usable model of its own
+gets the threshold of the pooled model fitted on all species, provided
+that model's slope is significant (see \code{pooled_max_p}). If \code{FALSE}
+(default) it gets \code{processing$min_confidence}.}
+
+\item{pooled_max_p}{Largest p-value of the pooled model's slope for which it
+may be used as a fallback (default 0.05).}
 
 \item{write}{If \code{TRUE}, save \code{calibration_models.csv} and
 \code{calibration_thresholds.csv} in \verb{<detections>/<run_id>/validation/}.
@@ -93,9 +98,13 @@ A species needs \code{min_judged} judged samples, at least \code{min_per_class} 
 outcome, a spread of scores, and a positive slope. A fit in which the
 outcome is perfectly predicted by the score (complete separation) is
 rejected, because its coefficients are meaningless. Such species get the
-pooled model (see \code{pooled_fallback}) or the default threshold; \code{reason}
-says why. The pooled model assumes all species share one curve, so treat
-its thresholds as a rough guide.
+default threshold, or, if you set \code{pooled_fallback = TRUE}, the threshold of
+the pooled model; \code{reason} says why. The pooled model assumes all species
+share one curve, which is often untrue, so it is off by default, it is used
+only when its slope is significant, and its thresholds are a rough guide.
+When a species' own reviewed samples were all correct or all incorrect
+(at least 5), \code{reason} says so, because no shared curve describes that
+species.
 }
 }
 \examples{

@@ -171,9 +171,12 @@ pam_calib_solve <- function(fit, target, score_scale = "logit", conf = 0.95) {
 #' @param min_per_class Minimum number of correct and of incorrect samples a
 #'   species needs. Defaults to `calibration$min_per_class` (5).
 #' @param conf Confidence level of the threshold interval.
-#' @param pooled_fallback If `TRUE` (default), a species without a usable model
-#'   of its own gets the threshold of the pooled model fitted on all species.
-#'   If `FALSE` it gets `processing$min_confidence`.
+#' @param pooled_fallback If `TRUE`, a species without a usable model of its own
+#'   gets the threshold of the pooled model fitted on all species, provided
+#'   that model's slope is significant (see `pooled_max_p`). If `FALSE`
+#'   (default) it gets `processing$min_confidence`.
+#' @param pooled_max_p Largest p-value of the pooled model's slope for which it
+#'   may be used as a fallback (default 0.05).
 #' @param write If `TRUE`, save `calibration_models.csv` and
 #'   `calibration_thresholds.csv` in `<detections>/<run_id>/validation/`.
 #'   Nothing is written by default.
@@ -211,9 +214,13 @@ pam_calib_solve <- function(fit, target, score_scale = "logit", conf = 0.95) {
 #' outcome, a spread of scores, and a positive slope. A fit in which the
 #' outcome is perfectly predicted by the score (complete separation) is
 #' rejected, because its coefficients are meaningless. Such species get the
-#' pooled model (see `pooled_fallback`) or the default threshold; `reason`
-#' says why. The pooled model assumes all species share one curve, so treat
-#' its thresholds as a rough guide.
+#' default threshold, or, if you set `pooled_fallback = TRUE`, the threshold of
+#' the pooled model; `reason` says why. The pooled model assumes all species
+#' share one curve, which is often untrue, so it is off by default, it is used
+#' only when its slope is significant, and its thresholds are a rough guide.
+#' When a species' own reviewed samples were all correct or all incorrect
+#' (at least 5), `reason` says so, because no shared curve describes that
+#' species.
 #'
 #' @references
 #' Wood, C. M. and Kahl, S. (2024). Guidelines for appropriate use of BirdNET
@@ -245,7 +252,8 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
                           score_scale = pam_or(cfg$calibration$score_scale, "logit"),
                           min_judged = pam_or(cfg$calibration$min_judged, 30),
                           min_per_class = pam_or(cfg$calibration$min_per_class, 5),
-                          conf = 0.95, pooled_fallback = TRUE, write = FALSE) {
+                          conf = 0.95, pooled_fallback = FALSE, pooled_max_p = 0.05,
+                          write = FALSE) {
   stage <- "05c_calibration"; log_dir <- cfg$paths$logs
   if (!is.numeric(target) || length(target) != 1L || is.na(target) || target <= 0 || target >= 1) {
     rlang::abort("`target` must be a single number strictly between 0 and 1.")
@@ -259,6 +267,12 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
   models <- fit$models
   pooled_fit <- fit$fits[["ALL"]]
   pooled_sol <- pam_calib_solve(pooled_fit, target, score_scale, conf)
+  # the pooled model is only trusted when score and outcome are clearly related
+  pooled_why <- if (is.na(pooled_sol$threshold)) {
+    sprintf("pooled model not usable: %s", pooled_sol$note)
+  } else if (!is.finite(pooled_fit$slope_p) || pooled_fit$slope_p >= pooled_max_p) {
+    sprintf("pooled model not trusted: its slope is not significant (p = %.2f)", pooled_fit$slope_p)
+  } else ""
 
   species <- sort(unique(c(pool$scientific_name, val$scientific_name)))
   rows <- lapply(species, function(sp) {
@@ -269,7 +283,7 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
     used <- own; method <- "logistic"; reason <- sol$note
     if (is.na(sol$threshold)) {
       why <- sol$note
-      if (isTRUE(pooled_fallback) && !is.na(pooled_sol$threshold)) {
+      if (isTRUE(pooled_fallback) && !nzchar(pooled_why)) {
         sol <- pooled_sol; used <- pooled_fit; method <- "pooled"
         reason <- sprintf("own model not usable (%s); threshold from the pooled model", why)
       } else {
@@ -277,6 +291,19 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
                     note = "", extrapolated = FALSE)
         used <- NULL; method <- "default"
         reason <- sprintf("%s; default threshold used", why)
+        if (isTRUE(pooled_fallback) && nzchar(pooled_why)) {
+          reason <- sprintf("%s (%s)", reason, pooled_why)
+        }
+      }
+      # the species' own reviews point one way: say so, because no shared curve fits that
+      if (!is.null(own) && own$n_judged >= 5L) {
+        if (own$n_incorrect == 0L) {
+          reason <- sprintf("%s; all %d reviewed samples were correct, so this threshold may discard good detections",
+                            reason, own$n_judged)
+        } else if (own$n_correct == 0L) {
+          reason <- sprintf("%s; all %d reviewed samples were incorrect, so this species may need a much higher threshold or exclusion",
+                            reason, own$n_judged)
+        }
       }
     }
     if (isTRUE(sol$extrapolated)) {

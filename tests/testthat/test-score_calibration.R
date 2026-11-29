@@ -99,39 +99,74 @@ mock_inputs <- function() {
   b <- sim_val(12, -1, 1.5, "Sp B", seed = 12)       # too few judged samples
   d <- sim_val(80, 0, 1, "Sp D", seed = 13)          # perfectly separated
   d[, verdict := ifelse(confidence > 0.6, "correct", "incorrect")]
-  val <- rbind(a, b, d)
-  pool <- data.table::rbindlist(lapply(c("Sp A", "Sp B", "Sp C", "Sp D"), function(sp) {
+  e <- sim_val(10, 0, 1, "Sp E", seed = 14)[, verdict := "correct"]     # all correct
+  f <- sim_val(8, 0, 1, "Sp F", seed = 15)[, verdict := "incorrect"]    # all incorrect
+  val <- rbind(a, b, d, e, f)
+  pool <- data.table::rbindlist(lapply(paste("Sp", LETTERS[1:6]), function(sp) {
     data.table::data.table(scientific_name = sp,
                            confidence = withr::with_seed(5, stats::runif(400, 0.3, 0.99)))
   }))
   list(val = val, pool = pool)
 }
 
-test_that("pam_calibrate gives each species its own, a pooled or the default threshold", {
+test_that("species without a model get the default threshold unless the pooled fallback is asked for", {
   inp <- mock_inputs()
   testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
                                   pam_validation_pool = function(...) inp$pool)
   cfg <- mock_cfg()
   cal <- suppressMessages(pam_calibrate(cfg, target = 0.9))
   th <- cal$thresholds
-  expect_equal(th$scientific_name, c("Sp A", "Sp B", "Sp C", "Sp D"))
+  expect_equal(th$scientific_name, paste("Sp", LETTERS[1:6]))
   expect_equal(th[scientific_name == "Sp A", method], "logistic")
-  expect_equal(th[scientific_name == "Sp B", method], "pooled")
-  expect_equal(th[scientific_name == "Sp C", method], "pooled")   # never reviewed
+  expect_equal(th[scientific_name != "Sp A", method], rep("default", 5))
+  expect_equal(th[scientific_name != "Sp A", threshold], rep(0.5, 5))
   expect_true(all(th$threshold >= 0 & th$threshold <= 1 & !is.na(th$threshold)))
   expect_lt(abs(th[scientific_name == "Sp A", threshold] - true_threshold(-1, 1.5, 0.9)), 0.04)
   # the expected precision of the kept events is at least the probability at the threshold
   ok <- th[!is.na(precision_est)]
+  expect_true(nrow(ok) >= 1L)
   expect_true(all(ok$precision_est >= ok$p_at_threshold - 1e-9))
-  expect_true(all(ok$n_events_kept <= 400))
-  expect_match(th[scientific_name == "Sp B", reason], "pooled model")
+  expect_true(all(th$n_events_kept <= 400))
   expect_true(all(c("ALL", "Sp A") %in% cal$curve$scientific_name))
   expect_equal(cal$target, 0.9)
+  expect_match(th[scientific_name == "Sp B", reason], "too_few")
+  expect_match(th[scientific_name == "Sp B", reason], "default threshold used")
+})
 
-  # without the pooled fallback they get the default threshold
-  nof <- suppressMessages(pam_calibrate(cfg, target = 0.9, pooled_fallback = FALSE))
-  expect_equal(nof$thresholds[scientific_name %in% c("Sp B", "Sp C"), method], c("default", "default"))
-  expect_equal(nof$thresholds[scientific_name == "Sp B", threshold], 0.5)
+test_that("the reason says when a species' own reviews were all correct or all incorrect", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  th <- suppressMessages(pam_calibrate(mock_cfg()))$thresholds
+  expect_match(th[scientific_name == "Sp E", reason], "all 10 reviewed samples were correct")
+  expect_match(th[scientific_name == "Sp F", reason], "all 8 reviewed samples were incorrect")
+  expect_false(grepl("all [0-9]+ reviewed", th[scientific_name == "Sp B", reason]))   # only 12 mixed samples
+  expect_false(grepl("all [0-9]+ reviewed", th[scientific_name == "Sp C", reason]))   # never reviewed
+})
+
+test_that("pooled_fallback = TRUE uses the pooled model, but only when its slope is significant", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  cfg <- mock_cfg()
+  pooled <- suppressMessages(pam_calibrate(cfg, target = 0.9, pooled_fallback = TRUE))
+  th <- pooled$thresholds
+  expect_lt(pooled$models[scientific_name == "ALL", slope_p], 0.05)
+  expect_equal(th[scientific_name %in% c("Sp B", "Sp C"), method], c("pooled", "pooled"))
+  expect_match(th[scientific_name == "Sp B", reason], "pooled model")
+  expect_true(th[scientific_name == "Sp B", threshold] > 0.3)
+
+  # a weak, uncertain rise of the correct share with the score: the pooled model is not trusted
+  weak <- rbind(sim_val(50, 1.5, 0.25, "Sp A", seed = 3), sim_val(10, 1.5, 0.25, "Sp B", seed = 4))
+  weak_pool <- data.table::rbindlist(lapply(c("Sp A", "Sp B"), function(sp) {
+    data.table::data.table(scientific_name = sp, confidence = stats::runif(100, 0.3, 0.99))
+  }))
+  testthat::local_mocked_bindings(pam_validation_import = function(...) weak,
+                                  pam_validation_pool = function(...) weak_pool)
+  w <- suppressMessages(pam_calibrate(cfg, target = 0.9, pooled_fallback = TRUE))
+  expect_gte(w$models[scientific_name == "ALL", slope_p], 0.05)
+  expect_equal(w$thresholds[scientific_name == "Sp B", method], "default")
+  expect_match(w$thresholds[scientific_name == "Sp B", reason], "pooled model not trusted")
 })
 
 test_that("pam_calibrate writes only on request and checks its arguments", {

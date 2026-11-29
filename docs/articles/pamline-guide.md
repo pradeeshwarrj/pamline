@@ -604,8 +604,12 @@ correct (Wood and Kahl 2024; Navine et al. 2024). The result also gives
 an interval for each threshold and the expected precision of the
 detections you keep. A species needs about 30 reviewed samples, with at
 least 5 correct and 5 incorrect, spread over the range of scores;
-species without that get the threshold of a pooled model fitted on all
-species (rough, and labeled `pooled`) or the default.
+species without that get the default threshold, and the `reason` column
+says why (it also flags a species whose reviewed samples were all
+correct or all incorrect). `pam_calibrate(pooled_fallback = TRUE)` can
+instead give them the threshold of a pooled model fitted on all species,
+but that assumes every species shares one curve and is used only when
+its slope is significant.
 [`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
 shows the fitted curves.
 

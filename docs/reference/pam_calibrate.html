@@ -59,7 +59,8 @@ Wood and Kahl (2024) and Navine et al. (2024).</p>
 <span>  min_judged <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">min_judged</span>, <span class="fl">30</span><span class="op">)</span>,</span>
 <span>  min_per_class <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">min_per_class</span>, <span class="fl">5</span><span class="op">)</span>,</span>
 <span>  conf <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  pooled_fallback <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  pooled_fallback <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pooled_max_p <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  write <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -101,9 +102,15 @@ species needs. Defaults to <code>calibration$min_per_class</code> (5).</p></dd>
 
 
 <dt id="arg-pooled-fallback">pooled_fallback<a class="anchor" aria-label="anchor" href="#arg-pooled-fallback"></a></dt>
-<dd><p>If <code>TRUE</code> (default), a species without a usable model
-of its own gets the threshold of the pooled model fitted on all species.
-If <code>FALSE</code> it gets <code>processing$min_confidence</code>.</p></dd>
+<dd><p>If <code>TRUE</code>, a species without a usable model of its own
+gets the threshold of the pooled model fitted on all species, provided
+that model's slope is significant (see <code>pooled_max_p</code>). If <code>FALSE</code>
+(default) it gets <code>processing$min_confidence</code>.</p></dd>
+
+
+<dt id="arg-pooled-max-p">pooled_max_p<a class="anchor" aria-label="anchor" href="#arg-pooled-max-p"></a></dt>
+<dd><p>Largest p-value of the pooled model's slope for which it
+may be used as a fallback (default 0.05).</p></dd>
 
 
 <dt id="arg-write">write<a class="anchor" aria-label="anchor" href="#arg-write"></a></dt>
@@ -161,9 +168,13 @@ score. "Unsure" verdicts are ignored.</p>
 outcome, a spread of scores, and a positive slope. A fit in which the
 outcome is perfectly predicted by the score (complete separation) is
 rejected, because its coefficients are meaningless. Such species get the
-pooled model (see <code>pooled_fallback</code>) or the default threshold; <code>reason</code>
-says why. The pooled model assumes all species share one curve, so treat
-its thresholds as a rough guide.</p>
+default threshold, or, if you set <code>pooled_fallback = TRUE</code>, the threshold of
+the pooled model; <code>reason</code> says why. The pooled model assumes all species
+share one curve, which is often untrue, so it is off by default, it is used
+only when its slope is significant, and its thresholds are a rough guide.
+When a species' own reviewed samples were all correct or all incorrect
+(at least 5), <code>reason</code> says so, because no shared curve describes that
+species.</p>
 </div>
 
     </div>
