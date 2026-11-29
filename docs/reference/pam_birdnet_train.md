@@ -1,6 +1,6 @@
 # Train a custom BirdNET classifier from R
 
-Runs BirdNET-Analyzer's own `birdnet-train` command inside pamflow's
+Runs BirdNET-Analyzer's own `birdnet-train` command inside pamline's
 training environment, so the trained model is the same kind of file the
 Analyzer GUI produces. The training runs in a separate process: an error
 or crash cannot take down your R session.
@@ -28,14 +28,14 @@ pam_birdnet_train(
 - data_dir:
 
   Training folder with one sub-folder per class. Use
-  [`pam_birdnet_train_prepare()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train_prepare.md)
+  [`pam_birdnet_train_prepare()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_prepare.md)
   first.
 
 - output:
 
   Output path prefix, e.g. `"E:/models/MyModel"`. The Analyzer writes
   `<output>.tflite`, `<output>_Labels.txt`, `<output>_Params.csv` and
-  `<output>_sample_counts.csv`. pamflow adds `<output>_run.yml` (what
+  `<output>_sample_counts.csv`. pamline adds `<output>_run.yml` (what
   was run) and `<output>_train.log` (everything the trainer printed) and
   uses `<output>_cache.npz` only if you set `cache_mode`.
 
@@ -62,7 +62,7 @@ pam_birdnet_train(
 
   Optional path to an earlier run's parameters file, passed as
   `--load_params`. Only Analyzer versions that provide that option
-  accept it; otherwise pamflow stops with a clear message.
+  accept it; otherwise pamline stops with a clear message.
 
 - cache_mode:
 
@@ -99,7 +99,7 @@ pam_birdnet_train(
 Invisibly, a list: `status` ("ok" or "failed"), `output`, `files` (named
 logical: which expected files exist), `elapsed` (difftime), `log`,
 `run_record`, `args`, and `metrics` (from
-[`pam_birdnet_train_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train_metrics.md),
+[`pam_birdnet_train_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_metrics.md),
 NULL if the log could not be read) and `evaluation` (with a separate
 `test_data` folder: a list with `overall`, `classes` and `path` read
 from `<output>_evaluation.csv`, one row per class with precision,
@@ -117,7 +117,7 @@ and nothing in the workflow calls it. Assumptions: BirdNET-Analyzer is
 installed in the training environment and provides the `birdnet-train`
 command. Hyperparameter autotuning needs the Analyzer's `train` extra
 (`pam_birdnet_setup("training", packages = "birdnet-analyzer[train]", recreate = TRUE)`).
-Before running, pamflow checks that every option it passes appears in
+Before running, pamline checks that every option it passes appears in
 the installed `birdnet-train --help` and stops with a clear message if
 one does not.
 

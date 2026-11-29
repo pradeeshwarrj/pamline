@@ -1,9 +1,9 @@
 # Run Stage 2b Soundscape Analysis Pipeline
 
 Discovers WAV/FLAC files via
-[`pam_list_audio`](https://pradeeshwarrj.github.io/pamflow/reference/pam_list_audio.md),
+[`pam_list_audio`](https://pradeeshwarrj.github.io/pamline/reference/pam_list_audio.md),
 computes indices with
-[`pam_soundscape_batch`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_batch.md),
+[`pam_soundscape_batch`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_batch.md),
 and writes hourly/diel/site summaries.
 
 ## Usage
@@ -17,7 +17,7 @@ pam_soundscape_run(cfg, test_n = NULL)
 - cfg:
 
   List. Parsed configuration structure from
-  [`pam_config_read`](https://pradeeshwarrj.github.io/pamflow/reference/pam_config_read.md).
+  [`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md).
 
 - test_n:
 

@@ -343,7 +343,7 @@ pam_report <- function(cfg,
   generated <- character()
 
   # ---- Find template ----
-  template <- system.file("rmd", "pam_report.Rmd", package = "pamflow")
+  template <- system.file("rmd", "pam_report.Rmd", package = "pamline")
   if (!nzchar(template)) {
     stop("Report template not found. Is the package installed?",
          call. = FALSE)

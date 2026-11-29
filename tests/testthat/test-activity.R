@@ -1,11 +1,11 @@
 test_that("pam_period gives the hour, day, Monday-based week or first of the month", {
   d <- as.Date(c("2026-04-10", "2026-04-12", "2026-04-13", "2026-04-30"))   # Fri, Sun, Mon, Thu
-  expect_equal(pamflow:::pam_period(d, c(5L, 6L, 7L, 8L), "hour"), c(5L, 6L, 7L, 8L))
-  expect_equal(pamflow:::pam_period(d, 0L, "day"), d)
-  expect_equal(pamflow:::pam_period(d, 0L, "week"),
+  expect_equal(pamline:::pam_period(d, c(5L, 6L, 7L, 8L), "hour"), c(5L, 6L, 7L, 8L))
+  expect_equal(pamline:::pam_period(d, 0L, "day"), d)
+  expect_equal(pamline:::pam_period(d, 0L, "week"),
                as.Date(c("2026-04-06", "2026-04-06", "2026-04-13", "2026-04-27")))
-  expect_equal(pamflow:::pam_period(d, 0L, "month"), rep(as.Date("2026-04-01"), 4))
-  expect_error(pamflow:::pam_period(d, 0L, "year"), "must be one of")
+  expect_equal(pamline:::pam_period(d, 0L, "month"), rep(as.Date("2026-04-01"), 4))
+  expect_error(pamline:::pam_period(d, 0L, "year"), "must be one of")
 })
 
 hourly_master <- function() {
@@ -17,7 +17,7 @@ hourly_master <- function() {
 }
 
 test_that("effort is split over the clock hours a recording covers, also across midnight", {
-  eff <- pamflow:::pam_hourly_effort(hourly_master(), tz = "Asia/Kolkata")
+  eff <- pamline:::pam_hourly_effort(hourly_master(), tz = "Asia/Kolkata")
   at <- function(day, h) eff[date == as.Date(day) & hour == h, effort_hours]
   expect_equal(at("2026-04-10", 6L), 10 / 60)     # 06:50-07:00
   expect_equal(at("2026-04-10", 7L), 20 / 60)     # 07:00-07:20
@@ -34,7 +34,7 @@ test_that("effort in the same hour from several recordings or sites is summed pe
     start_time = as.POSIXct(c("2026-04-10 06:00:00", "2026-04-10 06:30:00", "2026-04-10 06:15:00"),
                             tz = "Asia/Kolkata"),
     duration_s = 900, qc_pass = TRUE, in_deployment = TRUE)
-  eff <- pamflow:::pam_hourly_effort(m, tz = "Asia/Kolkata")
+  eff <- pamline:::pam_hourly_effort(m, tz = "Asia/Kolkata")
   expect_equal(eff[site_id == "S1", effort_hours], 0.5)
   expect_equal(eff[site_id == "S2", effort_hours], 0.25)
 })
@@ -43,9 +43,9 @@ test_that("recordings that fail QC, lie outside a deployment or have no length a
   m <- hourly_master()
   m[1, qc_pass := FALSE]
   m[2, in_deployment := FALSE]
-  eff <- pamflow:::pam_hourly_effort(m, tz = "Asia/Kolkata")
+  eff <- pamline:::pam_hourly_effort(m, tz = "Asia/Kolkata")
   expect_equal(sum(eff$effort_hours), 1)
-  none <- pamflow:::pam_hourly_effort(m[0], tz = "Asia/Kolkata")
+  none <- pamline:::pam_hourly_effort(m[0], tz = "Asia/Kolkata")
   expect_equal(nrow(none), 0L)
   expect_named(none, c("site_id", "date", "hour", "effort_hours"))
 })

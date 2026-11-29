@@ -7,12 +7,12 @@
 #' @param echo Also print to the console.
 #' @return The log line, invisibly.
 #' @examples
-#' log_dir <- tempfile("pamflow_logs_")
+#' log_dir <- tempfile("pamline_logs_")
 #' pam_log("INFO", "scan started", stage = "01_scan", log_dir = log_dir)
 #' readLines(file.path(log_dir, "01_scan.log"))
 #' unlink(log_dir, recursive = TRUE)
 #' @export
-pam_log <- function(level = c("INFO", "WARN", "ERROR"), msg, stage = "pamflow", log_dir = NULL, echo = TRUE) {
+pam_log <- function(level = c("INFO", "WARN", "ERROR"), msg, stage = "pamline", log_dir = NULL, echo = TRUE) {
   level <- match.arg(level)
   line <- sprintf("%s [%s] [%s] %s", format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
                   level, stage, msg)

@@ -65,7 +65,7 @@ Standardizes raw audio datasets by organizing folders, parsing timestamps, conve
 }
 \examples{
 ex <- pam_example_project()
-demo <- tempfile("pamflow_std_")
+demo <- tempfile("pamline_std_")
 
 # dry_run = TRUE only plans what would happen; nothing is written
 plan <- suppressMessages(pam_standardize(

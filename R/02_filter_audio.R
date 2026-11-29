@@ -237,7 +237,7 @@ pam_filter_audio <- function(cfg, master = NULL, force = FALSE) {
 
   batches <- split(seq_len(nrow(pending)), ceiling(seq_len(nrow(pending)) / fc$chunk_size))
   fn <- pam_filter_one
-  environment(fn) <- baseenv()          # base R and `::` calls only, so workers need no pamflow installation
+  environment(fn) <- baseenv()          # base R and `::` calls only, so workers need no pamline installation
   cl <- NULL
   if (as.integer(fc$workers) > 1L) {
     cl <- parallel::makeCluster(as.integer(fc$workers))

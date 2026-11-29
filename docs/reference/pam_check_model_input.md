@@ -1,7 +1,7 @@
 # Check model input before fitting
 
 Runs a set of consistency checks on the output of
-[`pam_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_model_input.md):
+[`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md):
 dimensions, site and occasion matching, the values of the response and
 missing values. Use it after editing the input by hand, or to confirm
 that input is ready before it is passed to a modeling package.
@@ -40,7 +40,7 @@ for seasons, the number of seasons and occasions match the response.
 
 ## See also
 
-[`pam_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_model_input.md)
+[`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)
 
 ## Examples
 

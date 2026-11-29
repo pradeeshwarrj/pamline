@@ -13,7 +13,7 @@ pam_recall_sample(frame, n, seed = 1L, exclude_keys = character())
 - frame:
 
   Segments from
-  [`pam_recall_frame()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_recall_frame.md).
+  [`pam_recall_frame()`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_frame.md).
 
 - n:
 
@@ -43,8 +43,4 @@ master$recording_start <- master$start_time
 frame <- pam_recall_frame(master, segment_s = 1)
 pick <- pam_recall_sample(frame, n = 3, seed = 1)
 as.data.frame(pick)[, c("rel", "seg_start", "seg_end")]
-#>                               rel seg_start seg_end
-#> 1 G0110/G0110_20260406_060002.wav         0       1
-#> 2 G0059/G0059_20260405_183002.wav         1       2
-#> 3 G0110/G0110_20260406_060000.wav         0       1
 ```

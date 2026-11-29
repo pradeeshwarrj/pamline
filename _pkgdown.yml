@@ -1,4 +1,4 @@
-url: https://pradeeshwarrj.github.io/pamflow/
+url: https://pradeeshwarrj.github.io/pamline/
 
 template:
   bootstrap: 5
@@ -16,7 +16,7 @@ navbar:
   components:
     github:
       icon: fab fa-github fa-lg
-      href: https://github.com/pradeeshwarrj/pamflow
+      href: https://github.com/pradeeshwarrj/pamline
       aria-label: GitHub repository
 
 reference:
@@ -137,7 +137,7 @@ reference:
       - pam_plot_richness
 
   - title: "Stage 7 — Input for occupancy and abundance models"
-    desc: "Count histories per species and site, covariates, seasons, and input ready for unmarked, ubms or spOccupancy. pamflow prepares the data; it does not fit the models."
+    desc: "Count histories per species and site, covariates, seasons, and input ready for unmarked, ubms or spOccupancy. pamline prepares the data; it does not fit the models."
     contents:
       - pam_count_history
       - pam_count_histories
@@ -185,4 +185,4 @@ reference:
 articles:
   - title: "Getting Started"
     contents:
-      - pamflow-guide
+      - pamline-guide

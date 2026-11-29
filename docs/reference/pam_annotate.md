@@ -25,7 +25,7 @@ pam_annotate(cfg, reviewer = pam_or(cfg$recall$reviewer, ""), lang = NULL)
 - lang:
 
   Interface language code (for example `"en"`); `NULL` chooses it as
-  [`pam_train_app()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_train_app.md)
+  [`pam_train_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.md)
   does. Translations live in `inst/i18n/<code>.yml`.
 
 ## Value

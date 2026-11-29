@@ -14,7 +14,7 @@ test_that("covariates are standardised and character covariates become factors",
   site <- data.frame(site_id = c("a", "b", "c", "d"), elev = c(1, 2, 3, 4), flat = c(5, 5, 5, 5),
                      habitat = c("x", "y", "x", "y"), stringsAsFactors = FALSE)
   obs <- list(effort = matrix(c(10, 20, NA, 30), 2))
-  out <- pamflow:::pam_scale_covariates(site, obs, standardize = TRUE)
+  out <- pamline:::pam_scale_covariates(site, obs, standardize = TRUE)
   expect_equal(mean(out$site$elev), 0)
   expect_equal(stats::sd(out$site$elev), 1)
   expect_equal(out$site$flat, c(0, 0, 0, 0))               # constant: centred only
@@ -24,7 +24,7 @@ test_that("covariates are standardised and character covariates become factors",
   expect_true(is.na(out$obs$effort[1, 2]))
   expect_setequal(out$scaling$name, c("elev", "flat", "effort"))
   expect_equal(out$scaling[name == "elev"]$center, 2.5)
-  raw <- pamflow:::pam_scale_covariates(site, obs, standardize = FALSE)
+  raw <- pamline:::pam_scale_covariates(site, obs, standardize = FALSE)
   expect_equal(raw$site$elev, site$elev)
   expect_equal(raw$obs, obs)
   expect_equal(nrow(raw$scaling), 0L)

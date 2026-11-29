@@ -24,7 +24,7 @@ test_that("the template's default project_root is the folder above config/", {
   root <- withr::local_tempdir()
   dir.create(file.path(root, "config"))
   cfg_file <- file.path(root, "config", "config.yml")
-  file.copy(system.file("extdata", "config_template.yml", package = "pamflow"), cfg_file)
+  file.copy(system.file("extdata", "config_template.yml", package = "pamline"), cfg_file)
   cfg <- pam_config_read(cfg_file)
   expect_equal(normalizePath(cfg$paths$project_root, winslash = "/"),
                normalizePath(root, winslash = "/"))

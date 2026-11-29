@@ -1,4 +1,4 @@
-# pamflow (development version)
+# pamline (development version)
 
 ## Soundscape indices (Stage 2b)
 * **Faster.** The indices are now computed with a few whole-window FFTs instead of `seewave`/`soundecology` calls that each rebuilt their own spectrogram, filtered with a 1024-point STFT and looped in R. ACI, ADI, AEve, Bio and NDSI equal the `soundecology` values on the same audio; about 3x faster per file in R.
@@ -9,7 +9,7 @@
 * **M was about 1000 times too small.** The high-pass filter returned the signal divided by its window length (1024), which only M (median amplitude envelope) depends on. M is now on the scale of `seewave::M()` (a fraction of full scale).
 * The high-pass now keeps the full length of every window; before, a window whose length was not a multiple of 256 samples (for example the last, shorter window of a file) was silently left unfiltered. Values of the other indices change by less than 0.2% because of the filter. Re-run Stage 2b for a project rather than resuming an old run, so all windows use the same method.
 
-# pamflow 0.6.1
+# pamline 0.6.1
 
 Patch release made in response to the CRAN review of 0.6.0 (which was not published on CRAN).
 
@@ -25,7 +25,7 @@ Patch release made in response to the CRAN review of 0.6.0 (which was not publis
 * The Description no longer starts with "Tools for", and software names are in single quotes ('BirdNET', 'Python', 'shiny', 'Excel', 'HTML', 'PDF').
 * Internal helpers no longer use `<<-`; results are collected in a local environment. Parallel filter workers run `pam_filter_one()` in the base environment instead of the global one.
 
-# pamflow 0.6.0
+# pamline 0.6.0
 
 ## Ecological products
 * **`pam_species_thresholds()`** chooses a confidence threshold for each species from the Stage 5 validation. For each species it takes the lowest confidence whose estimated precision is within `tolerance` (0.05) of that species' own best, so no precision target is needed. Species with too little validation get the global threshold (the `reason` column says why), and a `manual` table overrides any species. `write = TRUE` saves `species_thresholds.csv`, which can be used as `processing.species_thresholds_file`.
@@ -34,14 +34,14 @@ Patch release made in response to the CRAN review of 0.6.0 (which was not publis
 * **`pam_richness()`** gives species richness and Hill numbers (orders you choose, default 1 and 2) for every site and time bin and for every site over the whole survey, the expected species accumulation over sites, and the Chao2 estimate of how many species were missed. A species counts as present in a bin only with at least `min_events` events (default 1), and Hill numbers can weight species by their event counts or by presence only. The site table can be joined to habitat covariates by `site_id`. **`pam_plot_richness()`** draws the accumulation curve or richness per site.
 
 ## Stage 7: input for occupancy and abundance models
-pamflow prepares the data; it does not fit the models and does not depend on any modeling package.
+pamline prepares the data; it does not fit the models and does not depend on any modeling package.
 
 * **`pam_count_history()`** builds the count history of one species (detections or recordings with a detection per site and occasion, `NA` where a site was not surveyed) with matching matrices of recording effort and days. **`pam_count_histories()`** does it for many species in one pass over the detections, on a shared grid of sites and occasions. **`pam_as_count_history()`** wraps counts from another source, and **`pam_add_site_covariates()`** attaches covariates by `site_id` later.
 * **`pam_model_input()`** turns histories into `y`, `siteCovs` and `obsCovs` (counts or detection / non-detection, optionally standardized and written to CSV). For several species `y` is a species x site x occasion array. With `seasons` it groups occasions into primary periods for multi-season models and returns both the wide matrix (for `unmarked` and `ubms`) and arrays (for `spOccupancy`), padded to equal length, with optional season covariates as yearly site covariates. **`pam_define_seasons()`** builds seasons by year or month.
 * **`pam_check_model_input()`** checks dimensions, site and occasion matching, response values and missing values before the input goes to a modeling package.
 
 ## Shiny apps
-* **The standardization, validation and annotation apps now look like the training app**: a centered page with the pamflow logo, a light and dark mode switch, one card per setting, pill-style choices and the same pastel colors. The standardization app has folder buttons and number cards for the scan; the validation and annotation apps show a progress bar, the spectrogram and the audio above the controls. What the apps save and how they work is unchanged.
+* **The standardization, validation and annotation apps now look like the training app**: a centered page with the pamline logo, a light and dark mode switch, one card per setting, pill-style choices and the same pastel colors. The standardization app has folder buttons and number cards for the scan; the validation and annotation apps show a progress bar, the spectrogram and the audio above the controls. What the apps save and how they work is unchanged.
 * **All app texts are translatable.** `pam_standardization_app()`, `pam_validate()` and `pam_annotate()` take a `lang` argument, and their texts live in `inst/i18n/<code>.yml` with the training app's. Values saved in your result files (such as the "none" choice for the true species) stay in English.
 
 ## Occupancy occasions
@@ -57,7 +57,7 @@ pamflow prepares the data; it does not fit the models and does not depend on any
 * Random samples use `withr::with_seed()`, so your session's random seed is no longer changed.
 * Updated description, citation (with ORCID) and `SystemRequirements`; `ubms` and `spOccupancy` removed from Suggests.
 
-# pamflow 0.5.0
+# pamline 0.5.0
 
 ## Audio history
 * **`pam_audio_history()`** shows what happened to each audio file across the workflow: standardization, scan and QC flags, filtering, detection, cleaning, validation, recall annotation and whether it went into the occupancy histories. It is built from the files the stages already write, so it works on existing projects and writes nothing unless you pass `write = TRUE` (which saves `metadata/audio_history.csv`). Use `file =` to look at one file and `wide = TRUE` for one row per file with a status column per stage.
@@ -76,7 +76,7 @@ Training your own classifier is a separate tool. No workflow stage calls it and 
 * **Per-class test results.** With a separate test folder, `pam_birdnet_train()` returns `evaluation`: precision, recall, F1, AUPRC and AUROC for every class plus the macro average, read from the Analyzer's `<output>_evaluation.csv`. The training app shows them on the Results tab (best threshold per class or 0.5) with the confusion counts.
 
 ## BirdNET without birdnetR
-* **birdnetR is no longer used.** Stage 3 runs the Python `birdnet` package (0.2.x) directly through a small batch script shipped with pamflow (`inst/python/pam_birdnet_predict.py`). Detections are identical to birdnetR's on the pilot data and the run is faster.
+* **birdnetR is no longer used.** Stage 3 runs the Python `birdnet` package (0.2.x) directly through a small batch script shipped with pamline (`inst/python/pam_birdnet_predict.py`). Detections are identical to birdnetR's on the pilot data and the run is faster.
 * **Own Python environment.** `pam_birdnet_setup()` creates private virtual environments (inference and training) with `uv`; `pam_birdnet_doctor()` checks the machine and the environments.
 * **Worker control.** `birdnet$workers` sets the number of worker processes; if unset, half of the physical cores are used. New options: `top_k`, `py_batch_size`, `n_producers`, `sigmoid_sensitivity`, `device`, `python_env`. `batch_size` and `tflite_threads` were birdnetR settings and are ignored.
 * **Benchmark.** `pam_birdnet_benchmark()` measures throughput for several worker counts and estimates the time for the whole archive.
@@ -84,7 +84,7 @@ Training your own classifier is a separate tool. No workflow stage calls it and 
 * **No leftover processes.** Interrupting a run (Esc) stops BirdNET and all its worker processes; `pam_birdnet_cleanup()` stops workers left behind by an earlier crash.
 
 
-# pamflow 0.4.0
+# pamline 0.4.0
 
 ## Stage 00 Data Triage & Standardization
 * **Audio Standardization Engine**: Added `pam_standardize()` to process multi-format field audio (WAV, FLAC, MP3) into uniform 48 kHz Mono WAV format while keeping raw audio files strictly read-only.
@@ -100,7 +100,7 @@ Training your own classifier is a separate tool. No workflow stage calls it and 
 * Ensured pure ASCII compliance across all `.R` files and Shiny interfaces.
 
 
-# pamflow 0.3.0
+# pamline 0.3.0
 
 ## Major Features
 
@@ -111,7 +111,7 @@ Training your own classifier is a separate tool. No workflow stage calls it and 
 - **Stage 2b (Soundscape)**: PSOCK worker export env with FLAC decoding.
 - **Stage 5 (Validation)**: Format-preserving clip export and on-the-fly FLAC -\> WAV transcoding for Shiny browser playback.
 
-# pamflow 0.2.0
+# pamline 0.2.0
 
 ## Major Features
 
@@ -126,7 +126,7 @@ Training your own classifier is a separate tool. No workflow stage calls it and 
 - Added dynamic downsampling (to 24 kHz) for ecoacoustic frequency bounds, increasing processing speed by 10x-15x.
 - Checkpointing mechanism (`done.txt`) implemented for crash-resilient resuming.
 
-# pamflow 0.1.0
+# pamline 0.1.0
 
 - First release.
 - **Stage 1 (Scan)**: Audio scanning and QC (`pam_scan_audio()`).

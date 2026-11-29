@@ -15,19 +15,19 @@ pam_soundscape_report(cfg, sc_results = NULL, vis_results = NULL)
 - cfg:
 
   List. Parsed configuration structure from
-  [`pam_config_read`](https://pradeeshwarrj.github.io/pamflow/reference/pam_config_read.md).
+  [`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md).
 
 - sc_results:
 
   List. Optional return object from
-  [`pam_soundscape_run`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_run.md).
+  [`pam_soundscape_run`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run.md).
 
 - vis_results:
 
   List. Return object from
-  [`pam_soundscape_plot_diel`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_plot_diel.md)
+  [`pam_soundscape_plot_diel`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_plot_diel.md)
   /
-  [`pam_soundscape_plot_phase`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_plot_phase.md).
+  [`pam_soundscape_plot_phase`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_plot_phase.md).
 
 ## Value
 

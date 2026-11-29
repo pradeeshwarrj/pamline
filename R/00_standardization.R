@@ -247,7 +247,7 @@ pam_inspect_raw <- function(raw_dir, recursive = TRUE, min_duration_s = 60, time
 #' @return data.table containing audit log of standardization operations.
 #' @examples
 #' ex <- pam_example_project()
-#' demo <- tempfile("pamflow_std_")
+#' demo <- tempfile("pamline_std_")
 #'
 #' # dry_run = TRUE only plans what would happen; nothing is written
 #' plan <- suppressMessages(pam_standardize(
@@ -317,7 +317,7 @@ pam_standardize <- function(cfg = NULL,
   }
   if (!isTRUE(dry_run) && (!is_path(standardized_dir) || !is_path(isolated_dir))) {
     rlang::abort(c("Give the output folders `standardized_dir` and `isolated_dir`, or a `cfg` with `paths$audio_standardized` and `paths$audio_isolated`.",
-                   i = "pamflow has no default output folder."))
+                   i = "pamline has no default output folder."))
   }
 
   pam_log("INFO", as.character(glue::glue("Starting Stage 00 Standardization (dry_run = {dry_run})")), stage = "00_standardization")

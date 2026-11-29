@@ -1,6 +1,62 @@
 # Changelog
 
-## pamflow 0.6.1
+## pamline (development version)
+
+### Soundscape indices (Stage 2b)
+
+- **Faster.** The indices are now computed with a few whole-window FFTs
+  instead of `seewave`/`soundecology` calls that each rebuilt their own
+  spectrogram, filtered with a 1024-point STFT and looped in R. ACI,
+  ADI, AEve, Bio and NDSI equal the `soundecology` values on the same
+  audio; about 3x faster per file in R.
+- **New `soundscape$engine: "maad"`** computes the same indices in
+  ‘Python’, with the same values as the R engine (checked on 1094
+  windows of real recordings; differences only in the last digits). ACI
+  comes from scikit-maad (Ulloa et al. 2021); ADI, AEve, Bio, NDSI, H
+  and M are ports of the `soundecology` and `seewave` formulas, because
+  scikit-maad defines them differently. It reads each 10-minute window
+  in one go, takes every second sample for 48 to 24 kHz, and keeps one
+  math thread per worker. Set it up once with
+  `pam_birdnet_setup("soundscape")`;
+  [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)
+  reports it. The default stays `"r"`, which needs no ‘Python’. New
+  `soundscape$batch_size` sets how many files are processed between
+  checkpoints; keep it at least as large as `workers`. On a pilot of
+  1-hour 48 kHz recordings the old code managed about 70 files per hour,
+  the new R engine about 300 and the maad engine about 500 (8 workers).
+  Beyond about 8 workers the gain is small, because the computer’s
+  memory bandwidth, not the processor count, sets the limit.
+- **No more tiny last windows.** A file whose length ends in a sliver
+  (for example 40 minutes and 0.26 s) used to get a last window of a
+  fraction of a second, with missing ACI and NDSI and meaningless values
+  for the other indices. A last window shorter than 5 s is now left out
+  (both engines); a file that is shorter than 5 s as a whole keeps its
+  one window. Re-run Stage 2b to drop the slivers from older results.
+  The maad engine also reports a file whose header claims an impossible
+  length (more than a week) as corrupt instead of trying to allocate
+  terabytes.
+- **Indices listed without settings were dropped.** In
+  `soundscape$acoustic_indices`, an index written as `ACI:` (no
+  settings) was removed when the config was merged with the template,
+  and template indices you had not listed were added. The list in your
+  config is now taken as it is.
+- **H was always missing.** The acoustic entropy H was computed with a
+  wrong call and came out as `NaN`; it is now spectral entropy times
+  temporal entropy, as
+  [`seewave::H()`](https://rdrr.io/pkg/seewave/man/H.html).
+- **M was about 1000 times too small.** The high-pass filter returned
+  the signal divided by its window length (1024), which only M (median
+  amplitude envelope) depends on. M is now on the scale of
+  [`seewave::M()`](https://rdrr.io/pkg/seewave/man/M.html) (a fraction
+  of full scale).
+- The high-pass now keeps the full length of every window; before, a
+  window whose length was not a multiple of 256 samples (for example the
+  last, shorter window of a file) was silently left unfiltered. Values
+  of the other indices change by less than 0.2% because of the filter.
+  Re-run Stage 2b for a project rather than resuming an old run, so all
+  windows use the same method.
+
+## pamline 0.6.1
 
 Patch release made in response to the CRAN review of 0.6.0 (which was
 not published on CRAN).
@@ -8,34 +64,34 @@ not published on CRAN).
 ### Breaking change
 
 - **No default write locations (breaking).**
-  [`pam_config_read()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_config_read.md)
+  [`pam_config_read()`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)
   and
-  [`pam_load_config()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_load_config.md)
+  [`pam_load_config()`](https://pradeeshwarrj.github.io/pamline/reference/pam_load_config.md)
   now need the path to your config file; they no longer look for
   `config/config.yml` in the working directory or fall back to the
   template. A relative `paths$project_root` is resolved against the
   folder holding the config file (the template now uses `".."`, the
   folder above `config/`), never the working directory.
-  [`pam_standardize()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardize.md)
+  [`pam_standardize()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)
   and
-  [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardization_app.md)
+  [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md)
   have no default `data/...` folders: give the folders as arguments or
   in `cfg` (a dry run needs only `raw_dir`). The soundscape functions
   stop with a message when the configuration has no `project_root`.
 
 ### Bug fixes
 
-- [`pam_report()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_report.md):
+- [`pam_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md):
   all `has_*` guards are defined at the top of the report template, so
   sections whose chunk options refer to them no longer fail when they
   are rendered before their check chunks.
 - `data.table (>= 1.16.0)` is now required:
   `rbindlist(ignore.attr = TRUE)`, used by
-  [`pam_inspect_raw()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_inspect_raw.md)
+  [`pam_inspect_raw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_inspect_raw.md)
   and
-  [`pam_standardize()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardize.md),
+  [`pam_standardize()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md),
   does not exist in older versions.
-- [`pam_check_ffmpeg()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_check_ffmpeg.md)
+- [`pam_check_ffmpeg()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_ffmpeg.md)
   runs its filter test with `-nostdin`, so ‘FFmpeg’ can no longer read
   from R’s standard input (this corrupted the example script under
   `R CMD check` on machines with ‘FFmpeg’ installed).
@@ -47,14 +103,14 @@ not published on CRAN).
   ‘PDF’).
 - Internal helpers no longer use `<<-`; results are collected in a local
   environment. Parallel filter workers run
-  [`pam_filter_one()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_filter_one.md)
+  [`pam_filter_one()`](https://pradeeshwarrj.github.io/pamline/reference/pam_filter_one.md)
   in the base environment instead of the global one.
 
-## pamflow 0.6.0
+## pamline 0.6.0
 
 ### Ecological products
 
-- **[`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md)**
+- **[`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)**
   chooses a confidence threshold for each species from the Stage 5
   validation. For each species it takes the lowest confidence whose
   estimated precision is within `tolerance` (0.05) of that species’ own
@@ -63,14 +119,14 @@ not published on CRAN).
   and a `manual` table overrides any species. `write = TRUE` saves
   `species_thresholds.csv`, which can be used as
   `processing.species_thresholds_file`.
-- **[`pam_detection_table()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detection_table.md)**
+- **[`pam_detection_table()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detection_table.md)**
   gives one row per site, time bin and species with detections,
   recordings with a detection, recording effort and detections per hour
   (zeros included). The bin length defaults to
   `occupancy.occasion_length_days` (1 day) and can be set with
   `bin_days`. It is the base for the planned activity, richness and
   abundance functions.
-- **[`pam_activity()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_activity.md)**
+- **[`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)**
   gives detections per recorded hour for each species by hour of the
   day, day, week or month (pooled over sites or per site), for daily and
   seasonal activity patterns. Recording effort is split over the clock
@@ -78,9 +134,9 @@ not published on CRAN).
   an hour or cross midnight are counted correctly. It accepts the same
   species selection and thresholds as the table, and returns a relative
   activity index (1 = the species’ peak).
-  **[`pam_plot_activity()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_plot_activity.md)**
+  **[`pam_plot_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)**
   draws it.
-- **[`pam_richness()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_richness.md)**
+- **[`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)**
   gives species richness and Hill numbers (orders you choose, default 1
   and 2) for every site and time bin and for every site over the whole
   survey, the expected species accumulation over sites, and the Chao2
@@ -88,26 +144,26 @@ not published on CRAN).
   in a bin only with at least `min_events` events (default 1), and Hill
   numbers can weight species by their event counts or by presence only.
   The site table can be joined to habitat covariates by `site_id`.
-  **[`pam_plot_richness()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_plot_richness.md)**
+  **[`pam_plot_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.md)**
   draws the accumulation curve or richness per site.
 
 ### Stage 7: input for occupancy and abundance models
 
-pamflow prepares the data; it does not fit the models and does not
+pamline prepares the data; it does not fit the models and does not
 depend on any modeling package.
 
-- **[`pam_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_history.md)**
+- **[`pam_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md)**
   builds the count history of one species (detections or recordings with
   a detection per site and occasion, `NA` where a site was not surveyed)
   with matching matrices of recording effort and days.
-  **[`pam_count_histories()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_histories.md)**
+  **[`pam_count_histories()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_histories.md)**
   does it for many species in one pass over the detections, on a shared
   grid of sites and occasions.
-  **[`pam_as_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_as_count_history.md)**
+  **[`pam_as_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_as_count_history.md)**
   wraps counts from another source, and
-  **[`pam_add_site_covariates()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_add_site_covariates.md)**
+  **[`pam_add_site_covariates()`](https://pradeeshwarrj.github.io/pamline/reference/pam_add_site_covariates.md)**
   attaches covariates by `site_id` later.
-- **[`pam_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_model_input.md)**
+- **[`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)**
   turns histories into `y`, `siteCovs` and `obsCovs` (counts or
   detection / non-detection, optionally standardized and written to
   CSV). For several species `y` is a species x site x occasion array.
@@ -115,26 +171,26 @@ depend on any modeling package.
   multi-season models and returns both the wide matrix (for `unmarked`
   and `ubms`) and arrays (for `spOccupancy`), padded to equal length,
   with optional season covariates as yearly site covariates.
-  **[`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_define_seasons.md)**
+  **[`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamline/reference/pam_define_seasons.md)**
   builds seasons by year or month.
-- **[`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_check_model_input.md)**
+- **[`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md)**
   checks dimensions, site and occasion matching, response values and
   missing values before the input goes to a modeling package.
 
 ### Shiny apps
 
 - **The standardization, validation and annotation apps now look like
-  the training app**: a centered page with the pamflow logo, a light and
+  the training app**: a centered page with the pamline logo, a light and
   dark mode switch, one card per setting, pill-style choices and the
   same pastel colors. The standardization app has folder buttons and
   number cards for the scan; the validation and annotation apps show a
   progress bar, the spectrogram and the audio above the controls. What
   the apps save and how they work is unchanged.
 - **All app texts are translatable.**
-  [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardization_app.md),
-  [`pam_validate()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validate.md)
+  [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md),
+  [`pam_validate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate.md)
   and
-  [`pam_annotate()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_annotate.md)
+  [`pam_annotate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_annotate.md)
   take a `lang` argument, and their texts live in `inst/i18n/<code>.yml`
   with the training app’s. Values saved in your result files (such as
   the “none” choice for the true species) stay in English.
@@ -142,7 +198,7 @@ depend on any modeling package.
 ### Occupancy occasions
 
 - **Stage 6 now uses `occupancy.occasion_length_days`.** Until now
-  [`pam_build_occupancy()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_build_occupancy.md)
+  [`pam_build_occupancy()`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md)
   always used one-day occasions and ignored the setting. Occasions are
   now blocks of that many days, starting on the first recorded day and
   the same for every site; `min_effort_hours` applies to the whole
@@ -151,17 +207,17 @@ depend on any modeling package.
 
 ### Reports and guide
 
-- **[`pam_report()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_report.md)
+- **[`pam_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md)
   has new sections**: species richness and diversity (per-site table,
   Hill numbers, species accumulation and the Chao2 estimate), activity
   patterns (detections per recorded hour by hour of day and by week) and
   the per-species thresholds saved by
-  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md).
+  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md).
   The Excel workbook gets matching sheets. A section is left out, and
   noted in the log, when its inputs are missing.
 - The guide and README describe the new functions: Stage 7 model input,
   thresholds, activity and richness, plus
-  [`pam_audio_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_audio_history.md)
+  [`pam_audio_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_audio_history.md)
   in the function reference and FAQ, and the occasion length of Stage 6.
 
 ### Package and CRAN preparation
@@ -169,7 +225,7 @@ depend on any modeling package.
 - BirdNET is cited (Kahl et al. 2021,
   <doi:10.1016/j.ecoinf.2021.101236>) in the description, help pages,
   README and guide.
-- [`pam_birdnet_setup()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_setup.md)
+- [`pam_birdnet_setup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)
   asks for confirmation before downloading (about 1 GB) in interactive
   sessions.
 - Random samples use
@@ -178,11 +234,11 @@ depend on any modeling package.
 - Updated description, citation (with ORCID) and `SystemRequirements`;
   `ubms` and `spOccupancy` removed from Suggests.
 
-## pamflow 0.5.0
+## pamline 0.5.0
 
 ### Audio history
 
-- **[`pam_audio_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_audio_history.md)**
+- **[`pam_audio_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_audio_history.md)**
   shows what happened to each audio file across the workflow:
   standardization, scan and QC flags, filtering, detection, cleaning,
   validation, recall annotation and whether it went into the occupancy
@@ -194,7 +250,7 @@ depend on any modeling package.
 
 ### Examples
 
-- **[`pam_example_project()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_example_project.md)**
+- **[`pam_example_project()`](https://pradeeshwarrj.github.io/pamline/reference/pam_example_project.md)**
   builds a tiny synthetic project (six short WAV files from two grids, a
   deployment sheet and a config) in a temporary folder. It needs no
   FFmpeg, Python or internet, so help-page examples and tests can run
@@ -220,23 +276,23 @@ pointing the `birdnet:` config section at it.
 `pam_birdnet_setup("training")` creates the training environment.
 
 - **Training app.**
-  [`pam_train_app()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_train_app.md)
+  [`pam_train_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.md)
   is a Shiny app laid out like the Analyzer GUI’s training tab: choose
   the data, set the options, watch live progress and learning curves,
   repeat a training to see how much the scores vary, compare earlier
   runs, and copy the config lines for the new model. The interface text
   lives in `inst/i18n/` (English included; other languages can be added
   by translating one file).
-- [`pam_birdnet_train_prepare()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train_prepare.md),
-  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train.md),
-  [`pam_birdnet_train_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train_metrics.md)
+- [`pam_birdnet_train_prepare()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_prepare.md),
+  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md),
+  [`pam_birdnet_train_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_metrics.md)
   and
-  [`pam_birdnet_train_repeat()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train_repeat.md)
+  [`pam_birdnet_train_repeat()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_repeat.md)
   run BirdNET-Analyzer’s own `birdnet-train` command, with the same
   defaults and results as the Analyzer GUI (version 2.4.0). Every run
   keeps a log and a record of what was run.
 - **Per-class test results.** With a separate test folder,
-  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train.md)
+  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md)
   returns `evaluation`: precision, recall, F1, AUPRC and AUROC for every
   class plus the macro average, read from the Analyzer’s
   `<output>_evaluation.csv`. The training app shows them on the Results
@@ -246,13 +302,13 @@ pointing the `birdnet:` config section at it.
 
 - **birdnetR is no longer used.** Stage 3 runs the Python `birdnet`
   package (0.2.x) directly through a small batch script shipped with
-  pamflow (`inst/python/pam_birdnet_predict.py`). Detections are
+  pamline (`inst/python/pam_birdnet_predict.py`). Detections are
   identical to birdnetR’s on the pilot data and the run is faster.
 - **Own Python environment.**
-  [`pam_birdnet_setup()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_setup.md)
+  [`pam_birdnet_setup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)
   creates private virtual environments (inference and training) with
   `uv`;
-  [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_doctor.md)
+  [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)
   checks the machine and the environments.
 - **Worker control.** `birdnet$workers` sets the number of worker
   processes; if unset, half of the physical cores are used. New options:
@@ -260,35 +316,35 @@ pointing the `birdnet:` config section at it.
   `device`, `python_env`. `batch_size` and `tflite_threads` were
   birdnetR settings and are ignored.
 - **Benchmark.**
-  [`pam_birdnet_benchmark()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_benchmark.md)
+  [`pam_birdnet_benchmark()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_benchmark.md)
   measures throughput for several worker counts and estimates the time
   for the whole archive.
 - **Clearer errors.**
-  [`pam_detect()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detect.md)
+  [`pam_detect()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)
   now names missing configuration entries.
 - **No leftover processes.** Interrupting a run (Esc) stops BirdNET and
   all its worker processes;
-  [`pam_birdnet_cleanup()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_cleanup.md)
+  [`pam_birdnet_cleanup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_cleanup.md)
   stops workers left behind by an earlier crash.
 
-## pamflow 0.4.0
+## pamline 0.4.0
 
 ### Stage 00 Data Triage & Standardization
 
 - **Audio Standardization Engine**: Added
-  [`pam_standardize()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardize.md)
+  [`pam_standardize()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)
   to process multi-format field audio (WAV, FLAC, MP3) into uniform 48
   kHz Mono WAV format while keeping raw audio files strictly read-only.
 - **Raven Compass Triage App**: Added
-  [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardization_app.md),
+  [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md),
   an interactive Shiny app with `[Inspect]`, `[Convert]`, and `[Log]`
   tabs.
 - **Automatic Isolation**: Short files (\< 60 seconds) or corrupt audio
   are automatically segregated into `data/isolated/`.
 - **Metadata Parsing**: Added
-  [`pam_parse_datetime()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_parse_datetime.md)
+  [`pam_parse_datetime()`](https://pradeeshwarrj.github.io/pamline/reference/pam_parse_datetime.md)
   and
-  [`pam_extract_grid()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_extract_grid.md)
+  [`pam_extract_grid()`](https://pradeeshwarrj.github.io/pamline/reference/pam_extract_grid.md)
   to extract timestamps and deployment/sensor IDs directly from
   filenames.
 
@@ -304,19 +360,19 @@ pointing the `birdnet:` config section at it.
 - Ensured pure ASCII compliance across all `.R` files and Shiny
   interfaces.
 
-## pamflow 0.3.0
+## pamline 0.3.0
 
 ### Major Features
 
 - **FLAC compatibility**: All 8 pipeline stages now natively support
   `.flac` files alongside `.wav`.
 - **Audio Utilities Module (`R/utils_audio.R`)**: Added
-  [`pam_read_audio()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_read_audio.md),
-  [`pam_audio_info()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_audio_info.md),
-  [`pam_cut_audio()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_cut_audio.md),
-  [`pam_list_audio()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_list_audio.md),
+  [`pam_read_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_read_audio.md),
+  [`pam_audio_info()`](https://pradeeshwarrj.github.io/pamline/reference/pam_audio_info.md),
+  [`pam_cut_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_cut_audio.md),
+  [`pam_list_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_list_audio.md),
   and
-  [`pam_is_flac()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_is_flac.md)
+  [`pam_is_flac()`](https://pradeeshwarrj.github.io/pamline/reference/pam_is_flac.md)
   for unified audio I/O.
 - **Stage 1 (Scan)**: Vectorized header reading via `av` and `tuneR`.
 - **Stage 2 (Filter)**: Dynamic FFmpeg codec branching (`-c:a flac` vs
@@ -325,19 +381,19 @@ pointing the `birdnet:` config section at it.
 - **Stage 5 (Validation)**: Format-preserving clip export and on-the-fly
   FLAC -\> WAV transcoding for Shiny browser playback.
 
-## pamflow 0.2.0
+## pamline 0.2.0
 
 ### Major Features
 
 - **Workflow B: Soundscape Analysis** introduced.
 - **Stage 2b (Soundscape Indices)**: Added
-  [`pam_soundscape_run()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_run.md)
+  [`pam_soundscape_run()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run.md)
   to compute ACI, ADI, AEve, Bio, H, M, and NDSI following
   Bradfer-Lawrence et al. (2019).
 - **Stage 2c (Soundscape Visualizations)**: Added
-  [`pam_soundscape_run_vis()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_run_vis.md)
+  [`pam_soundscape_run_vis()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run_vis.md)
   and
-  [`pam_soundscape_report()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_report.md)
+  [`pam_soundscape_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_report.md)
   to generate automated 24-hour diel profiles, Day/Night comparisons,
   and HTML diagnostic reports.
 
@@ -350,30 +406,30 @@ pointing the `birdnet:` config section at it.
 - Checkpointing mechanism (`done.txt`) implemented for crash-resilient
   resuming.
 
-## pamflow 0.1.0
+## pamline 0.1.0
 
 - First release.
 - **Stage 1 (Scan)**: Audio scanning and QC
-  ([`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_scan_audio.md)).
+  ([`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)).
 - **Stage 2 (Filter)**: High-pass filtering (Optional)
-  ([`pam_filter_audio()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_filter_audio.md)).
+  ([`pam_filter_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_filter_audio.md)).
 - **Stage 3 (Detection)**: BirdNET batch detection with parallel workers
   and resume support
-  ([`pam_detect()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detect.md)).
+  ([`pam_detect()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)).
 - **Stage 4 (Process Detection)**: Detection cleaning, filtering, and
   merging
-  ([`pam_process_detections()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_process_detections.md)).
+  ([`pam_process_detections()`](https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.md)).
 - **Stage 5 (Validation)**: Interactive validation app with precision
   metrics
-  ([`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_draw.md),
-  [`pam_validation_export()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_export.md),
+  ([`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md),
+  [`pam_validation_export()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_export.md),
   `pam_validation_app()`,
-  [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_metrics.md)).
+  [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)).
 - **Stage 6 (Occupancy detection History)**: Occupancy detection
   histories and covariates
-  ([`pam_build_occupancy()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_build_occupancy.md)).
+  ([`pam_build_occupancy()`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md)).
 - **Stage 8 (Report)**: HTML and Excel reports
-  ([`pam_report()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_report.md)).
+  ([`pam_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md)).
 - Config-driven pipeline — all settings in a single YAML file.
 - R CMD check clean (0 errors, 0 warnings, 0 notes).
 - Tested on pilot data.

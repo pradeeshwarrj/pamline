@@ -1,7 +1,7 @@
 # Plot activity patterns
 
 Draws the result of
-[`pam_activity()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_activity.md)
+[`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)
 with one panel per species: bars for the hour of the day, a line for
 days, weeks and months.
 
@@ -41,6 +41,4 @@ proc <- suppressMessages(pam_process_detections(ex$cfg))
 act <- suppressMessages(pam_activity(ex$cfg, by = "hour"))
 p <- pam_plot_activity(act)
 class(p)
-#> [1] "ggplot2::ggplot" "ggplot"          "ggplot2::gg"     "S7_object"      
-#> [5] "gg"             
 ```

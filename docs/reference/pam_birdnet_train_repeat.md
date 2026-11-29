@@ -3,7 +3,7 @@
 Each run uses a different random validation split and initialization, so
 a single score can be lucky or unlucky. Repeating the run shows how much
 the metrics vary, which is the yardstick for comparing settings, or
-pamflow against the Analyzer GUI, fairly.
+pamline against the Analyzer GUI, fairly.
 
 ## Usage
 
@@ -16,7 +16,7 @@ pam_birdnet_train_repeat(data_dir, output, n = 5L, params = list(), ...)
 - data_dir:
 
   Training folder (see
-  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train.md)).
+  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md)).
 
 - output:
 
@@ -30,12 +30,12 @@ pam_birdnet_train_repeat(data_dir, output, n = 5L, params = list(), ...)
 - params:
 
   Named list of training parameters (see
-  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train.md)).
+  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md)).
 
 - ...:
 
   Further arguments passed to
-  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_train.md)
+  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md)
   (for example `test_data`, `envdir`, `live`, `overwrite`).
 
 ## Value

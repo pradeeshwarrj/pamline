@@ -42,7 +42,7 @@ pam_detection_table(
   Optional per-species thresholds: a data frame, or the path of a CSV
   file, with `scientific_name` and `threshold` (for example the result
   of
-  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md)).
+  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)).
   They are applied to the event confidence on top of Stage 4, so they
   can only remove more events. To keep events below the Stage 4 cut-off,
   lower it there and run Stage 4 again.
@@ -104,22 +104,7 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))
 tab <- suppressMessages(pam_detection_table(ex$cfg))
 as.data.frame(tab)[, c("site_id", "bin_start", "species", "n_detections", "effort_hours")]
-#>   site_id  bin_start                                    species n_detections
-#> 1   G0059 2026-04-05  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 2   G0059 2026-04-05         Gracula religiosa_Common Hill Myna            0
-#> 3   G0059 2026-04-05 Psittacula longicauda_Long-tailed Parakeet            3
-#> 4   G0110 2026-04-06  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 5   G0110 2026-04-06         Gracula religiosa_Common Hill Myna            1
-#> 6   G0110 2026-04-06 Psittacula longicauda_Long-tailed Parakeet            2
-#>   effort_hours
-#> 1  0.001666667
-#> 2  0.001666667
-#> 3  0.001666667
-#> 4  0.001666667
-#> 5  0.001666667
-#> 6  0.001666667
 # two-day bins instead of one-day bins
 tab2 <- suppressMessages(pam_detection_table(ex$cfg, bin_days = 2))
 unique(tab2$bin_start)
-#> [1] "2026-04-05"
 ```

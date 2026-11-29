@@ -51,35 +51,35 @@ test_that("whitelist keeps only listed species", {
 # ── pam_resolve_path ──────────────────────────────────────────────────────────
 
 test_that("pam_resolve_path: NULL input returns NULL", {
-  expect_null(pamflow:::pam_resolve_path(NULL, "/root"))
+  expect_null(pamline:::pam_resolve_path(NULL, "/root"))
 })
 
 test_that("pam_resolve_path: NA input returns NULL", {
-  expect_null(pamflow:::pam_resolve_path(NA_character_, "/root"))
+  expect_null(pamline:::pam_resolve_path(NA_character_, "/root"))
 })
 
 test_that("pam_resolve_path: absolute path is returned unchanged", {
-  expect_equal(pamflow:::pam_resolve_path("/abs/path/file.csv", "/root"),
+  expect_equal(pamline:::pam_resolve_path("/abs/path/file.csv", "/root"),
                "/abs/path/file.csv")
 })
 
 test_that("pam_resolve_path: relative path is joined to root", {
-  result <- pamflow:::pam_resolve_path("sub/file.csv", "/my/root")
+  result <- pamline:::pam_resolve_path("sub/file.csv", "/my/root")
   expect_equal(result, "/my/root/sub/file.csv")
 })
 
 # ── pam_or ────────────────────────────────────────────────────────────────────
 
 test_that("pam_or: returns y when x is NULL", {
-  expect_equal(pamflow:::pam_or(NULL, 42), 42)
+  expect_equal(pamline:::pam_or(NULL, 42), 42)
 })
 
 test_that("pam_or: returns x when x is not NULL", {
-  expect_equal(pamflow:::pam_or(7, 99), 7)
+  expect_equal(pamline:::pam_or(7, 99), 7)
 })
 
 test_that("pam_or: returns x when x is FALSE (not NULL)", {
-  expect_equal(pamflow:::pam_or(FALSE, "fallback"), FALSE)
+  expect_equal(pamline:::pam_or(FALSE, "fallback"), FALSE)
 })
 
 # ── pam_match_species ─────────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ test_that("pam_match_species: matches scientific_name case-insensitively", {
     common_name     = "Common Blackbird",
     species         = "Turdus merula_Common Blackbird"
   )
-  expect_true(pamflow:::pam_match_species(det, c("turdus merula"))[1])
+  expect_true(pamline:::pam_match_species(det, c("turdus merula"))[1])
 })
 
 test_that("pam_match_species: matches common_name", {
@@ -99,7 +99,7 @@ test_that("pam_match_species: matches common_name", {
     common_name     = "Common Blackbird",
     species         = "Turdus merula_Common Blackbird"
   )
-  expect_true(pamflow:::pam_match_species(det, c("common blackbird"))[1])
+  expect_true(pamline:::pam_match_species(det, c("common blackbird"))[1])
 })
 
 test_that("pam_match_species: returns FALSE when no match", {
@@ -108,7 +108,7 @@ test_that("pam_match_species: returns FALSE when no match", {
     common_name     = "Common Blackbird",
     species         = "Turdus merula_Common Blackbird"
   )
-  expect_false(pamflow:::pam_match_species(det, c("Parus major"))[1])
+  expect_false(pamline:::pam_match_species(det, c("Parus major"))[1])
 })
 
 # ── pam_fwrite_local ──────────────────────────────────────────────────────────
@@ -120,7 +120,7 @@ test_that("pam_fwrite_local: writes CSV with POSIXct as formatted text", {
     val  = 3.14
   )
   out <- tempfile(fileext = ".csv")
-  pamflow:::pam_fwrite_local(dt, out)
+  pamline:::pam_fwrite_local(dt, out)
   expect_true(file.exists(out))
   lines <- readLines(out)
   # POSIXct column should be text, not a numeric epoch
@@ -131,7 +131,7 @@ test_that("pam_fwrite_local: writes CSV with POSIXct as formatted text", {
 test_that("pam_fwrite_local: returns the output path invisibly", {
   dt  <- data.table::data.table(x = 1L)
   out <- tempfile(fileext = ".csv")
-  res <- pamflow:::pam_fwrite_local(dt, out)
+  res <- pamline:::pam_fwrite_local(dt, out)
   expect_equal(res, out)
   unlink(out)
 })

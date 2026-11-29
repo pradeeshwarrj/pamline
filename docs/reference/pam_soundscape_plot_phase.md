@@ -14,7 +14,7 @@ pam_soundscape_plot_phase(diel_dt, indices = NULL, out_dir = NULL, cfg = NULL)
 - diel_dt:
 
   `data.table`. Diel summary from
-  [`pam_soundscape_summarise`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_summarise.md).
+  [`pam_soundscape_summarise`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_summarise.md).
 
 - indices:
 

@@ -1,6 +1,6 @@
 #' Training parameters and their command-line flags (internal)
 #'
-#' One entry per `birdnet-train` option pamflow exposes, using the option names
+#' One entry per `birdnet-train` option pamline exposes, using the option names
 #' of BirdNET-Analyzer 2.4.0. `name` is the R-side name (used in the `params`
 #' list), `flag` the exact command-line flag. No defaults are stored: options
 #' the user does not set are left to the installed Analyzer, so an unmodified
@@ -505,7 +505,7 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 
 #' Train a custom BirdNET classifier from R
 #'
-#' Runs BirdNET-Analyzer's own `birdnet-train` command inside pamflow's
+#' Runs BirdNET-Analyzer's own `birdnet-train` command inside pamline's
 #' training environment, so the trained model is the same kind of file the
 #' Analyzer GUI produces. The training runs in a separate process: an error
 #' or crash cannot take down your R session.
@@ -518,7 +518,7 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 #'   `pam_birdnet_train_prepare()` first.
 #' @param output Output path prefix, e.g. `"E:/models/MyModel"`. The Analyzer
 #'   writes `<output>.tflite`, `<output>_Labels.txt`, `<output>_Params.csv`
-#'   and `<output>_sample_counts.csv`. pamflow adds `<output>_run.yml` (what
+#'   and `<output>_sample_counts.csv`. pamline adds `<output>_run.yml` (what
 #'   was run) and `<output>_train.log` (everything the trainer printed) and
 #'   uses `<output>_cache.npz` only if you set `cache_mode`.
 #' @param params Named list of training parameters. Names:
@@ -536,7 +536,7 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 #'   out `val_split` of the training data.
 #' @param load_params Optional path to an earlier run's parameters file, passed
 #'   as `--load_params`. Only Analyzer versions that provide that option accept
-#'   it; otherwise pamflow stops with a clear message.
+#'   it; otherwise pamline stops with a clear message.
 #' @param cache_mode NULL (default), "save" or "load": passed as `--cache_mode`.
 #'   Left off by default so a plain run behaves exactly like the Analyzer. With
 #'   "load" the features are read from `cache_file` instead of the audio (the
@@ -561,7 +561,7 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 #'   environment and provides the `birdnet-train` command. Hyperparameter
 #'   autotuning needs the Analyzer's `train` extra
 #'   (`pam_birdnet_setup("training", packages = "birdnet-analyzer[train]",
-#'   recreate = TRUE)`). Before running, pamflow checks that every option it
+#'   recreate = TRUE)`). Before running, pamline checks that every option it
 #'   passes appears in the installed `birdnet-train --help` and stops with a
 #'   clear message if one does not.
 #' @examples
@@ -824,7 +824,7 @@ pam_train_finish <- function(plan, status, elapsed, log_dir = NULL, quiet = FALS
 #'
 #' Each run uses a different random validation split and initialization, so a
 #' single score can be lucky or unlucky. Repeating the run shows how much the
-#' metrics vary, which is the yardstick for comparing settings, or pamflow
+#' metrics vary, which is the yardstick for comparing settings, or pamline
 #' against the Analyzer GUI, fairly.
 #'
 #' This is a standalone tool: it is not a stage of the workflow and no workflow

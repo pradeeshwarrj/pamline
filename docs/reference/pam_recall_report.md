@@ -34,12 +34,12 @@ pam_recall_report(
 - pool:
 
   Optional pool from
-  [`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_pool.md).
+  [`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_pool.md).
 
 ## Value
 
 A list: `metrics` (see
-[`pam_recall_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_recall_metrics.md)),
+[`pam_recall_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_metrics.md)),
 `n_segments`, `n_no_species`, `n_other_only`.
 
 ## Examples
@@ -59,5 +59,4 @@ truth <- data.frame(segment_id = segments$segment_id,
 utils::write.csv(truth, file.path(gt_dir, "recall_annotations.csv"), row.names = FALSE)
 rep <- suppressMessages(pam_recall_report(ex$cfg))
 rep$n_segments
-#> [1] 12
 ```

@@ -1,4 +1,4 @@
-# pamflow: End-to-End Passive Acoustic Monitoring Workflow
+# pamline: End-to-End Passive Acoustic Monitoring Workflow
 
 An end-to-end workflow for passive acoustic monitoring projects, from
 raw recordings to data ready for ecological analysis. Standardizes and
@@ -15,11 +15,11 @@ annotation, and the training of custom 'BirdNET' classifiers.
 
 Useful links:
 
-- <https://pradeeshwarrj.github.io/pamflow/>
+- <https://pradeeshwarrj.github.io/pamline/>
 
-- <https://github.com/pradeeshwarrj/pamflow>
+- <https://github.com/pradeeshwarrj/pamline>
 
-- Report bugs at <https://github.com/pradeeshwarrj/pamflow/issues>
+- Report bugs at <https://github.com/pradeeshwarrj/pamline/issues>
 
 ## Author
 

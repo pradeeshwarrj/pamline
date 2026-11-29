@@ -15,12 +15,12 @@ pam_soundscape_run_vis(cfg, sc_results = NULL, generate_report = TRUE)
 - cfg:
 
   List. Parsed configuration structure from
-  [`pam_config_read`](https://pradeeshwarrj.github.io/pamflow/reference/pam_config_read.md).
+  [`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md).
 
 - sc_results:
 
   List. Optional return object from
-  [`pam_soundscape_run`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_run.md).
+  [`pam_soundscape_run`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run.md).
 
 - generate_report:
 

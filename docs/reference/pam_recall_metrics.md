@@ -30,7 +30,7 @@ pam_recall_metrics(
 - events:
 
   Detector events from
-  [`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_pool.md)
+  [`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_pool.md)
   (`rel`, `start_time`, `end_time`, `scientific_name`, `confidence`).
 
 - classes:
@@ -70,7 +70,4 @@ truth <- data.table::data.table(segment_id = segments$segment_id,
 m <- pam_recall_metrics(truth, segments, events, thresholds = c(0.3, 0.5))
 m <- as.data.frame(m)
 m[m$scientific_name == "ALL", c("threshold", "n_present", "tp", "fn", "fp", "recall", "precision")]
-#>   threshold n_present tp fn fp    recall precision
-#> 1       0.3        12 12  0 12 1.0000000       0.5
-#> 5       0.5        12 10  2 10 0.8333333       0.5
 ```

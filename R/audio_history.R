@@ -51,7 +51,7 @@
 #' @export
 pam_audio_history <- function(cfg, file = NULL, run_id = NULL, wide = FALSE, write = FALSE) {
   if (is.null(cfg$paths$audio_standardized)) {
-    rlang::abort("`cfg` must be a pamflow configuration (see pam_config_read())")
+    rlang::abort("`cfg` must be a pamline configuration (see pam_config_read())")
   }
   stages <- c("0 standardize", "1 scan", "2 filter", "3 detect", "4 process",
               "5 validation", "5b recall", "6 occupancy")

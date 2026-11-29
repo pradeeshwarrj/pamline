@@ -1,6 +1,6 @@
 # Input data for abundance and occupancy models: response matrix, site covariates and
 # observation covariates, for one or many species and one or many seasons.
-# pamflow does not fit these models; it only prepares their input.
+# pamline does not fit these models; it only prepares their input.
 
 #' Standardise covariates (internal)
 #'
@@ -224,7 +224,7 @@ pam_season_covariates <- function(tab, season_names) {
 #' Turns a count history into the pieces that site-occupancy and abundance
 #' models use: the response `y` (sites by occasions), the site covariates
 #' `siteCovs` and the observation covariates `obsCovs`. It handles one species
-#' or several, and one season or several. pamflow does not fit these models; use
+#' or several, and one season or several. pamline does not fit these models; use
 #' the prepared input with the package you prefer, such as `unmarked`, `ubms` or
 #' `spOccupancy`.
 #'
@@ -616,7 +616,7 @@ print.pam_model_input <- function(x, ...) {
   response <- if (!is.null(x$y_array)) x$y_array else x$y
   layout <- attr(x, "layout")
   shape <- paste(dim(response), layout, collapse = " x ")
-  cat("pamflow model input\n")
+  cat("pamline model input\n")
   cat("  species:   ", paste(utils::head(x$species, 3L), collapse = ", "),
       if (length(x$species) > 3L) paste0(", ... (", length(x$species), ")"),
       " (", x$count, if (x$binary) ", detection / non-detection", ")\n", sep = "")

@@ -21,7 +21,7 @@ pam_train_app(
 \item{output_dir}{Optional output folder to start with.}
 
 \item{lang}{Interface language code (for example \code{"en"}). \code{NULL} chooses from
-\code{options(pamflow.lang)}, the \code{PAMFLOW_LANG} variable or the system
+\code{options(pamline.lang)}, the \code{PAMLINE_LANG} variable or the system
 language, and falls back to English. Translations live in
 \verb{inst/i18n/<code>.yml}; a translation only needs the texts it changes.}
 

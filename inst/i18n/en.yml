@@ -1,10 +1,10 @@
-# English interface texts for the pamflow Shiny apps: pam_train_app() and the apps for
+# English interface texts for the pamline Shiny apps: pam_train_app() and the apps for
 # standardization (std_), validation (val_) and annotation (gt_) keys.
 # To add a language, copy this file to <code>.yml (for example es.yml) and translate the
 # values; keys must stay the same. Texts you leave out fall back to English.
 # %s and %d are filled in by the app; keep them (and their order) in your translation.
 app_title: BirdNET classifier training
-env_missing: 'The training environment was not found. In R, run: pamflow::pam_birdnet_setup("training"), then restart this app.'
+env_missing: 'The training environment was not found. In R, run: pamline::pam_birdnet_setup("training"), then restart this app.'
 picker_unavailable: No folder picker is available on this computer. Please type the path in the box.
 btn_browse: Browse...
 btn_check_data: Check data
@@ -115,7 +115,7 @@ tbl_file: File
 tbl_present: Present
 'yes': 'Yes'
 'no': 'No'
-res_snippet_title: Use this model in pamflow
+res_snippet_title: Use this model in pamline
 res_snippet_help: Copy these lines into the birdnet section of your config file.
 res_session: Runs in this session
 tbl_mean: Mean
@@ -172,7 +172,7 @@ desc_label_smoothing: Softens the labels so the model is less overconfident.
 desc_mixup: Mixes pairs of clips to help the model generalise.
 desc_focal: Gives more weight to hard examples and helps when classes are unbalanced.
 lbl_dark_mode: Dark mode
-logo_alt: pamflow logo
+logo_alt: pamline logo
 res_test_title: Results on the test folder
 res_test_help: One row per class, scored on clips that were never used for training. The first row averages over all classes.
 lbl_eval_threshold: Threshold for precision, recall and F1
@@ -203,7 +203,7 @@ btn_skip: Skip
 lbl_note: Note (optional)
 # ---- standardization app -----------------------------------------------------------
 std_title: Standardization and data triage
-std_page_title: pamflow | Standardization and data triage
+std_page_title: pamline | Standardization and data triage
 std_tab_inspect: Inspect raw data
 std_tab_convert: Convert and standardize
 std_tab_log: Log and audit trail
@@ -271,7 +271,7 @@ std_log_title: Standardization summary
 std_no_log: No log yet. Run a dry run or the standardization.
 # ---- validation app ----------------------------------------------------------------
 val_title: Validation
-val_page_title: pamflow | Validation
+val_page_title: pamline | Validation
 val_lbl_reviewer: Reviewer
 val_desc_reviewer: Your name, saved with each verdict.
 val_progress: '%d of %d reviewed'
@@ -291,7 +291,7 @@ val_choose_first: Choose Correct, Incorrect or Unsure first
 val_all_done: All samples reviewed
 # ---- annotation app ----------------------------------------------------------------
 gt_title: Ground-truth annotation
-gt_page_title: pamflow | Ground-truth annotation
+gt_page_title: pamline | Ground-truth annotation
 gt_lbl_annotator: Annotator
 gt_desc_annotator: Your name, saved with each annotation.
 gt_progress: '%d of %d segments annotated'

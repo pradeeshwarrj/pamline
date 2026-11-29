@@ -68,25 +68,7 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))   # occupancy builds on cleaned detections
 occ <- suppressMessages(pam_build_occupancy(ex$cfg))
 names(occ$histories)
-#> [1] "Ducula nicobarica_Nicobar Imperial-Pigeon" 
-#> [2] "Psittacula longicauda_Long-tailed Parakeet"
-#> [3] "Gracula religiosa_Common Hill Myna"        
 occ$summary
-#>                                       species threshold_used n_sites
-#>                                        <char>          <num>   <int>
-#> 1:  Ducula nicobarica_Nicobar Imperial-Pigeon            0.5       2
-#> 2: Psittacula longicauda_Long-tailed Parakeet            0.5       2
-#> 3:         Gracula religiosa_Common Hill Myna            0.5       2
-#>    n_occasions n_sites_detected naive_occupancy
-#>          <int>            <int>           <num>
-#> 1:           2                2             1.0
-#> 2:           2                2             1.0
-#> 3:           2                1             0.5
 # detection history of the first species: rows = sites, columns = days, NA = not surveyed
 occ$histories[[1]]
-#> Key: <site_id>
-#>    site_id 2026-04-05 2026-04-06
-#>     <char>      <int>      <int>
-#> 1:   G0059          1         NA
-#> 2:   G0110         NA          1
 ```

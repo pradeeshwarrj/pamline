@@ -1,4 +1,4 @@
-#' Folder holding pamflow's private BirdNET Python environments
+#' Folder holding pamline's private BirdNET Python environments
 #'
 #' Environments live outside the project (in the user's R data directory) so
 #' they are shared by all projects and never touch the system Python.
@@ -9,7 +9,7 @@
 #' @noRd
 pam_birdnet_env_dir <- function(component = c("inference", "training", "soundscape")) {
   component <- match.arg(component)
-  normalizePath(file.path(tools::R_user_dir("pamflow", which = "data"), "venvs",
+  normalizePath(file.path(tools::R_user_dir("pamline", which = "data"), "venvs",
                           paste0("birdnet-", component)),
                 winslash = "/", mustWork = FALSE)
 }
@@ -169,19 +169,19 @@ pam_doctor_row <- function(check, status, detail) {
 #' Check the machine and Python environments needed for BirdNET
 #'
 #' Inspects the R session, the machine (CPU cores, RAM, GPU) and the two
-#' pamflow BirdNET Python environments, and reports what is missing and what
+#' pamline BirdNET Python environments, and reports what is missing and what
 #' to do about it. Nothing is installed or changed. TensorFlow is probed in a
 #' separate process, so this never loads Python into your R session.
 #'
 #' @param envs Named list with the folders of the "inference", "training" and
-#'   "soundscape" environments. Defaults to pamflow's private environments. A
+#'   "soundscape" environments. Defaults to pamline's private environments. A
 #'   missing soundscape environment is only a warning: it is needed just for
 #'   `soundscape$engine: maad`.
 #' @param quiet If TRUE, return the table without printing it.
 #' @return Invisibly, a data.frame with columns `check`, `status`
 #'   (`ok`/`warn`/`fail`/`info`) and `detail`. Class `pam_birdnet_doctor`.
 #' @details Assumptions: on native Windows, TensorFlow has no GPU support, so
-#'   pamflow runs BirdNET on CPU there; a detected NVIDIA GPU is reported as
+#'   pamline runs BirdNET on CPU there; a detected NVIDIA GPU is reported as
 #'   information only. Run `pam_birdnet_setup()` to create missing
 #'   environments.
 #' @examples
@@ -315,7 +315,7 @@ pam_find_uv <- function() {
 #'   reports an unsupported version.
 #' @param packages pip requirements. Defaults to
 #'   `pam_birdnet_default_requirements()[[component]]`.
-#' @param envdir Environment folder. Defaults to pamflow's private location.
+#' @param envdir Environment folder. Defaults to pamline's private location.
 #' @param recreate If TRUE, delete and rebuild an existing environment.
 #' @param dry_run If TRUE, only return the plan without creating anything.
 #' @param uv Path to the uv executable. Found automatically when uv is on PATH

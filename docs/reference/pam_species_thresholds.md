@@ -69,7 +69,7 @@ A data.table with one row per species: `scientific_name`, `threshold`,
 
 For each species, the estimated precision of all events at or above each
 confidence band edge comes from
-[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_metrics.md).
+[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md).
 The species' best estimated precision is found, and the **lowest**
 confidence whose precision is within `tolerance` of that best value is
 chosen. Going higher than that would discard detections without making
@@ -106,8 +106,4 @@ results <- data.frame(sample_id = new$sample_id,
 utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
 thr <- suppressMessages(pam_species_thresholds(ex$cfg, min_judged = 1))
 as.data.frame(thr)[, c("scientific_name", "threshold", "method")]
-#>         scientific_name threshold  method
-#> 1     Ducula nicobarica       0.3 plateau
-#> 2     Gracula religiosa       0.3 plateau
-#> 3 Psittacula longicauda       0.7 plateau
 ```

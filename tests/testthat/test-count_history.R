@@ -26,7 +26,7 @@ test_that("pam_as_count_history checks and labels the counts", {
 })
 
 test_that("site covariates are matched to the sites by name or by position", {
-  match_sites <- pamflow:::pam_match_site_covariates
+  match_sites <- pamline:::pam_match_site_covariates
   sites <- c("s1", "s2", "s3")
   expect_equal(match_sites(sites, NULL), data.frame(site_id = sites))
   by_name <- match_sites(sites, data.frame(elev = c(3, 1, 2), site_id = c("s3", "s1", "s2")))

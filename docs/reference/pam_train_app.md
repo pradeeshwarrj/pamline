@@ -26,7 +26,7 @@ pam_train_app(
 - cfg:
 
   Optional configuration from
-  [`pam_load_config()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_load_config.md);
+  [`pam_load_config()`](https://pradeeshwarrj.github.io/pamline/reference/pam_load_config.md);
   its `birdnet$model_dir` is used as the default output folder.
 
 - data_dir:
@@ -40,7 +40,7 @@ pam_train_app(
 - lang:
 
   Interface language code (for example `"en"`). `NULL` chooses from
-  `options(pamflow.lang)`, the `PAMFLOW_LANG` variable or the system
+  `options(pamline.lang)`, the `PAMLINE_LANG` variable or the system
   language, and falls back to English. Translations live in
   `inst/i18n/<code>.yml`; a translation only needs the texts it changes.
 

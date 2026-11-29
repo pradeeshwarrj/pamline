@@ -53,7 +53,7 @@ pam_count_history(
 
   Optional per-species thresholds (a data frame, or the path of a CSV
   file, with `scientific_name` and `threshold`), for example from
-  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md).
+  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md).
 
 - min_effort_hours:
 
@@ -89,13 +89,13 @@ days starting on the first recorded day, shared by all sites, and only
 occasions with recordings at some site appear. The counts are numbers of
 detections, not numbers of animals, so models fitted to them give a
 relative abundance index. Use
-[`pam_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_model_input.md)
+[`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)
 to turn the history into input for abundance or occupancy models.
 
 ## See also
 
-[`pam_as_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_as_count_history.md),
-[`pam_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_model_input.md)
+[`pam_as_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_as_count_history.md),
+[`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)
 
 ## Examples
 
@@ -107,7 +107,4 @@ proc <- suppressMessages(pam_process_detections(ex$cfg))
 sp <- unique(proc$clean$scientific_name)[1]
 hist <- suppressMessages(pam_count_history(ex$cfg, species = sp))
 hist$y
-#>       2026-04-05 2026-04-06
-#> G0059          2         NA
-#> G0110         NA          2
 ```

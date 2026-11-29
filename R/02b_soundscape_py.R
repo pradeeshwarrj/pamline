@@ -1,5 +1,5 @@
 # Stage 2b with the scikit-maad engine (soundscape$engine: "maad"): the indices
-# are computed by inst/python/pam_soundscape_indices.py in pamflow's
+# are computed by inst/python/pam_soundscape_indices.py in pamline's
 # "soundscape" Python environment (pam_birdnet_setup("soundscape")).
 
 #' Index names both soundscape engines know (internal)
@@ -40,11 +40,11 @@ pam_soundscape_params <- function(cfg, low_stop_hz = NULL, window_sec = NULL) {
   )
 }
 
-#' Path of the soundscape Python script shipped with pamflow (internal)
+#' Path of the soundscape Python script shipped with pamline (internal)
 #' @keywords internal
 #' @noRd
 pam_soundscape_py_script <- function() {
-  system.file("python", "pam_soundscape_indices.py", package = "pamflow")
+  system.file("python", "pam_soundscape_indices.py", package = "pamline")
 }
 
 #' Python executable of the soundscape environment (internal)
@@ -101,7 +101,7 @@ pam_soundscape_py_check <- function(python, script = pam_soundscape_py_script())
                        "\nRun pam_birdnet_setup('soundscape'), or set soundscape$engine to \"r\".")))
   }
   if (length(script) != 1L || !nzchar(script) || !file.exists(script)) {
-    return(fail("pam_soundscape_indices.py was not found in the pamflow installation."))
+    return(fail("pam_soundscape_indices.py was not found in the pamline installation."))
   }
   log_file <- tempfile(fileext = ".log")
   on.exit(unlink(log_file), add = TRUE)

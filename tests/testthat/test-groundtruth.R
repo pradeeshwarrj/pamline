@@ -175,7 +175,7 @@ test_that("pam_truth_long: splits labels, trims, strips common-name suffix", {
   truth <- data.table::data.table(segment_id = 1:2,
                                   present = c("Aus a_X; Bus b_Y", ""),
                                   possible = c("", "Cus c_Z"))
-  tl <- pamflow:::pam_truth_long(truth)
+  tl <- pamline:::pam_truth_long(truth)
   data.table::setorder(tl, segment_id, scientific_name)
   expect_equal(tl$scientific_name, c("Aus a", "Bus b", "Cus c"))
   expect_equal(tl$status, c("present", "present", "possible"))
@@ -183,7 +183,7 @@ test_that("pam_truth_long: splits labels, trims, strips common-name suffix", {
 
 test_that("pam_truth_long: present wins over possible for the same species", {
   truth <- data.table::data.table(segment_id = 1L, present = "Aus a_X", possible = "Aus a_X")
-  tl <- pamflow:::pam_truth_long(truth)
+  tl <- pamline:::pam_truth_long(truth)
   expect_equal(nrow(tl), 1L)
   expect_equal(tl$status, "present")
 })
@@ -191,7 +191,7 @@ test_that("pam_truth_long: present wins over possible for the same species", {
 test_that("pam_truth_long: NA and empty annotations give an empty typed table", {
   truth <- data.table::data.table(segment_id = 1:2, present = c(NA_character_, ""),
                                   possible = c("", NA_character_))
-  tl <- pamflow:::pam_truth_long(truth)
+  tl <- pamline:::pam_truth_long(truth)
   expect_equal(nrow(tl), 0L)
   expect_named(tl, c("segment_id", "scientific_name", "status"))
 })
@@ -298,7 +298,7 @@ test_that("pam_recall_report: keeps latest annotation per segment and uses label
   lab <- file.path(root, "labels.txt")
   writeLines(c("Aus a_X", "Qus q_W"), lab)
   testthat::local_mocked_bindings(
-    pam_detect_settings = function(cfg) list(labels_file = lab), .package = "pamflow")
+    pam_detect_settings = function(cfg) list(labels_file = lab), .package = "pamline")
   res <- suppressMessages(pam_recall_report(cfg, "t", thresholds = 0.5, pool = mk_gt_pool()))
   expect_equal(res$n_segments, 3L)                   # duplicate segment_id collapsed
   expect_true("Qus q" %in% res$metrics$scientific_name)

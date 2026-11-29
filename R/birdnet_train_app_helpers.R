@@ -25,7 +25,7 @@ pam_train_defaults <- function() {
 #' Folder with the translation files (internal)
 #' @keywords internal
 #' @noRd
-pam_i18n_dir <- function() system.file("i18n", package = "pamflow")
+pam_i18n_dir <- function() system.file("i18n", package = "pamline")
 
 #' Languages the app is available in (internal)
 #'
@@ -42,14 +42,14 @@ pam_i18n_languages <- function() {
 
 #' Pick the app language from the environment (internal)
 #'
-#' Looks at `options(pamflow.lang)`, the `PAMFLOW_LANG` variable, and then the
+#' Looks at `options(pamline.lang)`, the `PAMLINE_LANG` variable, and then the
 #' `LANGUAGE` / `LANG` variables, and falls back to English.
 #' @param langs Available language codes.
 #' @return A language code.
 #' @keywords internal
 #' @noRd
 pam_i18n_default_lang <- function(langs = pam_i18n_languages()) {
-  cand <- c(getOption("pamflow.lang"), Sys.getenv("PAMFLOW_LANG"),
+  cand <- c(getOption("pamline.lang"), Sys.getenv("PAMLINE_LANG"),
             substr(Sys.getenv("LANGUAGE"), 1L, 2L), substr(Sys.getenv("LANG"), 1L, 2L))
   cand <- tolower(cand[!is.na(cand) & nzchar(cand)])
   hit <- cand[cand %in% langs]
@@ -440,7 +440,7 @@ pam_train_plot_runs <- function(tbl, labels = list(), dark = FALSE) {
 
 # ---- look and feel ---------------------------------------------------------------------
 
-#' Stylesheet of the pamflow apps (internal)
+#' Stylesheet of the pamline apps (internal)
 #'
 #' A quiet, minimal look: system fonts, a white page, hairline dividers, one
 #' accent colour and no shadows. Plain CSS on top of Shiny's own Bootstrap, so it
@@ -591,7 +591,7 @@ pam_train_css <- function() {
 pam_train_theme_js <- function() {
   paste(
     "(function () {",
-    "  var key = 'pamflow-theme', root = document.documentElement, theme = null;",
+    "  var key = 'pamline-theme', root = document.documentElement, theme = null;",
     "  try { theme = window.localStorage.getItem(key); } catch (e) {}",
     "  if (theme !== 'dark' && theme !== 'light') {",
     "    theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';",
@@ -653,15 +653,15 @@ pam_train_plot_colours <- function(dark = FALSE) {
   if (dark) c("#7fb2ee", "#f0a08f") else c("#4f86c6", "#d9776a")
 }
 
-# ---- shared page pieces of all pamflow apps ----------------------------------------------
+# ---- shared page pieces of all pamline apps ----------------------------------------------
 
 #' Make the logo folder available to the apps (internal)
 #' @return The folder, invisibly (empty when the package is not installed).
 #' @keywords internal
 #' @noRd
 pam_app_assets <- function() {
-  dir <- system.file("app", "www", package = "pamflow")
-  if (nzchar(dir)) shiny::addResourcePath("pamflow-assets", dir)
+  dir <- system.file("app", "www", package = "pamline")
+  if (nzchar(dir)) shiny::addResourcePath("pamline-assets", dir)
   invisible(dir)
 }
 
@@ -691,7 +691,7 @@ pam_app_header <- function(tr, title_key) {
       shiny::span(tr("lbl_dark_mode"))),
     shiny::div(
       class = "pam-brand",
-      shiny::tags$img(src = "pamflow-assets/logo.png", class = "pam-logo", alt = tr("logo_alt")),
+      shiny::tags$img(src = "pamline-assets/logo.png", class = "pam-logo", alt = tr("logo_alt")),
       shiny::tags$h1(tr(title_key))))
 }
 

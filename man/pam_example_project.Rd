@@ -2,9 +2,9 @@
 % Please edit documentation in R/example_project.R
 \name{pam_example_project}
 \alias{pam_example_project}
-\title{Create a small example project to try pamflow on}
+\title{Create a small example project to try pamline on}
 \usage{
-pam_example_project(dir = tempfile("pamflow_example_"))
+pam_example_project(dir = tempfile("pamline_example_"))
 }
 \arguments{
 \item{dir}{Folder to create the project in. The default is a new folder inside
@@ -24,12 +24,12 @@ A list with:
 }
 }
 \description{
-Builds a tiny, synthetic pamflow project in a temporary folder: six two-second
+Builds a tiny, synthetic pamline project in a temporary folder: six two-second
 WAV files (pure tones, 8 kHz, mono) from two recording grids with
-pamflow-style file names, a deployment sheet, a configuration file, and a
+pamline-style file names, a deployment sheet, a configuration file, and a
 BirdNET-style detections file for three species. It is
 meant for the examples in the help pages, for tests, and for getting to know
-the workflow without any field data. It needs only R packages that pamflow
+the workflow without any field data. It needs only R packages that pamline
 already depends on: no FFmpeg, Python or internet connection.
 }
 \details{

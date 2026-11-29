@@ -27,7 +27,7 @@ reports an unsupported version.}
 \item{packages}{pip requirements. Defaults to
 \code{pam_birdnet_default_requirements()[[component]]}.}
 
-\item{envdir}{Environment folder. Defaults to pamflow's private location.}
+\item{envdir}{Environment folder. Defaults to pamline's private location.}
 
 \item{recreate}{If TRUE, delete and rebuild an existing environment.}
 

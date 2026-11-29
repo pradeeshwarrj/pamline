@@ -3,7 +3,7 @@ test_that("pam_site_id: single deployment per grid", {
     grid = c("G0001", "G0001", "G0002"),
     deployment_id = c("d1", "d1", "d2")
   )
-  pamflow:::pam_site_id(dt)
+  pamline:::pam_site_id(dt)
   expect_equal(dt$site_id, c("G0001", "G0001", "G0002"))
 })
 
@@ -12,14 +12,14 @@ test_that("pam_site_id: multiple deployments per grid", {
     grid = c("G0001", "G0001", "G0002", "G0002"),
     deployment_id = c("d1", "d2", "d3", "d3")
   )
-  pamflow:::pam_site_id(dt)
+  pamline:::pam_site_id(dt)
   expect_equal(dt$site_id,
                c("G0001_d1", "G0001_d2", "G0002", "G0002"))
 })
 
 test_that("pam_site_id: no deployment_id column", {
   dt <- data.table::data.table(grid = c("G0001", "G0002"))
-  pamflow:::pam_site_id(dt)
+  pamline:::pam_site_id(dt)
   expect_equal(dt$site_id, c("G0001", "G0002"))
 })
 
@@ -36,7 +36,7 @@ test_that("pam_daily_effort: basic calculation", {
     qc_pass = TRUE,
     in_deployment = TRUE
   )
-  eff <- pamflow:::pam_daily_effort(master, tz = "Asia/Kolkata",
+  eff <- pamline:::pam_daily_effort(master, tz = "Asia/Kolkata",
                                     min_effort_h = 2)
   expect_equal(nrow(eff), 2L)
   # Day 1: 2 h total
@@ -60,7 +60,7 @@ test_that("pam_daily_effort: filters out bad recordings", {
     qc_pass = c(TRUE, FALSE),
     in_deployment = c(TRUE, TRUE)
   )
-  eff <- pamflow:::pam_daily_effort(master, tz = "Asia/Kolkata",
+  eff <- pamline:::pam_daily_effort(master, tz = "Asia/Kolkata",
                                     min_effort_h = 2)
   expect_equal(nrow(eff), 1L)
   expect_equal(eff$effort_hours, 1)
@@ -76,7 +76,7 @@ test_that("pam_daily_effort: midnight crossing", {
     qc_pass = TRUE,
     in_deployment = TRUE
   )
-  eff <- pamflow:::pam_daily_effort(master, tz = "Asia/Kolkata",
+  eff <- pamline:::pam_daily_effort(master, tz = "Asia/Kolkata",
                                     min_effort_h = 0)
   expect_equal(nrow(eff), 2L)
   d1 <- eff[occasion_date == as.Date("2026-04-10")]
@@ -98,7 +98,7 @@ test_that("pam_detection_matrix: 1/0/NA assignment", {
     occasion_date = as.Date(c("2026-04-10", "2026-04-11")),
     confidence = c(0.8, 0.6)
   )
-  wide <- pamflow:::pam_detection_matrix(events, effort,
+  wide <- pamline:::pam_detection_matrix(events, effort,
                                          threshold = 0.5)
   expect_equal(nrow(wide), 2L)
   # Site A, day 1: detected
@@ -124,7 +124,7 @@ test_that("pam_occasion_covariates: julian date", {
     effort_hours = c(5, 3, 4),
     sufficient = c(TRUE, TRUE, TRUE)
   )
-  cov <- pamflow:::pam_occasion_covariates(effort)
+  cov <- pamline:::pam_occasion_covariates(effort)
   expect_equal(cov$julian_date, c(1L, 2L, 4L))
 })
 
@@ -144,7 +144,7 @@ test_that("pam_site_covariates: merges effort totals per site", {
     effort_hours  = c(5, 4, 3),
     sufficient    = c(TRUE, TRUE, TRUE)
   )
-  cov <- pamflow:::pam_site_covariates(master, effort)
+  cov <- pamline:::pam_site_covariates(master, effort)
 
   expect_s3_class(cov, "data.table")
   expect_equal(nrow(cov), 2L)   # 2 unique sites
@@ -165,7 +165,7 @@ test_that("pam_site_covariates: site with no effort rows gets zeros", {
     site_id = character(), occasion_date = as.Date(character()),
     effort_hours = numeric(), sufficient = logical()
   )
-  cov <- pamflow:::pam_site_covariates(master, effort)
+  cov <- pamline:::pam_site_covariates(master, effort)
 
   expect_equal(nrow(cov), 1L)
   expect_equal(cov$total_effort_hours,   0)
@@ -226,7 +226,7 @@ test_that("pam_site_id: adds site_id even when all rows have qc_pass FALSE", {
     deployment_id = "d1",
     qc_pass       = FALSE
   )
-  pamflow:::pam_site_id(dt)
+  pamline:::pam_site_id(dt)
   expect_true("site_id" %in% names(dt))
   expect_equal(nrow(dt), 1L)
 })
@@ -239,7 +239,7 @@ test_that("pam_daily_effort: recording below min_effort_h is flagged insufficien
     qc_pass       = TRUE,
     in_deployment = TRUE
   )
-  eff <- pamflow:::pam_daily_effort(m, tz = "UTC", min_effort_h = 2)
+  eff <- pamline:::pam_daily_effort(m, tz = "UTC", min_effort_h = 2)
   expect_false(eff$sufficient[1])
 })
 
@@ -255,7 +255,7 @@ test_that("pam_detection_matrix: detection below threshold becomes 0 not 1", {
     occasion_date = as.Date("2024-01-01"),
     confidence    = 0.3    # below default threshold of 0.5
   )
-  wide <- pamflow:::pam_detection_matrix(events, effort, threshold = 0.5)
+  wide <- pamline:::pam_detection_matrix(events, effort, threshold = 0.5)
   expect_equal(wide[site_id == "G1_R1", "2024-01-01", with = FALSE][[1]], 0L)
 })
 
@@ -271,7 +271,7 @@ test_that("pam_detection_matrix: insufficient effort day is NA", {
     occasion_date = as.Date(character()),
     confidence    = numeric()
   )
-  wide <- pamflow:::pam_detection_matrix(events, effort, threshold = 0.5)
+  wide <- pamline:::pam_detection_matrix(events, effort, threshold = 0.5)
   expect_true(is.na(wide[site_id == "G1_R1", "2024-01-01", with = FALSE][[1]]))
 })
 
@@ -282,7 +282,7 @@ test_that("pam_occasion_covariates: empty effort returns table with julian_date 
     effort_hours  = numeric(),
     sufficient    = logical()
   )
-  cov <- pamflow:::pam_occasion_covariates(eff_empty)
+  cov <- pamline:::pam_occasion_covariates(eff_empty)
   expect_true("julian_date" %in% names(cov))
   expect_equal(nrow(cov), 0L)
 })
@@ -298,7 +298,7 @@ test_that("pam_daily_effort: midnight-crossing recording is split across two day
     qc_pass       = TRUE,
     in_deployment = TRUE
   )
-  eff <- pamflow:::pam_daily_effort(master, tz = "UTC", min_effort_h = 0)
+  eff <- pamline:::pam_daily_effort(master, tz = "UTC", min_effort_h = 0)
   expect_equal(nrow(eff), 2L)
   dates <- sort(eff$occasion_date)
   expect_equal(dates, as.Date(c("2024-01-01", "2024-01-02")))
@@ -323,7 +323,7 @@ test_that("pam_site_covariates: includes latitude/longitude when present", {
     effort_hours  = 4.0,
     sufficient    = TRUE
   )
-  cov <- pamflow:::pam_site_covariates(master, effort)
+  cov <- pamline:::pam_site_covariates(master, effort)
   expect_true("latitude" %in% names(cov))
   expect_true("longitude" %in% names(cov))
   expect_equal(cov$latitude[1], 12.5)
@@ -339,7 +339,7 @@ test_that("pam_site_covariates: total_effort_hours and n_occasions_surveyed are 
     effort_hours  = c(3.0, 5.0),
     sufficient    = c(TRUE, TRUE)
   )
-  cov <- pamflow:::pam_site_covariates(master, effort)
+  cov <- pamline:::pam_site_covariates(master, effort)
   expect_equal(cov$total_effort_hours, 8.0)
   expect_equal(cov$n_occasions_surveyed, 2L)
 })
@@ -358,7 +358,7 @@ test_that("pam_detection_matrix: two sites produce two rows", {
     occasion_date = as.Date("2024-01-01"),
     confidence    = 0.9
   )
-  wide <- pamflow:::pam_detection_matrix(events, effort, threshold = 0.5)
+  wide <- pamline:::pam_detection_matrix(events, effort, threshold = 0.5)
   expect_equal(nrow(wide), 2L)
   expect_equal(wide[site_id == "S1", "2024-01-01", with = FALSE][[1]], 1L)
   expect_equal(wide[site_id == "S2", "2024-01-01", with = FALSE][[1]], 0L)

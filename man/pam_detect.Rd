@@ -29,7 +29,7 @@ Reads from the filtered folder (default) or the standardized folder
 raw detections in batches to \verb{<detections>/<run_id>/batches/}.
 }
 \details{
-BirdNET runs in pamflow's Python inference environment (see
+BirdNET runs in pamline's Python inference environment (see
 \code{pam_birdnet_setup()}) using the \code{birdnet} Python package, which does its
 own multiprocessing: \code{birdnet$workers} worker processes each load the
 model (an unset value means half of the physical cores). \code{top_k} limits

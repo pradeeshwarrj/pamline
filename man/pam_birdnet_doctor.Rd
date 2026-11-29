@@ -12,7 +12,7 @@ pam_birdnet_doctor(
 }
 \arguments{
 \item{envs}{Named list with the folders of the "inference", "training" and
-"soundscape" environments. Defaults to pamflow's private environments. A
+"soundscape" environments. Defaults to pamline's private environments. A
 missing soundscape environment is only a warning: it is needed just for
 \code{soundscape$engine: maad}.}
 
@@ -24,13 +24,13 @@ Invisibly, a data.frame with columns \code{check}, \code{status}
 }
 \description{
 Inspects the R session, the machine (CPU cores, RAM, GPU) and the two
-pamflow BirdNET Python environments, and reports what is missing and what
+pamline BirdNET Python environments, and reports what is missing and what
 to do about it. Nothing is installed or changed. TensorFlow is probed in a
 separate process, so this never loads Python into your R session.
 }
 \details{
 Assumptions: on native Windows, TensorFlow has no GPU support, so
-pamflow runs BirdNET on CPU there; a detected NVIDIA GPU is reported as
+pamline runs BirdNET on CPU there; a detected NVIDIA GPU is reported as
 information only. Run \code{pam_birdnet_setup()} to create missing
 environments.
 }

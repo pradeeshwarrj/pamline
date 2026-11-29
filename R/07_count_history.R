@@ -335,7 +335,7 @@ pam_count_histories <- function(cfg, species = NULL, run_id = cfg$birdnet$run_id
 #' @export
 print.pam_count_histories <- function(x, ...) {
   first <- unclass(x)[[1L]]
-  cat("pamflow count histories: ", length(x), " species, ", nrow(first$y), " sites x ",
+  cat("pamline count histories: ", length(x), " species, ", nrow(first$y), " sites x ",
       ncol(first$y), " occasions (", first$count, ")\n", sep = "")
   invisible(x)
 }

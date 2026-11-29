@@ -1,18 +1,18 @@
 test_that("bin_days must be a single whole number of days", {
-  expect_equal(pamflow:::pam_check_bin_days(7), 7L)
-  expect_error(pamflow:::pam_check_bin_days(0), "bin_days")
-  expect_error(pamflow:::pam_check_bin_days(1.5), "bin_days")
-  expect_error(pamflow:::pam_check_bin_days(NA), "bin_days")
-  expect_error(pamflow:::pam_check_bin_days(c(1, 2)), "bin_days")
+  expect_equal(pamline:::pam_check_bin_days(7), 7L)
+  expect_error(pamline:::pam_check_bin_days(0), "bin_days")
+  expect_error(pamline:::pam_check_bin_days(1.5), "bin_days")
+  expect_error(pamline:::pam_check_bin_days(NA), "bin_days")
+  expect_error(pamline:::pam_check_bin_days(c(1, 2)), "bin_days")
 })
 
 test_that("pam_bin_start puts every date in the bin that starts on or before it", {
   origin <- as.Date("2026-04-10")
   dates <- as.Date(c("2026-04-10", "2026-04-11", "2026-04-12", "2026-04-16", "2026-04-17"))
-  expect_equal(pamflow:::pam_bin_start(dates, origin, 1L), dates)
-  expect_equal(pamflow:::pam_bin_start(dates, origin, 2L),
+  expect_equal(pamline:::pam_bin_start(dates, origin, 1L), dates)
+  expect_equal(pamline:::pam_bin_start(dates, origin, 2L),
                as.Date(c("2026-04-10", "2026-04-10", "2026-04-12", "2026-04-16", "2026-04-16")))
-  expect_equal(pamflow:::pam_bin_start(dates, origin, 7L),
+  expect_equal(pamline:::pam_bin_start(dates, origin, 7L),
                as.Date(c("2026-04-10", "2026-04-10", "2026-04-10", "2026-04-10", "2026-04-17")))
 })
 
@@ -26,7 +26,7 @@ make_master <- function() {
 }
 
 test_that("effort is summed into bins that share the same edges at every site", {
-  eff <- pamflow:::pam_effort_bins(make_master(), bin_days = 2L, tz = "Asia/Kolkata",
+  eff <- pamline:::pam_effort_bins(make_master(), bin_days = 2L, tz = "Asia/Kolkata",
                                    min_effort_h = 1.5)
   expect_equal(attr(eff, "origin"), as.Date("2026-04-10"))
   s1 <- eff[site_id == "S1"]
@@ -41,8 +41,8 @@ test_that("effort is summed into bins that share the same edges at every site", 
 })
 
 test_that("one-day bins reproduce the daily effort of the occupancy stage", {
-  daily <- pamflow:::pam_daily_effort(make_master(), tz = "Asia/Kolkata", min_effort_h = 1)
-  bins <- pamflow:::pam_effort_bins(make_master(), bin_days = 1L, tz = "Asia/Kolkata",
+  daily <- pamline:::pam_daily_effort(make_master(), tz = "Asia/Kolkata", min_effort_h = 1)
+  bins <- pamline:::pam_effort_bins(make_master(), bin_days = 1L, tz = "Asia/Kolkata",
                                     min_effort_h = 1)
   expect_equal(bins$effort_hours, daily$effort_hours)
   expect_equal(bins$bin_start, daily$occasion_date)
@@ -53,9 +53,9 @@ test_that("recordings that fail QC or lie outside a deployment add no effort", {
   m <- make_master()
   m[2, qc_pass := FALSE]
   m[3, in_deployment := FALSE]
-  eff <- pamflow:::pam_effort_bins(m, bin_days = 1L, tz = "Asia/Kolkata", min_effort_h = 0)
+  eff <- pamline:::pam_effort_bins(m, bin_days = 1L, tz = "Asia/Kolkata", min_effort_h = 0)
   expect_equal(nrow(eff[site_id == "S1"]), 1L)
-  none <- pamflow:::pam_effort_bins(m[0], bin_days = 1L, tz = "Asia/Kolkata")
+  none <- pamline:::pam_effort_bins(m[0], bin_days = 1L, tz = "Asia/Kolkata")
   expect_equal(nrow(none), 0L)
   expect_named(none, c("site_id", "bin_start", "bin_end", "effort_hours", "n_days", "sufficient"))
 })

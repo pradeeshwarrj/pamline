@@ -51,7 +51,7 @@ pam_activity(
 
   Optional per-species thresholds (a data frame, or the path of a CSV
   file, with `scientific_name` and `threshold`), for example from
-  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md).
+  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md).
   They are applied on top of Stage 4 and can only remove more events.
 
 - min_effort_hours:
@@ -94,8 +94,8 @@ start part way through an hour or cross midnight.
 
 ## See also
 
-[`pam_plot_activity()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_plot_activity.md),
-[`pam_detection_table()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detection_table.md)
+[`pam_plot_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md),
+[`pam_detection_table()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detection_table.md)
 
 ## Examples
 
@@ -106,26 +106,7 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))
 act <- suppressMessages(pam_activity(ex$cfg, by = "hour"))
 as.data.frame(act)[, c("period", "species", "n_detections", "detections_per_hour")]
-#>   period                                    species n_detections
-#> 1      6  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 2     18  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 3      6         Gracula religiosa_Common Hill Myna            1
-#> 4     18         Gracula religiosa_Common Hill Myna            0
-#> 5      6 Psittacula longicauda_Long-tailed Parakeet            2
-#> 6     18 Psittacula longicauda_Long-tailed Parakeet            3
-#>   detections_per_hour
-#> 1                1200
-#> 2                1200
-#> 3                 600
-#> 4                   0
-#> 5                1200
-#> 6                1800
 # one row per site and day
 day <- suppressMessages(pam_activity(ex$cfg, by = "day", by_site = TRUE))
 head(as.data.frame(day)[, c("site_id", "period", "species", "n_detections")], 4)
-#>   site_id     period                                    species n_detections
-#> 1   G0059 2026-04-05  Ducula nicobarica_Nicobar Imperial-Pigeon            2
-#> 2   G0059 2026-04-05         Gracula religiosa_Common Hill Myna            0
-#> 3   G0059 2026-04-05 Psittacula longicauda_Long-tailed Parakeet            3
-#> 4   G0110 2026-04-06  Ducula nicobarica_Nicobar Imperial-Pigeon            2
 ```

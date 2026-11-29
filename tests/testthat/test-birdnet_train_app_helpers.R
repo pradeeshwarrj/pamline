@@ -266,14 +266,14 @@ test_that("a translation only needs the texts it changes", {
   expect_equal(tr("btn_start"), "Entrenar")
   expect_equal(tr("run_of", 1L, 2L), "Ejecucion 1 de 2")
   expect_equal(tr("btn_stop"), "Stop")                                  # not translated -> English
-  withr::local_options(pamflow.lang = "xx")
+  withr::local_options(pamline.lang = "xx")
   expect_equal(pam_i18n_default_lang(), "xx")
   expect_equal(pam_i18n()("btn_start"), "Entrenar")
 })
 
 test_that("the default language is English unless the environment names another available one", {
-  withr::local_options(pamflow.lang = NULL)
-  withr::local_envvar(PAMFLOW_LANG = "", LANGUAGE = "", LANG = "zz_ZZ.UTF-8")
+  withr::local_options(pamline.lang = NULL)
+  withr::local_envvar(PAMLINE_LANG = "", LANGUAGE = "", LANG = "zz_ZZ.UTF-8")
   expect_equal(pam_i18n_default_lang(c("en", "es")), "en")
   withr::local_envvar(LANG = "es_ES.UTF-8")
   expect_equal(pam_i18n_default_lang(c("en", "es")), "es")
@@ -375,7 +375,7 @@ test_that("a language file with a bare number is read as text", {
   expect_identical(pam_i18n("en")("thr_default"), "0.5")
 })
 
-# ---- shared look of the pamflow apps ---------------------------------------------------------
+# ---- shared look of the pamline apps ---------------------------------------------------------
 
 test_that("every text the standardization, validation and annotation apps ask for exists", {
   src_dir <- testthat::test_path("..", "..", "R")
@@ -422,7 +422,7 @@ test_that("the shared page pieces build the markup of the training app", {
   header <- as.character(pam_app_header(tr, "val_title"))
   expect_match(header, "Validation", fixed = TRUE)
   expect_match(header, "theme_switch", fixed = TRUE)
-  expect_match(header, "pamflow-assets/logo.png", fixed = TRUE)
+  expect_match(header, "pamline-assets/logo.png", fixed = TRUE)
 })
 
 test_that("the progress bar is capped and empty bars are allowed", {

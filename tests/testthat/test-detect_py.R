@@ -213,7 +213,7 @@ test_that("config validation covers the new birdnet options", {
 })
 
 test_that("the shipped config template lists the Python-runner options and no birdnetR ones", {
-  tpl <- system.file("extdata", "config_template.yml", package = "pamflow")
+  tpl <- system.file("extdata", "config_template.yml", package = "pamline")
   skip_if(!nzchar(tpl))
   b <- yaml::read_yaml(tpl)$birdnet
   expect_false(any(c("backend", "tflite_threads", "batch_size") %in% names(b)))

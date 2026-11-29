@@ -1,6 +1,6 @@
-# Validate a pamflow configuration
+# Validate a pamline configuration
 
-Validate a pamflow configuration
+Validate a pamline configuration
 
 ## Usage
 
@@ -28,5 +28,4 @@ bad <- ex$cfg
 bad$birdnet$min_confidence <- 2      # must be between 0 and 1
 res <- try(pam_config_validate(bad), silent = TRUE)
 inherits(res, "try-error")
-#> [1] TRUE
 ```

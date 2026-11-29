@@ -1,8 +1,8 @@
-# pamflow
+# pamline
 
 **End-to-end Passive Acoustic Monitoring workflow**
 
-`pamflow` takes you from raw field recordings to ecological useful
+`pamline` takes you from raw field recordings to ecological useful
 information — with a single config file and a handful of function calls.
 
 `Workflow A (Species Detection & Occupancy)`: Run BirdNET, clean & merge
@@ -30,7 +30,7 @@ with 500 Hz low-stop filtering, 1-minute memory-safe sub-chunking,
   patterns by hour or season, Hill numbers, species accumulation
 - **Input for occupancy and abundance models** (`unmarked`, `ubms`,
   `spOccupancy`): count histories for one or many species and seasons,
-  with covariates and checks. pamflow prepares the data; it does not fit
+  with covariates and checks. pamline prepares the data; it does not fit
   the models
 - **Standalone BirdNET training tool** (separate from the workflow):
   train your own classifier from R or in a point-and-click app, with
@@ -46,20 +46,20 @@ with 500 Hz low-stop filtering, 1-minute memory-safe sub-chunking,
 | Software | Version | Notes                                                    |
 |----------|---------|----------------------------------------------------------|
 | R        | ≥ 4.3   | 64-bit                                                   |
-| uv       | latest  | Creates pamflow’s private Python environment for BirdNET |
+| uv       | latest  | Creates pamline’s private Python environment for BirdNET |
 | FFmpeg   | any     | Required for audio clipping                              |
 
 On Windows install uv with `winget install --id astral-sh.uv` (other
-systems: see <https://docs.astral.sh/uv/>). pamflow downloads the Python
+systems: see <https://docs.astral.sh/uv/>). pamline downloads the Python
 version it needs, so no system Python is required.
 
-Verify in R after installing pamflow:
+Verify in R after installing pamline:
 
 ``` r
 
 R.version.string           # ≥ 4.3
 system("ffmpeg -version")  # prints version
-pamflow::pam_birdnet_doctor()
+pamline::pam_birdnet_doctor()
 ```
 
 ## Installation
@@ -69,18 +69,18 @@ pamflow::pam_birdnet_doctor()
 # Install devtools if needed
 install.packages("devtools")
 
-# Install pamflow
-devtools::install_github("pradeeshwarrj/pamflow")
+# Install pamline
+devtools::install_github("pradeeshwarrj/pamline")
 
 # Create the Python environment BirdNET runs in (once; downloads TensorFlow, a few minutes)
-pamflow::pam_birdnet_setup("inference")
+pamline::pam_birdnet_setup("inference")
 # Optional, only for the standalone model-training tool (see "Training a custom BirdNET classifier"):
-pamflow::pam_birdnet_setup("training")
+pamline::pam_birdnet_setup("training")
 ```
 
 ## Try it without any data
 
-[`pam_example_project()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_example_project.md)
+[`pam_example_project()`](https://pradeeshwarrj.github.io/pamline/reference/pam_example_project.md)
 builds a tiny synthetic project in a temporary folder: six short
 recordings, a deployment sheet, a config and a small detections file.
 You can see how the stages work before using your own recordings. It
@@ -88,7 +88,7 @@ needs no FFmpeg, Python or internet connection.
 
 ``` r
 
-library(pamflow)
+library(pamline)
 
 ex <- pam_example_project()             # created in a temporary folder
 res <- pam_scan_audio(ex$cfg)           # Stage 1: scan the recordings
@@ -107,9 +107,9 @@ rich$sites
 
 Open `ex$root` in your file browser to see what each stage wrote. Every
 help page has an example built on this project, for instance
-[`?pam_validation_draw`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_draw.md)
+[`?pam_validation_draw`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)
 or `example("pam_scan_audio")`. To keep the sandbox, give it a folder:
-`pam_example_project("C:/pamflow_sandbox")`.
+`pam_example_project("C:/pamline_sandbox")`.
 
 ## Quick Start
 
@@ -130,7 +130,7 @@ MyProject/
     └── config.yml          # your settings
 ```
 
-pamflow creates the other folders (`data/standardized/`,
+pamline creates the other folders (`data/standardized/`,
 `data/detections/`, `data/occupancy/`, `logs/`, `reports/` …) as the
 stages run.
 
@@ -149,7 +149,7 @@ deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,depl
 ### 3. Create `config/config.yml`
 
 You only need to set what differs from the defaults; every setting you
-leave out falls back to the template that ships with pamflow.
+leave out falls back to the template that ships with pamline.
 
 ``` yaml
 paths:
@@ -175,14 +175,14 @@ occupancy:
 folder that holds the config file: `".."` (the template’s default) means
 the folder above `config/`. Relative paths are never read from your
 working directory, and
-[`pam_config_read()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_config_read.md)
+[`pam_config_read()`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)
 always needs the path of the config file.
 
 To see every setting, copy the full template and edit it:
 
 ``` r
 
-file.copy(system.file("extdata", "config_template.yml", package = "pamflow"),
+file.copy(system.file("extdata", "config_template.yml", package = "pamline"),
           "config/config.yml")
 ```
 
@@ -198,7 +198,7 @@ modifying original raw files.
 
 ``` r
 
-library(pamflow)
+library(pamline)
 cfg <- pam_config_read("E:/MyProject/config/config.yml")
 pam_standardization_app(cfg)   # folders are filled in from the config
 ```
@@ -212,16 +212,16 @@ The GUI provides three tabs:
 - **Log** — Live processing log
 
 The validation
-([`pam_validate()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validate.md))
+([`pam_validate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate.md))
 and annotation
-([`pam_annotate()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_annotate.md))
+([`pam_annotate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_annotate.md))
 apps share this look, with a light and dark mode.
 
 ### Headless Standardization R
 
 ``` r
 
-library(pamflow)
+library(pamline)
 cfg <- pam_config_read("E:/MyProject/config/config.yml")
 
 pam_standardize(cfg)     # raw -> data/standardized, memos and non-audio -> data/isolated
@@ -244,7 +244,7 @@ pam_standardize(cfg)     # raw -> data/standardized, memos and non-audio -> data
 
 ``` r
 
-library(pamflow)
+library(pamline)
 cfg <- pam_config_read("E:/MyProject/config/config.yml")
 
 # Stage 00: Standardize raw recorder dumps (if not done via Shiny app)
@@ -290,7 +290,7 @@ pam_report(cfg)
 
 ``` r
 
-library(pamflow)
+library(pamline)
 cfg <- pam_config_read("E:/MyProject/config/config.yml")
 
 # Stage 00: Standardize raw recorder dumps
@@ -310,7 +310,7 @@ vis_results <- pam_soundscape_run_vis(cfg)
 
 The cleaned detections can answer more than occupancy questions. These
 functions use the recording effort, so sites and periods recorded for
-different lengths of time can be compared. pamflow prepares the input
+different lengths of time can be compared. pamline prepares the input
 for occupancy and abundance models but does not fit them: use
 `unmarked`, `ubms`, `spOccupancy` or any other package.
 
@@ -337,36 +337,36 @@ umf <- unmarked::unmarkedFrameOccu(y = x$y, siteCovs = x$siteCovs, obsCovs = x$o
 
 Occasions follow `occupancy.occasion_length_days` in the config. See the
 guide
-([`vignette("pamflow-guide")`](https://pradeeshwarrj.github.io/pamflow/articles/pamflow-guide.md))
+([`vignette("pamline-guide")`](https://pradeeshwarrj.github.io/pamline/articles/pamline-guide.md))
 for several species, several seasons and the details of each function.
 
 ## Pipeline Stages
 
 | Workflow | Stage | Function | What it does |
 |----|----|----|----|
-| Both | 00 | [`pam_standardize()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardize.md) / [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardization_app.md) | Raven Compass-style triage: metadata extraction, memo isolation (\<60s), non-audio log separation, FLAC/WAV standardization |
-| Both | 1 | [`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_scan_audio.md) | Inventories audio files, matches to deployments, flags QC issues |
-| Both | 2 | [`pam_filter_audio()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_filter_audio.md) | High-pass filter on the QC checked files; can be customized |
-| B | 2b | [`pam_soundscape_run()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_run.md) | Computes soundscape indices per 10-min window with 500Hz high-pass filter |
-| B | 2c | [`pam_soundscape_run_vis()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_soundscape_run_vis.md) | Plots 24-hour diel profiles, Day/Night comparisons, and generates HTML report |
-| A | 3 | [`pam_detect()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detect.md) | Runs BirdNET on all files in parallel batches; resumable |
-| A | 4 | [`pam_process_detections()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_process_detections.md) | Filters by confidence, deployment window, species; merges overlapping windows |
-| A | 5 | [`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_draw.md) | Draws a stratified random sample for manual review |
-| A | 5 | [`pam_validation_export()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_export.md) | Cuts short WAV clips around each sampled detection |
+| Both | 00 | [`pam_standardize()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md) / [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md) | Raven Compass-style triage: metadata extraction, memo isolation (\<60s), non-audio log separation, FLAC/WAV standardization |
+| Both | 1 | [`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md) | Inventories audio files, matches to deployments, flags QC issues |
+| Both | 2 | [`pam_filter_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_filter_audio.md) | High-pass filter on the QC checked files; can be customized |
+| B | 2b | [`pam_soundscape_run()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run.md) | Computes soundscape indices per 10-min window with 500Hz high-pass filter |
+| B | 2c | [`pam_soundscape_run_vis()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run_vis.md) | Plots 24-hour diel profiles, Day/Night comparisons, and generates HTML report |
+| A | 3 | [`pam_detect()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md) | Runs BirdNET on all files in parallel batches; resumable |
+| A | 4 | [`pam_process_detections()`](https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.md) | Filters by confidence, deployment window, species; merges overlapping windows |
+| A | 5 | [`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md) | Draws a stratified random sample for manual review |
+| A | 5 | [`pam_validation_export()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_export.md) | Cuts short WAV clips around each sampled detection |
 | A | 5 | `pam_validation_app()` | Shiny app to listen and confirm/reject species |
-| A | 5 | [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_metrics.md) | Computes precision by species and confidence band |
-| A | 5b | [`pam_recall_draw()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_recall_draw.md) / [`pam_recall_export()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_recall_export.md) / [`pam_recall_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_recall_metrics.md) | Optional ground-truth segments to estimate recall |
-| A | 6 | [`pam_build_occupancy()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_build_occupancy.md) | Builds detection matrices (occasion length from the config), effort, and site covariates |
-| A | 7 | [`pam_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_history.md) / [`pam_count_histories()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_histories.md) | Counts of one or many species by site and occasion, with effort and covariates |
-| A | 7 | [`pam_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_model_input.md) / [`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_define_seasons.md) / [`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_check_model_input.md) | Input for `unmarked`, `ubms` or `spOccupancy`, for one or many species and seasons, checked before fitting |
-| A | Eco | [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md) | One confidence threshold per species from the validation |
-| A | Eco | [`pam_activity()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_activity.md) / [`pam_richness()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_richness.md) | Activity patterns and species richness and diversity from the detections |
-| A | 8 | [`pam_report()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_report.md) | Generates HTML, PDF and Excel reports, including richness and activity |
+| A | 5 | [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md) | Computes precision by species and confidence band |
+| A | 5b | [`pam_recall_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_draw.md) / [`pam_recall_export()`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_export.md) / [`pam_recall_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_metrics.md) | Optional ground-truth segments to estimate recall |
+| A | 6 | [`pam_build_occupancy()`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md) | Builds detection matrices (occasion length from the config), effort, and site covariates |
+| A | 7 | [`pam_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md) / [`pam_count_histories()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_histories.md) | Counts of one or many species by site and occasion, with effort and covariates |
+| A | 7 | [`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md) / [`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamline/reference/pam_define_seasons.md) / [`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md) | Input for `unmarked`, `ubms` or `spOccupancy`, for one or many species and seasons, checked before fitting |
+| A | Eco | [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md) | One confidence threshold per species from the validation |
+| A | Eco | [`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md) / [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md) | Activity patterns and species richness and diversity from the detections |
+| A | 8 | [`pam_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md) | Generates HTML, PDF and Excel reports, including richness and activity |
 
 > **Note:** All stage functions take `cfg` as their primary argument.
 > The run_id is read from the config file. Stage 00 can also be run
 > interactively via
-> [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_standardization_app.md).
+> [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md).
 
 ## Training a custom BirdNET classifier (standalone tool)
 
@@ -377,14 +377,14 @@ without it. Use it when you need a `.tflite` model to give to Stage 3.
 ``` r
 
 # Once: the training environment (downloads BirdNET-Analyzer and TensorFlow)
-pamflow::pam_birdnet_setup("training")
+pamline::pam_birdnet_setup("training")
 
 # Point-and-click app, laid out like the BirdNET-Analyzer GUI training tab
-pamflow::pam_train_app()
+pamline::pam_train_app()
 
 # Or from code
-pamflow::pam_birdnet_train_prepare("E:/clips")            # check the training folder
-res <- pamflow::pam_birdnet_train("E:/clips", "E:/models/MyModel",
+pamline::pam_birdnet_train_prepare("E:/clips")            # check the training folder
+res <- pamline::pam_birdnet_train("E:/clips", "E:/models/MyModel",
                                   test_data = "E:/clips_test")
 res$evaluation$classes                                     # precision, recall, F1, AUPRC, AUROC per class
 ```
@@ -457,7 +457,7 @@ template, see step 3 above).
 | `processing` | `min_confidence` | 0.5 | Minimum confidence kept after processing |
 | `processing` | `merge_gap_s` | 3 | Gap (seconds) for merging overlapping detections |
 | `processing` | `drop_outside_deployment` | `true` | Remove detections outside deployment windows |
-| `processing` | `species_thresholds_file` | `null` | CSV with `scientific_name` and `threshold`; see [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md) |
+| `processing` | `species_thresholds_file` | `null` | CSV with `scientific_name` and `threshold`; see [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md) |
 | `occupancy` | `occasion_length_days` | 1 | Days per occasion; also the default time bin of the Stage 7 and ecological functions |
 | `occupancy` | `min_effort_hours` | 2 | Minimum recording hours in an occasion for it to count as surveyed |
 | `occupancy` | `min_detections` | 10 | Minimum total detections to include a species |
@@ -465,13 +465,13 @@ template, see step 3 above).
 ## Resumability
 
 If
-[`pam_detect()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detect.md)
+[`pam_detect()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)
 is interrupted (power loss, crash, etc.), simply run it again. It checks
 for completed batches and picks up where it left off.
 
-## Citing BirdNET and pamflow
+## Citing BirdNET and pamline
 
-pamflow runs BirdNET but does not include it. If you use pamflow with
+pamline runs BirdNET but does not include it. If you use pamline with
 BirdNET, please cite the BirdNET paper:
 
 > Kahl, S., Wood, C. M., Eibl, M. and Klinck, H. (2021). BirdNET: A deep
@@ -481,8 +481,8 @@ BirdNET, please cite the BirdNET paper:
 
 The BirdNET models and the BirdNET-Analyzer are licensed by their
 authors (research and educational use is non-commercial and free; check
-each model’s license before other uses). To cite pamflow itself, run
-`citation("pamflow")`.
+each model’s license before other uses). To cite pamline itself, run
+`citation("pamline")`.
 
 ## License
 

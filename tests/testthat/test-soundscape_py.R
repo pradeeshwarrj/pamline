@@ -149,7 +149,7 @@ test_that("a last window shorter than 5 s is dropped, a short file keeps its onl
 })
 
 test_that("the Python engine drops short last windows and rejects a corrupt header", {
-  py <- Sys.getenv("PAMFLOW_SOUNDSCAPE_PYTHON",
+  py <- Sys.getenv("PAMLINE_SOUNDSCAPE_PYTHON",
                    pam_birdnet_python_path(pam_birdnet_env_dir("soundscape")))
   skip_if_not(file.exists(py), "soundscape Python environment not installed")
   skip_if_not(pam_soundscape_py_check(py)$ok, "soundscape Python environment incomplete")
@@ -175,7 +175,7 @@ test_that("the Python engine drops short last windows and rejects a corrupt head
 })
 
 test_that("the Python engine gives the R engine's numbers on real audio", {
-  py <- Sys.getenv("PAMFLOW_SOUNDSCAPE_PYTHON",
+  py <- Sys.getenv("PAMLINE_SOUNDSCAPE_PYTHON",
                    pam_birdnet_python_path(pam_birdnet_env_dir("soundscape")))
   skip_if_not(file.exists(py), "soundscape Python environment not installed")
   skip_if_not(pam_soundscape_py_check(py)$ok, "soundscape Python environment incomplete")

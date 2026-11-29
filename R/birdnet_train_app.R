@@ -18,7 +18,7 @@
 #' @param data_dir Optional training folder to start with (one sub-folder per class).
 #' @param output_dir Optional output folder to start with.
 #' @param lang Interface language code (for example `"en"`). `NULL` chooses from
-#'   `options(pamflow.lang)`, the `PAMFLOW_LANG` variable or the system
+#'   `options(pamline.lang)`, the `PAMLINE_LANG` variable or the system
 #'   language, and falls back to English. Translations live in
 #'   `inst/i18n/<code>.yml`; a translation only needs the texts it changes.
 #' @param envdir Folder of the training Python environment (see
@@ -57,7 +57,7 @@ pam_train_app <- function(cfg = NULL, data_dir = NULL, output_dir = NULL, lang =
   if (is.null(init_out)) init_out <- ""
   if (is.null(data_dir)) data_dir <- ""
 
-  # layout pieces shared by all pamflow apps (see pam_app_widgets() in birdnet_train_app_helpers.R)
+  # layout pieces shared by all pamline apps (see pam_app_widgets() in birdnet_train_app_helpers.R)
   w <- pam_app_widgets(tr)
   choices <- w$choices; card <- w$card; pills <- w$pills; grid <- w$grid
   path_row <- w$path_row; number <- w$number

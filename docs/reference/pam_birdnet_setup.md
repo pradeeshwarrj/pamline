@@ -9,7 +9,7 @@ needs a matching Python already installed.
 
 ``` r
 pam_birdnet_setup(
-  component = c("inference", "training"),
+  component = c("inference", "training", "soundscape"),
   python_version = "3.11",
   packages = NULL,
   envdir = pam_birdnet_env_dir(component),
@@ -25,7 +25,8 @@ pam_birdnet_setup(
 
   "inference" (the `birdnet` package, used by Stage 3) or "training"
   (BirdNET-Analyzer, used only by the standalone training tools, which
-  are not part of the workflow).
+  are not part of the workflow) or "soundscape" (scikit-maad, used by
+  Stage 2b when `soundscape$engine` is `"maad"`).
 
 - python_version:
 
@@ -40,7 +41,7 @@ pam_birdnet_setup(
 
 - envdir:
 
-  Environment folder. Defaults to pamflow's private location.
+  Environment folder. Defaults to pamline's private location.
 
 - recreate:
 
@@ -65,7 +66,7 @@ Installing TensorFlow downloads roughly a gigabyte, so this can take
 several minutes. In an interactive session you are asked to confirm
 before anything is downloaded; use `dry_run = TRUE` to see the plan
 first. Afterwards run
-[`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_birdnet_doctor.md).
+[`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md).
 
 ## Examples
 
@@ -73,6 +74,7 @@ first. Afterwards run
 if (FALSE) { # \dontrun{
 pam_birdnet_setup("inference", dry_run = TRUE)
 pam_birdnet_setup("inference")
+pam_birdnet_setup("soundscape")   # only for soundscape$engine: maad
 pam_birdnet_setup("training")
 } # }
 ```

@@ -24,7 +24,7 @@ Two engines compute the same indices (\code{soundscape$engine}):
 \describe{
 \item{\code{"r"} (default)}{\code{\link{pam_soundscape_one}} in R, in
 \code{soundscape$workers} parallel R processes.}
-\item{\code{"maad"}}{A Python script using scikit-maad, run in pamflow's
+\item{\code{"maad"}}{A Python script using scikit-maad, run in pamline's
 soundscape environment (create it once with
 \code{pam_birdnet_setup("soundscape")}), with \code{soundscape$workers} worker
 processes. It gives the R engine's numbers (within rounding) and

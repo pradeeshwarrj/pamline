@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Compute pamflow's soundscape indices (Stage 2b) for one batch of audio files.
+"""Compute pamline's soundscape indices (Stage 2b) for one batch of audio files.
 
-pamflow starts this script once per batch when `soundscape$engine` is "maad".
-It gives the same numbers as pamflow's R engine, which follows soundecology and
+pamline starts this script once per batch when `soundscape$engine` is "maad".
+It gives the same numbers as pamline's R engine, which follows soundecology and
 seewave: ACI comes from scikit-maad, applied to the spectrogram that
 soundecology uses, in 5 s blocks; ADI, AEI, BI, NDSI, H and M are ports of the
 soundecology / seewave formulas, because scikit-maad defines those differently
@@ -44,7 +44,7 @@ EXIT_FATAL = 2
 TARGET_RATE = 24000
 MIN_WINDOW_SEC = 5          # a shorter last window is dropped (ACI needs 5 s, NDSI 1 s)
 MAX_DURATION_SEC = 7 * 86400  # a header claiming more than a week of audio is corrupt
-# output order matches pamflow's R engine
+# output order matches pamline's R engine
 INDEX_COLUMNS = [("ACI", "aci"), ("ADI", "adi"), ("AEve", "aeve"), ("Bio", "bio"),
                  ("H", "h"), ("M", "m"), ("NDSI", "ndsi")]
 

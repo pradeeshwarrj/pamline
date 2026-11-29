@@ -10,7 +10,7 @@
 # withr::local_tempdir() as a default argument would be scoped to make_model_dir's
 # own frame and deleted before pam_detect_settings() is ever called.
 make_model_dir <- function(name = "MyBird") {
-  dir <- tempfile(pattern = "pamflow_test_model_")
+  dir <- tempfile(pattern = "pamline_test_model_")
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   writeLines("", file.path(dir, paste0(name, ".tflite")))
   writeLines("", file.path(dir, paste0(name, "_Labels.txt")))
@@ -43,7 +43,7 @@ test_that("pam_detect_settings: valid config resolves model paths", {
   d   <- make_model_dir()
   cfg <- make_detect_cfg(d, "MyBird")
 
-  s <- pamflow:::pam_detect_settings(cfg)
+  s <- pamline:::pam_detect_settings(cfg)
 
   expect_type(s, "list")
   expect_true(file.exists(s$model_file))
@@ -56,7 +56,7 @@ test_that("pam_detect_settings: accepts name with .tflite extension", {
   d   <- make_model_dir(name = "MyBird")
   cfg <- make_detect_cfg(d, "MyBird.tflite")   # extension supplied
 
-  s <- pamflow:::pam_detect_settings(cfg)
+  s <- pamline:::pam_detect_settings(cfg)
 
   expect_equal(s$classifier_name, "MyBird")   # extension stripped
   expect_true(file.exists(s$model_file))
@@ -64,7 +64,7 @@ test_that("pam_detect_settings: accepts name with .tflite extension", {
 
 test_that("pam_detect_settings: missing model_dir aborts", {
   cfg <- make_detect_cfg("/nonexistent/path_XYZ")
-  expect_error(pamflow:::pam_detect_settings(cfg),
+  expect_error(pamline:::pam_detect_settings(cfg),
                "Custom classifier folder not found")
 })
 
@@ -74,7 +74,7 @@ test_that("pam_detect_settings: missing .tflite file aborts", {
   writeLines("", file.path(d, "MyBird_Labels.txt"))
   cfg <- make_detect_cfg(d, "MyBird")
 
-  expect_error(pamflow:::pam_detect_settings(cfg),
+  expect_error(pamline:::pam_detect_settings(cfg),
                "Custom classifier files not found")
 })
 
@@ -84,7 +84,7 @@ test_that("pam_detect_settings: missing labels file aborts", {
   writeLines("", file.path(d, "MyBird.tflite"))
   cfg <- make_detect_cfg(d, "MyBird")
 
-  expect_error(pamflow:::pam_detect_settings(cfg),
+  expect_error(pamline:::pam_detect_settings(cfg),
                "Custom classifier files not found")
 })
 
@@ -124,7 +124,7 @@ test_that("pam_birdnet_normalise: handles legacy column layout", {
     confidence    = 0.92,
     stringsAsFactors = FALSE
   )
-  out <- pamflow:::pam_birdnet_normalise(legacy)
+  out <- pamline:::pam_birdnet_normalise(legacy)
   expect_equal(out$start_s, 0)
   expect_equal(out$end_s, 3)
   expect_equal(out$scientific_name, "Turdus merula")
@@ -142,7 +142,7 @@ test_that("pam_birdnet_normalise: handles new column layout (species_name as Sci
     confidence   = 0.92,
     stringsAsFactors = FALSE
   )
-  out <- pamflow:::pam_birdnet_normalise(modern)
+  out <- pamline:::pam_birdnet_normalise(modern)
   expect_equal(out$start_s, 0)
   expect_equal(out$end_s, 3)
   expect_equal(out$scientific_name, "Turdus merula")
@@ -158,7 +158,7 @@ test_that("pam_birdnet_normalise: species_name with no underscore sets common_na
     confidence   = 0.5,
     stringsAsFactors = FALSE
   )
-  out <- pamflow:::pam_birdnet_normalise(df)
+  out <- pamline:::pam_birdnet_normalise(df)
   expect_equal(out$scientific_name, "Unknown")
   expect_true(is.na(out$common_name))
 })
@@ -167,7 +167,7 @@ test_that("pam_birdnet_normalise: empty data frame returns typed empty frame", {
   emp <- data.frame(start = numeric(), end = numeric(),
                     scientific_name = character(), common_name = character(),
                     confidence = numeric())
-  out <- pamflow:::pam_birdnet_normalise(emp)
+  out <- pamline:::pam_birdnet_normalise(emp)
   expect_equal(nrow(out), 0L)
   expect_named(out, c("start_s", "end_s", "scientific_name", "common_name", "confidence"))
   expect_type(out$start_s, "double")
@@ -176,7 +176,7 @@ test_that("pam_birdnet_normalise: empty data frame returns typed empty frame", {
 
 test_that("pam_birdnet_normalise: unrecognised columns throw an error", {
   bad <- data.frame(a = 1, b = 2, c = "x", stringsAsFactors = FALSE)
-  expect_error(pamflow:::pam_birdnet_normalise(bad), "Unrecognised")
+  expect_error(pamline:::pam_birdnet_normalise(bad), "Unrecognised")
 })
 
 # ── pam_assemble_detections ───────────────────────────────────────────────────
@@ -199,7 +199,7 @@ test_that("pam_assemble_detections: aborts when no batch files exist", {
   )
 
   expect_error(
-    pamflow:::pam_assemble_detections(cfg, run_id),
+    pamline:::pam_assemble_detections(cfg, run_id),
     "No detection batch files"
   )
 })
@@ -255,7 +255,7 @@ test_that("pam_assemble_detections: returns detection table and writes detection
     birdnet = list(run_id = run_id)
   )
 
-  result <- pamflow:::pam_assemble_detections(cfg, run_id)
+  result <- pamline:::pam_assemble_detections(cfg, run_id)
 
   # ---- shape ----
   expect_s3_class(result, "data.table")
@@ -324,7 +324,7 @@ test_that("pam_assemble_detections: removes duplicate rows across batch files", 
     birdnet = list(run_id = run_id)
   )
 
-  result <- pamflow:::pam_assemble_detections(cfg, run_id)
+  result <- pamline:::pam_assemble_detections(cfg, run_id)
 
   # Two identical rows across two batch files → de-duplicated to 1
   expect_equal(nrow(result), 1L)
@@ -337,7 +337,7 @@ test_that("pam_detect_settings: relative model_dir is resolved against project_r
   cfg <- make_detect_cfg(d)
   cfg$paths$project_root <- dirname(d)
   cfg$birdnet$model_dir <- basename(d)
-  s <- pamflow:::pam_detect_settings(cfg)
+  s <- pamline:::pam_detect_settings(cfg)
   expect_equal(normalizePath(s$model_dir), normalizePath(d))
 })
 
@@ -347,25 +347,25 @@ test_that("pam_detect_settings: explicit relative labels_file is resolved and ch
   writeLines("Aus bus_A", file.path(d, "custom_labels.txt"))
   cfg$birdnet$labels_file <- "custom_labels.txt"
   cfg$paths$project_root <- d
-  s <- pamflow:::pam_detect_settings(cfg)
+  s <- pamline:::pam_detect_settings(cfg)
   expect_equal(basename(s$labels_file), "custom_labels.txt")
 
   cfg$birdnet$labels_file <- file.path(d, "missing_labels.txt")
-  expect_error(pamflow:::pam_detect_settings(cfg), "Custom classifier files not found")
+  expect_error(pamline:::pam_detect_settings(cfg), "Custom classifier files not found")
 })
 
 test_that("pam_detect_settings: the removed birdnetR engine is rejected with a clear message", {
   cfg <- make_detect_cfg(make_model_dir())
   cfg$birdnet$backend <- "birdnetR"
-  expect_error(pamflow:::pam_detect_settings(cfg), "birdnetR engine was removed")
+  expect_error(pamline:::pam_detect_settings(cfg), "birdnetR engine was removed")
   cfg$birdnet$backend <- "birdnet"
-  expect_equal(pamflow:::pam_detect_settings(cfg)$workers, 1L)
+  expect_equal(pamline:::pam_detect_settings(cfg)$workers, 1L)
 })
 
 test_that("pam_detect_settings: NULL model_dir aborts", {
   cfg <- make_detect_cfg("x")
   cfg$birdnet$model_dir <- NULL
-  expect_error(pamflow:::pam_detect_settings(cfg), "Custom classifier folder not found")
+  expect_error(pamline:::pam_detect_settings(cfg), "Custom classifier folder not found")
 })
 
 # ── pam_birdnet_normalise: extra layouts ──────────────────────────────────────
@@ -373,7 +373,7 @@ test_that("pam_detect_settings: NULL model_dir aborts", {
 test_that("pam_birdnet_normalise: 'label' column is used when species_name is absent", {
   df <- data.frame(start = 1, end = 4, label = "Aus bus_Common A", confidence = 0.6,
                    stringsAsFactors = FALSE)
-  out <- pamflow:::pam_birdnet_normalise(df)
+  out <- pamline:::pam_birdnet_normalise(df)
   expect_equal(out$scientific_name, "Aus bus")
   expect_equal(out$common_name, "Common A")
 })
@@ -381,7 +381,7 @@ test_that("pam_birdnet_normalise: 'label' column is used when species_name is ab
 test_that("pam_birdnet_normalise: scientific_name without common_name is unrecognised", {
   df <- data.frame(start = 1, end = 4, scientific_name = "Aus bus", confidence = 0.6,
                    stringsAsFactors = FALSE)
-  expect_error(pamflow:::pam_birdnet_normalise(df), "Unrecognised")
+  expect_error(pamline:::pam_birdnet_normalise(df), "Unrecognised")
 })
 
 # ── pam_detect orchestration (worker stubbed) ─────────────────────────────────
@@ -437,7 +437,7 @@ local_fake_worker <- function(.env = parent.frame()) {
     pam_birdnet_run_batch_py = fake_detect_worker,
     pam_birdnet_py_check = function(s) list(ok = TRUE, birdnet_version = "test", message = ""),
     pam_birdnet_cleanup = function(...) invisible(data.frame(pid = integer(), killed = logical())),
-    .package = "pamflow", .env = .env)
+    .package = "pamline", .env = .env)
 }
 
 test_that("pam_detect: processes files, writes batches, checkpoint, results and settings", {
@@ -551,7 +551,7 @@ test_that("pam_assemble_detections: times are converted to the project timezone"
   cfg <- mk_assemble_project(data.table::data.table(
     rel = "G1/rec.wav", start_s = c(5, 1), end_s = c(8, 4),
     scientific_name = "Aus bus", common_name = "A", confidence = c(0.9, 0.8)))
-  res <- pamflow:::pam_assemble_detections(cfg, "run01")
+  res <- pamline:::pam_assemble_detections(cfg, "run01")
   expect_equal(format(res$recording_start[1], "%H:%M:%S"), "11:30:00")
   expect_equal(res$start_time, c(1, 5))                           # ordered by start time
   expect_equal(format(res$detection_datetime[2], "%H:%M:%S"), "11:30:05")
@@ -564,7 +564,7 @@ test_that("pam_assemble_detections: missing common name leaves the scientific na
   cfg <- mk_assemble_project(data.table::data.table(
     rel = "G1/rec.wav", start_s = 0, end_s = 3, scientific_name = "Aus bus",
     common_name = NA_character_, confidence = 0.9))
-  res <- pamflow:::pam_assemble_detections(cfg, "run01")
+  res <- pamline:::pam_assemble_detections(cfg, "run01")
   expect_equal(res$species, "Aus bus")
 })
 
@@ -572,7 +572,7 @@ test_that("pam_assemble_detections: detections for files absent from the master 
   cfg <- mk_assemble_project(data.table::data.table(
     rel = c("G1/rec.wav", "other/ghost.wav"), start_s = 0, end_s = 3,
     scientific_name = "Aus bus", common_name = "A", confidence = 0.9))
-  res <- pamflow:::pam_assemble_detections(cfg, "run01")
+  res <- pamline:::pam_assemble_detections(cfg, "run01")
   expect_equal(nrow(res), 2L)
   expect_true(is.na(res[rel == "other/ghost.wav", grid]))
   expect_equal(res[rel == "G1/rec.wav", grid], "G1")
@@ -582,6 +582,6 @@ test_that("pam_assemble_detections: POSIXct-style master start_time is also acce
   cfg <- mk_assemble_project(data.table::data.table(
     rel = "G1/rec.wav", start_s = 0, end_s = 3, scientific_name = "Aus bus",
     common_name = "A", confidence = 0.9), master_start = "2024-01-01T06:00:00Z", tz = "UTC")
-  res <- pamflow:::pam_assemble_detections(cfg, "run01")
+  res <- pamline:::pam_assemble_detections(cfg, "run01")
   expect_equal(format(res$recording_start, "%H:%M"), "06:00")
 })

@@ -22,7 +22,7 @@ test_that("a project with no stage outputs gives an empty table and a warning", 
   withr::defer(unlink(ex$root, recursive = TRUE))
   expect_warning(h <- pam_audio_history(ex$cfg), "No stage outputs")
   expect_equal(nrow(h), 0L)
-  expect_error(pam_audio_history(list()), "pamflow configuration")
+  expect_error(pam_audio_history(list()), "pamline configuration")
 })
 
 test_that("the history follows a file through cleaning, validation, recall and occupancy", {

@@ -558,11 +558,11 @@ test_that("pam_scan_audio: builds master, summaries and caches headers", {
 test_that("pam_scan_audio: re-run reads only new files; force re-reads everything", {
   skip_if_not_installed("tuneR")
   root <- withr::local_tempdir(); cfg <- mk_scan_cfg(root); mk_scan_audio(root)
-  orig_info <- pamflow:::pam_audio_info
+  orig_info <- pamline:::pam_audio_info
   n_read <- 0L
   testthat::local_mocked_bindings(
     pam_audio_info = function(files) { n_read <<- n_read + length(files); orig_info(files) },
-    .package = "pamflow")
+    .package = "pamline")
   suppressMessages(pam_scan_audio(cfg))
   expect_equal(n_read, 2L)
 

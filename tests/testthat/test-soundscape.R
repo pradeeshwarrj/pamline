@@ -77,73 +77,73 @@ test_that("pam_soundscape_summarise calculates timestamps and timezone-aware sum
 # ── to_scalar_num ─────────────────────────────────────────────────────────────
 
 test_that("to_scalar_num: NULL returns NA_real_", {
-  expect_identical(pamflow:::to_scalar_num(NULL), NA_real_)
+  expect_identical(pamline:::to_scalar_num(NULL), NA_real_)
 })
 
 test_that("to_scalar_num: a list returns NA_real_", {
-  expect_identical(pamflow:::to_scalar_num(list(1, 2)), NA_real_)
+  expect_identical(pamline:::to_scalar_num(list(1, 2)), NA_real_)
 })
 
 test_that("to_scalar_num: a matrix returns NA_real_", {
-  expect_identical(pamflow:::to_scalar_num(matrix(1:4, 2, 2)), NA_real_)
+  expect_identical(pamline:::to_scalar_num(matrix(1:4, 2, 2)), NA_real_)
 })
 
 test_that("to_scalar_num: a data.frame returns NA_real_", {
-  expect_identical(pamflow:::to_scalar_num(data.frame(x = 1)), NA_real_)
+  expect_identical(pamline:::to_scalar_num(data.frame(x = 1)), NA_real_)
 })
 
 test_that("to_scalar_num: length > 1 vector returns NA_real_", {
-  expect_identical(pamflow:::to_scalar_num(c(1, 2)), NA_real_)
+  expect_identical(pamline:::to_scalar_num(c(1, 2)), NA_real_)
 })
 
 test_that("to_scalar_num: NA returns NA_real_", {
-  expect_identical(pamflow:::to_scalar_num(NA), NA_real_)
+  expect_identical(pamline:::to_scalar_num(NA), NA_real_)
 })
 
 test_that("to_scalar_num: NaN returns NA_real_", {
-  expect_identical(pamflow:::to_scalar_num(NaN), NA_real_)
+  expect_identical(pamline:::to_scalar_num(NaN), NA_real_)
 })
 
 test_that("to_scalar_num: a valid numeric scalar is returned as-is", {
-  expect_equal(pamflow:::to_scalar_num(3.14), 3.14)
+  expect_equal(pamline:::to_scalar_num(3.14), 3.14)
 })
 
 test_that("to_scalar_num: a numeric-looking string is coerced", {
-  expect_equal(pamflow:::to_scalar_num("42"), 42)
+  expect_equal(pamline:::to_scalar_num("42"), 42)
 })
 
 test_that("to_scalar_num: a non-numeric string returns NA_real_", {
-  expect_identical(pamflow:::to_scalar_num("abc"), NA_real_)
+  expect_identical(pamline:::to_scalar_num("abc"), NA_real_)
 })
 
 # ── get_soundeco_val ──────────────────────────────────────────────────────────
 
 test_that("get_soundeco_val: NULL input returns NA_real_", {
-  expect_identical(pamflow:::get_soundeco_val(NULL, "a"), NA_real_)
+  expect_identical(pamline:::get_soundeco_val(NULL, "a"), NA_real_)
 })
 
 test_that("get_soundeco_val: non-list input returns NA_real_", {
-  expect_identical(pamflow:::get_soundeco_val(42, "a"), NA_real_)
+  expect_identical(pamline:::get_soundeco_val(42, "a"), NA_real_)
 })
 
 test_that("get_soundeco_val: matching candidate name returns its value", {
   res <- list(aci = 12.5, bio = 8.0)
-  expect_equal(pamflow:::get_soundeco_val(res, c("aci")), 12.5)
+  expect_equal(pamline:::get_soundeco_val(res, c("aci")), 12.5)
 })
 
 test_that("get_soundeco_val: second candidate name used when first is absent", {
   res <- list(bio = 8.0)
-  expect_equal(pamflow:::get_soundeco_val(res, c("aci", "bio")), 8.0)
+  expect_equal(pamline:::get_soundeco_val(res, c("aci", "bio")), 8.0)
 })
 
 test_that("get_soundeco_val: falls through to first valid value when no candidate matches", {
   res <- list(x = 99.9)
-  expect_equal(pamflow:::get_soundeco_val(res, c("aci")), 99.9)
+  expect_equal(pamline:::get_soundeco_val(res, c("aci")), 99.9)
 })
 
 test_that("get_soundeco_val: all NA/NULL values return NA_real_", {
   res <- list(a = NA, b = NULL, c = "xyz")
-  expect_identical(pamflow:::get_soundeco_val(res, c("aci")), NA_real_)
+  expect_identical(pamline:::get_soundeco_val(res, c("aci")), NA_real_)
 })
 
 # ── pam_soundscape_export_env ─────────────────────────────────────────────────
@@ -151,7 +151,7 @@ test_that("get_soundeco_val: all NA/NULL values return NA_real_", {
 test_that("pam_soundscape_export_env: functions are in the returned environment", {
   f1  <- function(x) x + 1
   f2  <- function(x) x * 2
-  env <- pamflow:::pam_soundscape_export_env(list(f1 = f1, f2 = f2))
+  env <- pamline:::pam_soundscape_export_env(list(f1 = f1, f2 = f2))
   expect_true(is.environment(env))
   expect_true(exists("f1", envir = env, inherits = FALSE))
   expect_true(exists("f2", envir = env, inherits = FALSE))
@@ -159,19 +159,19 @@ test_that("pam_soundscape_export_env: functions are in the returned environment"
 
 test_that("pam_soundscape_export_env: functions' environments are re-parented to the export env", {
   f1  <- function(x) x
-  env <- pamflow:::pam_soundscape_export_env(list(f1 = f1))
+  env <- pamline:::pam_soundscape_export_env(list(f1 = f1))
   expect_identical(environment(env$f1), env)
 })
 
 test_that("pam_soundscape_export_env: parent of exported env is baseenv()", {
-  env <- pamflow:::pam_soundscape_export_env(list(f = function() NULL))
+  env <- pamline:::pam_soundscape_export_env(list(f = function() NULL))
   expect_identical(parent.env(env), baseenv())
 })
 
 test_that("pam_soundscape_export_env: functions can call each other via shared env", {
   double <- function(x) x * 2
   quad   <- function(x) double(x) * 2
-  env    <- pamflow:::pam_soundscape_export_env(list(double = double, quad = quad))
+  env    <- pamline:::pam_soundscape_export_env(list(double = double, quad = quad))
   expect_equal(env$quad(3), 12)
 })
 
@@ -179,7 +179,7 @@ test_that("pam_soundscape_export_env: functions can call each other via shared e
 
 test_that("pam_soundscape_summarise: aborts on empty raw_dt", {
   expect_error(
-    pamflow:::pam_soundscape_summarise(data.table::data.table(), data.table::data.table(file_id = "x")),
+    pamline:::pam_soundscape_summarise(data.table::data.table(), data.table::data.table(file_id = "x")),
     "empty or NULL"
   )
 })
@@ -189,7 +189,7 @@ test_that("pam_soundscape_summarise: aborts on empty master_dt", {
     file_id = "rec001", window_start_sec = 0, aci = 1.2
   )
   expect_error(
-    pamflow:::pam_soundscape_summarise(raw, data.table::data.table()),
+    pamline:::pam_soundscape_summarise(raw, data.table::data.table()),
     "empty or NULL"
   )
 })
@@ -204,7 +204,7 @@ test_that("pam_soundscape_summarise: aborts when master has no id column", {
     # no file_id, file_name, or filename
   )
   expect_error(
-    pamflow:::pam_soundscape_summarise(raw, master_bad),
+    pamline:::pam_soundscape_summarise(raw, master_bad),
     "file_id.*file_name.*filename"
   )
 })
@@ -221,7 +221,7 @@ test_that("pam_soundscape_summarise: uses filename column when file_id absent", 
     start_time = as.POSIXct("2024-01-01 06:00:00", tz = "UTC"),
     grid       = "G1"
   )
-  res <- pamflow:::pam_soundscape_summarise(raw, master)
+  res <- pamline:::pam_soundscape_summarise(raw, master)
   expect_named(res, c("hourly", "diel", "site_covariates"), ignore.order = TRUE)
   expect_s3_class(res$hourly, "data.table")
 })
@@ -238,7 +238,7 @@ test_that("pam_soundscape_summarise: night hours produce Night diel_phase", {
     start_time = as.POSIXct("2024-01-01 22:00:00", tz = "UTC"),
     grid       = "G1"
   )
-  res <- pamflow:::pam_soundscape_summarise(raw, master)
+  res <- pamline:::pam_soundscape_summarise(raw, master)
   expect_true("Night" %in% res$diel$diel_phase)
 })
 
@@ -254,7 +254,7 @@ test_that("pam_soundscape_summarise: site_covariates has day/night mean columns"
                                "2024-01-01 21:00:00"), tz = "UTC"),
     grid       = c("G1", "G1")
   )
-  res <- pamflow:::pam_soundscape_summarise(raw, master)
+  res <- pamline:::pam_soundscape_summarise(raw, master)
   cov <- res$site_covariates
   expect_true("aci_day_mean" %in% names(cov))
   expect_true("aci_night_mean" %in% names(cov))
@@ -264,22 +264,22 @@ test_that("pam_soundscape_summarise: site_covariates has day/night mean columns"
 
 test_that("pam_soundscape_out_dir: uses paths$soundscape and run_id", {
   cfg <- list(paths = list(soundscape = "/out/sc"), run_id = "r7")
-  expect_equal(pamflow:::pam_soundscape_out_dir(cfg), file.path("/out/sc", "r7"))
+  expect_equal(pamline:::pam_soundscape_out_dir(cfg), file.path("/out/sc", "r7"))
 })
 
 test_that("pam_soundscape_out_dir: falls back to data$soundscape", {
   cfg <- list(data = list(soundscape = "/d/sc"), soundscape = list(run_id = "rX"))
-  expect_equal(pamflow:::pam_soundscape_out_dir(cfg), file.path("/d/sc", "rX"))
+  expect_equal(pamline:::pam_soundscape_out_dir(cfg), file.path("/d/sc", "rX"))
 })
 
 test_that("pam_soundscape_out_dir: defaults to <project_root>/data/soundscape/run01", {
   cfg <- list(paths = list(project_root = "/proj"))
-  expect_equal(pamflow:::pam_soundscape_out_dir(cfg),
+  expect_equal(pamline:::pam_soundscape_out_dir(cfg),
                file.path("/proj", "data", "soundscape", "run01"))
 })
 
 test_that("pam_soundscape_out_dir: NULL cfg is an error (no working-directory default)", {
-  expect_error(pamflow:::pam_soundscape_out_dir(NULL), "project_root")
+  expect_error(pamline:::pam_soundscape_out_dir(NULL), "project_root")
 })
 
 # ── pam_soundscape_batch (pam_soundscape_one stubbed) ─────────────────────────
@@ -298,7 +298,7 @@ stub_sc_one <- function(audio_path, low_stop_hz = NULL, cfg = NULL, window_sec =
 
 test_that("pam_soundscape_batch: processes files, writes raw csv and checkpoint", {
   tmp <- withr::local_tempdir()
-  testthat::local_mocked_bindings(pam_soundscape_one = stub_sc_one, .package = "pamflow")
+  testthat::local_mocked_bindings(pam_soundscape_one = stub_sc_one, .package = "pamline")
   res <- suppressMessages(pam_soundscape_batch(c("/x/a.wav", "/x/b.wav"), make_sc_cfg(tmp)))
   expect_equal(sort(res$file_id), c("a", "b"))
   out <- file.path(tmp, "r1")
@@ -313,7 +313,7 @@ test_that("pam_soundscape_batch: resumes without reprocessing completed files", 
     calls <<- calls + 1L
     stub_sc_one(audio_path)
   }
-  testthat::local_mocked_bindings(pam_soundscape_one = counting, .package = "pamflow")
+  testthat::local_mocked_bindings(pam_soundscape_one = counting, .package = "pamline")
   files <- c("/x/a.wav", "/x/b.wav")
   suppressMessages(pam_soundscape_batch(files, make_sc_cfg(tmp)))
   expect_equal(calls, 2L)
@@ -328,7 +328,7 @@ test_that("pam_soundscape_batch: failed file is skipped and not checkpointed", {
     if (basename(audio_path) == "bad.wav") stop("boom")
     stub_sc_one(audio_path)
   }
-  testthat::local_mocked_bindings(pam_soundscape_one = flaky, .package = "pamflow")
+  testthat::local_mocked_bindings(pam_soundscape_one = flaky, .package = "pamline")
   res <- suppressMessages(pam_soundscape_batch(c("/x/good.wav", "/x/bad.wav"), make_sc_cfg(tmp)))
   expect_equal(res$file_id, "good")
   expect_equal(readLines(file.path(tmp, "r1", "done.txt")), "good.wav")
@@ -336,7 +336,7 @@ test_that("pam_soundscape_batch: failed file is skipped and not checkpointed", {
 
 test_that("pam_soundscape_batch: test_n limits the number of files processed", {
   tmp <- withr::local_tempdir()
-  testthat::local_mocked_bindings(pam_soundscape_one = stub_sc_one, .package = "pamflow")
+  testthat::local_mocked_bindings(pam_soundscape_one = stub_sc_one, .package = "pamline")
   res <- suppressMessages(
     pam_soundscape_batch(paste0("/x/f", 1:5, ".wav"), make_sc_cfg(tmp), test_n = 2)
   )
@@ -348,7 +348,7 @@ test_that("pam_soundscape_batch: stale done.txt without raw csv is reset", {
   out <- file.path(tmp, "r1")
   dir.create(out, recursive = TRUE)
   writeLines("a.wav", file.path(out, "done.txt"))
-  testthat::local_mocked_bindings(pam_soundscape_one = stub_sc_one, .package = "pamflow")
+  testthat::local_mocked_bindings(pam_soundscape_one = stub_sc_one, .package = "pamline")
   res <- suppressMessages(pam_soundscape_batch("/x/a.wav", make_sc_cfg(tmp)))
   expect_equal(res$file_id, "a")
 })
@@ -357,7 +357,7 @@ test_that("pam_soundscape_batch: invalid worker setting falls back to one core",
   tmp <- withr::local_tempdir()
   cfg <- make_sc_cfg(tmp)
   cfg$soundscape$workers <- "not-a-number"
-  testthat::local_mocked_bindings(pam_soundscape_one = stub_sc_one, .package = "pamflow")
+  testthat::local_mocked_bindings(pam_soundscape_one = stub_sc_one, .package = "pamline")
   res <- suppressWarnings(suppressMessages(pam_soundscape_batch("/x/a.wav", cfg)))
   expect_equal(nrow(res), 1L)
 })
@@ -409,7 +409,7 @@ test_that("pam_soundscape_run: errors when batch returns zero rows", {
   testthat::local_mocked_bindings(
     pam_list_audio = function(...) "/x/a.wav",
     pam_soundscape_batch = function(...) data.table::data.table(),
-    .package = "pamflow"
+    .package = "pamline"
   )
   expect_error(suppressMessages(pam_soundscape_run(cfg)), "0 rows")
 })
@@ -424,7 +424,7 @@ test_that("pam_soundscape_run: writes hourly, diel and site summary CSVs", {
   testthat::local_mocked_bindings(
     pam_list_audio = function(...) "/x/a.wav",
     pam_soundscape_batch = function(...) raw,
-    .package = "pamflow"
+    .package = "pamline"
   )
   res <- suppressMessages(pam_soundscape_run(cfg))
   expect_named(res, c("raw", "hourly", "diel", "site_covariates"))

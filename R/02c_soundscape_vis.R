@@ -181,9 +181,9 @@ pam_soundscape_report <- function(cfg, sc_results = NULL, vis_results = NULL) {
   out_dir <- file.path(pam_project_root(cfg), "data", "soundscape", run_id, "reports")
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
-  template_path <- system.file("rmd", "soundscape_report.Rmd", package = "pamflow")
+  template_path <- system.file("rmd", "soundscape_report.Rmd", package = "pamline")
   if (!nzchar(template_path) || !file.exists(template_path)) {
-    pam_log("WARN", "Report template 'rmd/soundscape_report.Rmd' not found in the pamflow installation. Skipping report.", stage, log_dir)
+    pam_log("WARN", "Report template 'rmd/soundscape_report.Rmd' not found in the pamline installation. Skipping report.", stage, log_dir)
     return(NULL)
   }
 

@@ -22,5 +22,4 @@ Logical scalar or vector.
 
 ``` r
 pam_is_flac(c("a.flac", "b.wav"))
-#> [1]  TRUE FALSE
 ```

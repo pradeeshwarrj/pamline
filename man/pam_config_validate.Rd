@@ -2,7 +2,7 @@
 % Please edit documentation in R/config.R
 \name{pam_config_validate}
 \alias{pam_config_validate}
-\title{Validate a pamflow configuration}
+\title{Validate a pamline configuration}
 \usage{
 pam_config_validate(cfg)
 }
@@ -13,7 +13,7 @@ pam_config_validate(cfg)
 \code{cfg}, invisibly. Aborts with a clear message on invalid values.
 }
 \description{
-Validate a pamflow configuration
+Validate a pamline configuration
 }
 \examples{
 ex <- pam_example_project()

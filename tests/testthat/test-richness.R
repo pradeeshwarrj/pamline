@@ -1,5 +1,5 @@
 test_that("Hill numbers follow their definitions", {
-  hill <- pamflow:::pam_hill_numbers
+  hill <- pamline:::pam_hill_numbers
   equal <- hill(c(5, 5, 5, 5), q = c(0, 1, 2))
   expect_equal(unname(equal), c(4, 4, 4))                  # equal abundances: every order gives S
   expect_named(equal, c("q0", "q1", "q2"))
@@ -26,12 +26,12 @@ make_incidence <- function() {
 }
 
 test_that("rarefaction gives the exact expected species count for n sites", {
-  acc <- pamflow:::pam_rarefy_sites(make_incidence())
+  acc <- pamline:::pam_rarefy_sites(make_incidence())
   expect_equal(acc$n_sites, 1:3)
   expect_equal(acc$richness, c(4 / 3, 7 / 3, 3))           # worked out by listing the site combinations
   expect_true(all(diff(acc$richness) > 0))
-  expect_equal(nrow(pamflow:::pam_rarefy_sites(make_incidence()[0, , drop = FALSE])), 0L)
-  one <- pamflow:::pam_rarefy_sites(make_incidence()[1, , drop = FALSE])
+  expect_equal(nrow(pamline:::pam_rarefy_sites(make_incidence()[0, , drop = FALSE])), 0L)
+  one <- pamline:::pam_rarefy_sites(make_incidence()[1, , drop = FALSE])
   expect_equal(one$richness, 2)
 })
 
@@ -41,7 +41,7 @@ test_that("Chao2 uses the species found in one and two sites", {
   inc[1, 2] <- TRUE           # singleton
   inc[2, 3] <- TRUE           # singleton
   inc[1:2, 4] <- TRUE         # doubleton
-  est <- pamflow:::pam_chao2(inc)
+  est <- pamline:::pam_chao2(inc)
   expect_equal(est$observed, 4L)
   expect_equal(est$singletons, 2L)
   expect_equal(est$doubletons, 1L)
@@ -49,8 +49,8 @@ test_that("Chao2 uses the species found in one and two sites", {
   expect_equal(est$completeness, 4 / 5.5)
   # no doubletons: bias-corrected form
   inc2 <- inc[, 1:3]
-  expect_equal(pamflow:::pam_chao2(inc2)$chao2, 3 + (3 / 4) * 2 * 1 / 2)
-  none <- pamflow:::pam_chao2(inc[0, , drop = FALSE])
+  expect_equal(pamline:::pam_chao2(inc2)$chao2, 3 + (3 / 4) * 2 * 1 / 2)
+  none <- pamline:::pam_chao2(inc[0, , drop = FALSE])
   expect_equal(none$n_sites, 0L)
   expect_true(is.na(none$chao2))
 })

@@ -27,7 +27,7 @@ with \code{metric}, \code{n}, \code{mean}, \code{sd}, \code{min}, \code{max} ove
 \description{
 Each run uses a different random validation split and initialization, so a
 single score can be lucky or unlucky. Repeating the run shows how much the
-metrics vary, which is the yardstick for comparing settings, or pamflow
+metrics vary, which is the yardstick for comparing settings, or pamline
 against the Analyzer GUI, fairly.
 }
 \details{

@@ -21,7 +21,7 @@ pam_filter_one(item, filter, ffmpeg = "ffmpeg")
 - filter:
 
   Filter string from
-  [`pam_highpass_filter_string()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_highpass_filter_string.md).
+  [`pam_highpass_filter_string()`](https://pradeeshwarrj.github.io/pamline/reference/pam_highpass_filter_string.md).
 
 - ffmpeg:
 

@@ -40,29 +40,29 @@ test_that("a missing input fails cleanly and leaves no partial file", {
 # ── pam_butterworth_q: order variants and validation ─────────────────────────
 
 test_that("pam_butterworth_q: order=2 returns one value close to 1/sqrt(2)", {
-  q <- pamflow:::pam_butterworth_q(2L)
+  q <- pamline:::pam_butterworth_q(2L)
   expect_length(q, 1L)
   expect_equal(round(q, 4), 0.7071)
 })
 
 test_that("pam_butterworth_q: order=4 returns two Q values", {
-  q <- pamflow:::pam_butterworth_q(4L)
+  q <- pamline:::pam_butterworth_q(4L)
   expect_length(q, 2L)
   expect_equal(round(sort(q), 4), c(0.5412, 1.3066))
 })
 
 test_that("pam_butterworth_q: all values are positive and finite", {
-  q <- pamflow:::pam_butterworth_q(8L)
+  q <- pamline:::pam_butterworth_q(8L)
   expect_true(all(is.finite(q)))
   expect_true(all(q > 0))
 })
 
 test_that("pam_butterworth_q: odd order aborts", {
-  expect_error(pamflow:::pam_butterworth_q(3L), "even number")
+  expect_error(pamline:::pam_butterworth_q(3L), "even number")
 })
 
 test_that("pam_butterworth_q: order below 2 aborts", {
-  expect_error(pamflow:::pam_butterworth_q(1L), regexp = "2")
+  expect_error(pamline:::pam_butterworth_q(1L), regexp = "2")
 })
 
 # ── pam_highpass_filter_string: validation ───────────────────────────────────
@@ -96,7 +96,7 @@ test_that("pam_highpass_filter_string: non-numeric cutoff aborts", {
 test_that("pam_filter_one: .part file removed on failure (missing input)", {
   skip_if(!nzchar(unname(Sys.which("ffmpeg"))), "ffmpeg not installed")
   outp <- tempfile(fileext = ".wav")
-  res <- pamflow:::pam_filter_one(
+  res <- pamline:::pam_filter_one(
     list(input = "no_such_file_xyz.wav", output = outp, bits = 16L),
     pam_highpass_filter_string(250, 8),
     "ffmpeg"
@@ -115,7 +115,7 @@ test_that("pam_filter_one: FLAC output path does not produce a .wav", {
   inp <- tempfile(fileext = ".wav")
   out <- tempfile(fileext = ".flac")
   tuneR::writeWave(wav, inp)
-  res <- pamflow:::pam_filter_one(
+  res <- pamline:::pam_filter_one(
     list(input = inp, output = out, bits = 16L),
     pam_highpass_filter_string(250, 4),
     "ffmpeg"
@@ -133,7 +133,7 @@ test_that("pam_filter_one: 24-bit WAV output selects pcm_s24le codec", {
   out <- tempfile(fileext = ".wav")
   # Write a 16-bit wave (ffmpeg will upsample to 24-bit based on codec_args)
   tuneR::writeWave(tuneR::Wave(left = as.integer(rep(0L, n)), samp.rate = sr, bit = 16L), inp)
-  res <- pamflow:::pam_filter_one(
+  res <- pamline:::pam_filter_one(
     list(input = inp, output = out, bits = 24L),
     pam_highpass_filter_string(250, 4),
     "ffmpeg"
@@ -164,10 +164,10 @@ test_that("pam_filter_batch: verified column is set and bad outputs deleted", {
   )
 
   fc <- list(ffmpeg_path = "ffmpeg", duration_tolerance_s = 0.5)
-  fn <- pamflow:::pam_filter_one
+  fn <- pamline:::pam_filter_one
   environment(fn) <- globalenv()
 
-  result <- pamflow:::pam_filter_batch(batch, fn, pam_highpass_filter_string(250, 4), fc)
+  result <- pamline:::pam_filter_batch(batch, fn, pam_highpass_filter_string(250, 4), fc)
   expect_true("ok" %in% names(result))
   expect_true("verified" %in% names(result))
   expect_true("message" %in% names(result))
@@ -190,9 +190,9 @@ test_that("pam_filter_batch: failed item has ok=FALSE and verified=FALSE", {
     size    = 0L
   )
   fc <- list(ffmpeg_path = "ffmpeg", duration_tolerance_s = 0.5)
-  fn <- pamflow:::pam_filter_one
+  fn <- pamline:::pam_filter_one
   environment(fn) <- globalenv()
-  result <- pamflow:::pam_filter_batch(batch, fn, pam_highpass_filter_string(250, 4), fc)
+  result <- pamline:::pam_filter_batch(batch, fn, pam_highpass_filter_string(250, 4), fc)
   expect_false(result$ok[1])
   expect_false(result$verified[1])
 })
@@ -218,7 +218,7 @@ make_stub_batch <- function(out, exp_sr = 8000L) {
 test_that("pam_filter_batch (stub): matching output is verified and kept", {
   out <- withr::local_tempfile(fileext = ".wav")
   fc <- list(ffmpeg_path = "ffmpeg", duration_tolerance_s = 0.5)
-  res <- pamflow:::pam_filter_batch(make_stub_batch(out), stub_filter_fn, "f", fc)
+  res <- pamline:::pam_filter_batch(make_stub_batch(out), stub_filter_fn, "f", fc)
   expect_true(res$ok)
   expect_true(res$verified)
   expect_true(file.exists(out))
@@ -227,7 +227,7 @@ test_that("pam_filter_batch (stub): matching output is verified and kept", {
 test_that("pam_filter_batch (stub): sample-rate mismatch deletes output and flags message", {
   out <- withr::local_tempfile(fileext = ".wav")
   fc <- list(ffmpeg_path = "ffmpeg", duration_tolerance_s = 0.5)
-  res <- pamflow:::pam_filter_batch(make_stub_batch(out, exp_sr = 16000L), stub_filter_fn, "f", fc)
+  res <- pamline:::pam_filter_batch(make_stub_batch(out, exp_sr = 16000L), stub_filter_fn, "f", fc)
   expect_true(res$ok)
   expect_false(res$verified)
   expect_match(res$message, "failed verification")
@@ -238,7 +238,7 @@ test_that("pam_filter_batch (stub): worker failure yields ok = FALSE, verified =
   out <- withr::local_tempfile(fileext = ".wav")
   fc <- list(ffmpeg_path = "ffmpeg", duration_tolerance_s = 0.5)
   failing <- function(item, filter, ffmpeg) list(ok = FALSE, message = "ffmpeg died")
-  res <- pamflow:::pam_filter_batch(make_stub_batch(out), failing, "f", fc)
+  res <- pamline:::pam_filter_batch(make_stub_batch(out), failing, "f", fc)
   expect_false(res$ok)
   expect_false(res$verified)
   expect_equal(res$message, "ffmpeg died")
@@ -288,7 +288,7 @@ test_that("pam_filter_audio: errors when master table is absent", {
   skip_if_not_installed("tuneR")
   tmp <- withr::local_tempdir()
   proj <- make_filter_project(tmp)
-  testthat::local_mocked_bindings(pam_check_ffmpeg = function(...) "ffmpeg stub", .package = "pamflow")
+  testthat::local_mocked_bindings(pam_check_ffmpeg = function(...) "ffmpeg stub", .package = "pamline")
   expect_error(suppressMessages(pam_filter_audio(proj$cfg)), "audio_master.csv not found")
 })
 
@@ -299,7 +299,7 @@ test_that("pam_filter_audio: filters only qc_pass files, then resumes with nothi
   testthat::local_mocked_bindings(
     pam_check_ffmpeg = function(...) "ffmpeg stub",
     pam_filter_one = stub_filter_worker,
-    .package = "pamflow"
+    .package = "pamline"
   )
   res <- suppressMessages(pam_filter_audio(proj$cfg, master = proj$master))
   expect_equal(res$n_pending, 2L)
@@ -324,7 +324,7 @@ test_that("pam_filter_audio: re-filters files whose output vanished", {
   testthat::local_mocked_bindings(
     pam_check_ffmpeg = function(...) "ffmpeg stub",
     pam_filter_one = stub_filter_worker,
-    .package = "pamflow"
+    .package = "pamline"
   )
   suppressMessages(pam_filter_audio(proj$cfg, master = proj$master))
   unlink(file.path(tmp, "filtered", "G1", "r1.wav"))

@@ -13,7 +13,7 @@ pam_check_deployments(dep)
 - dep:
 
   Table from
-  [`pam_read_deployments()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_read_deployments.md).
+  [`pam_read_deployments()`](https://pradeeshwarrj.github.io/pamline/reference/pam_read_deployments.md).
 
 ## Value
 
@@ -28,5 +28,4 @@ of the same grid.
 ex <- pam_example_project()
 dep <- pam_read_deployments(ex$cfg)
 pam_check_deployments(dep)   # no rows: the example deployments are consistent
-#> Empty data.table (0 rows and 3 cols): deployment_id,grid,issue
 ```

@@ -24,7 +24,7 @@ pam_birdnet_train(
 
 \item{output}{Output path prefix, e.g. \code{"E:/models/MyModel"}. The Analyzer
 writes \verb{<output>.tflite}, \verb{<output>_Labels.txt}, \verb{<output>_Params.csv}
-and \verb{<output>_sample_counts.csv}. pamflow adds \verb{<output>_run.yml} (what
+and \verb{<output>_sample_counts.csv}. pamline adds \verb{<output>_run.yml} (what
 was run) and \verb{<output>_train.log} (everything the trainer printed) and
 uses \verb{<output>_cache.npz} only if you set \code{cache_mode}.}
 
@@ -45,7 +45,7 @@ out \code{val_split} of the training data.}
 
 \item{load_params}{Optional path to an earlier run's parameters file, passed
 as \code{--load_params}. Only Analyzer versions that provide that option accept
-it; otherwise pamflow stops with a clear message.}
+it; otherwise pamline stops with a clear message.}
 
 \item{cache_mode}{NULL (default), "save" or "load": passed as \code{--cache_mode}.
 Left off by default so a plain run behaves exactly like the Analyzer. With
@@ -75,7 +75,7 @@ with precision, recall, F1, AUPRC and AUROC; otherwise NULL) and, when a cache
 was used, \code{cache} (what the trainer reported: see \code{pam_train_cache_notes()}).
 }
 \description{
-Runs BirdNET-Analyzer's own \code{birdnet-train} command inside pamflow's
+Runs BirdNET-Analyzer's own \code{birdnet-train} command inside pamline's
 training environment, so the trained model is the same kind of file the
 Analyzer GUI produces. The training runs in a separate process: an error
 or crash cannot take down your R session.
@@ -89,7 +89,7 @@ This is a standalone tool, not a pipeline stage: it needs no config file
 and nothing in the workflow calls it. Assumptions: BirdNET-Analyzer is installed in the training
 environment and provides the \code{birdnet-train} command. Hyperparameter
 autotuning needs the Analyzer's \code{train} extra
-(\code{pam_birdnet_setup("training", packages = "birdnet-analyzer[train]", recreate = TRUE)}). Before running, pamflow checks that every option it
+(\code{pam_birdnet_setup("training", packages = "birdnet-analyzer[train]", recreate = TRUE)}). Before running, pamline checks that every option it
 passes appears in the installed \code{birdnet-train --help} and stops with a
 clear message if one does not.
 }

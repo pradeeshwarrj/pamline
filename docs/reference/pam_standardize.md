@@ -31,7 +31,7 @@ pam_standardize(
 - cfg:
 
   Optional configuration object from
-  [`pam_load_config()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_load_config.md).
+  [`pam_load_config()`](https://pradeeshwarrj.github.io/pamline/reference/pam_load_config.md).
   Supplies the folders and settings that are not given as arguments.
 
 - raw_dir:
@@ -102,7 +102,7 @@ data.table containing audit log of standardization operations.
 
 ``` r
 ex <- pam_example_project()
-demo <- tempfile("pamflow_std_")
+demo <- tempfile("pamline_std_")
 
 # dry_run = TRUE only plans what would happen; nothing is written
 plan <- suppressMessages(pam_standardize(
@@ -110,9 +110,6 @@ plan <- suppressMessages(pam_standardize(
   isolated_dir = file.path(demo, "isolated"), dry_run = TRUE,
   target_format = "wav", min_duration_s = 1))
 table(plan$action)
-#> 
-#> PLANNED_COPY_COMPLIANT 
-#>                      6 
 
 # \donttest{
 if (requireNamespace("av", quietly = TRUE)) {
@@ -122,9 +119,6 @@ if (requireNamespace("av", quietly = TRUE)) {
     isolated_dir = file.path(demo, "isolated"), target_format = "flac", min_duration_s = 1))
   table(done$action)
 }
-#> 
-#> TRANSCODED 
-#>          6 
 # }
 unlink(demo, recursive = TRUE)
 ```

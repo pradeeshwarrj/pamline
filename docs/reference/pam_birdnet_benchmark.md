@@ -1,7 +1,7 @@
 # Benchmark Stage 3 detection speed at several worker counts
 
 Runs
-[`pam_detect()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detect.md)
+[`pam_detect()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)
 on the same random sample of recordings once per worker count and
 reports throughput, scaling efficiency, and an estimate for the whole
 archive. Use it to choose `birdnet$workers` for your CPU, and as the

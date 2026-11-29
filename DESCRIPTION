@@ -1,9 +1,12 @@
-Package: pamflow
+Package: pamline
 Title: End-to-End Passive Acoustic Monitoring Workflow
 Version: 0.6.1
-Authors@R: person(given = "Pradeeshwar", family = "Rajagopal James",
+Authors@R: c(
+    person(given = "Pradeeshwar", family = "Rajagopal James",
     email = "pradeeshwarrj@gmail.com", role = c("aut", "cre", "cph"),
-    comment = c(ORCID = "0000-0003-1246-442X"))
+    comment = c(ORCID = "0000-0003-1246-442X")),
+    person(given = "Babu", family = "Santhanakrishnan", role = "aut",
+           comment = c(ORCID = "0000-0003-4112-6331")))
 Description: An end-to-end workflow for passive acoustic monitoring projects,
     from raw recordings to data ready for ecological analysis. Standardizes
     and checks field recordings, runs 'BirdNET' (Kahl et al. 2021
@@ -53,6 +56,6 @@ Suggests:
     unmarked
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
-URL: https://pradeeshwarrj.github.io/pamflow/, https://github.com/pradeeshwarrj/pamflow
-BugReports: https://github.com/pradeeshwarrj/pamflow/issues
+URL: https://pradeeshwarrj.github.io/pamline/, https://github.com/pradeeshwarrj/pamline
+BugReports: https://github.com/pradeeshwarrj/pamline/issues
 VignetteBuilder: knitr

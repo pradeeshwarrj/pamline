@@ -1,11 +1,11 @@
-#' Create a small example project to try pamflow on
+#' Create a small example project to try pamline on
 #'
-#' Builds a tiny, synthetic pamflow project in a temporary folder: six two-second
+#' Builds a tiny, synthetic pamline project in a temporary folder: six two-second
 #' WAV files (pure tones, 8 kHz, mono) from two recording grids with
-#' pamflow-style file names, a deployment sheet, a configuration file, and a
+#' pamline-style file names, a deployment sheet, a configuration file, and a
 #' BirdNET-style detections file for three species. It is
 #' meant for the examples in the help pages, for tests, and for getting to know
-#' the workflow without any field data. It needs only R packages that pamflow
+#' the workflow without any field data. It needs only R packages that pamline
 #' already depends on: no FFmpeg, Python or internet connection.
 #'
 #' @param dir Folder to create the project in. The default is a new folder inside
@@ -52,7 +52,7 @@
 #' res <- suppressMessages(pam_scan_audio(ex$cfg))
 #' res$summary$overall
 #' @export
-pam_example_project <- function(dir = tempfile("pamflow_example_")) {
+pam_example_project <- function(dir = tempfile("pamline_example_")) {
   if (!is.character(dir) || length(dir) != 1L || is.na(dir) || !nzchar(dir)) {
     rlang::abort("`dir` must be a single folder path")
   }

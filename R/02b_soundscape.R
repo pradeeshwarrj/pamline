@@ -55,7 +55,7 @@ get_soundeco_val <- function(res, candidates) {
 
 #' Build a cleanroom function environment for PSOCK workers
 #'
-#' Prevents workers from loadNamespace()-ing an outdated installed pamflow
+#' Prevents workers from loadNamespace()-ing an outdated installed pamline
 #' copy when closures are serialized. All helper functions are re-parented
 #' to an isolated env whose parent is baseenv().
 #'
@@ -289,7 +289,7 @@ pam_soundscape_out_dir <- function(cfg) {
 #'   \describe{
 #'     \item{`"r"` (default)}{\code{\link{pam_soundscape_one}} in R, in
 #'       `soundscape$workers` parallel R processes.}
-#'     \item{`"maad"`}{A Python script using scikit-maad, run in pamflow's
+#'     \item{`"maad"`}{A Python script using scikit-maad, run in pamline's
 #'       soundscape environment (create it once with
 #'       `pam_birdnet_setup("soundscape")`), with `soundscape$workers` worker
 #'       processes. It gives the R engine's numbers (within rounding) and
@@ -372,7 +372,7 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
   if (!engine %in% c("r", "maad")) {
     stop("soundscape$engine must be \"r\" or \"maad\", not \"", engine, "\"")
   }
-  if (engine == "maad") {                   # scikit-maad in pamflow's soundscape Python environment
+  if (engine == "maad") {                   # scikit-maad in pamline's soundscape Python environment
     py_bin <- pam_soundscape_python(cfg)
     chk <- pam_soundscape_py_check(py_bin)
     if (!chk$ok) {
@@ -389,7 +389,7 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
 
   # ---- Cleanroom export env (prevents installed-namespace hijack) ----
   # Include audio I/O helpers so FLAC decode works inside pam_soundscape_one
-  # without loading the installed pamflow namespace on workers.
+  # without loading the installed pamline namespace on workers.
   export_env <- pam_soundscape_export_env(list(
     pam_soundscape_one = pam_soundscape_one,
     pam_soundscape_params = pam_soundscape_params,
@@ -426,9 +426,9 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
           library(glue)
           library(av)
         })
-        try(detach("package:pamflow", unload = TRUE, character.only = TRUE), silent = TRUE)
-        if ("pamflow" %in% loadedNamespaces()) {
-          try(unloadNamespace("pamflow"), silent = TRUE)
+        try(detach("package:pamline", unload = TRUE, character.only = TRUE), silent = TRUE)
+        if ("pamline" %in% loadedNamespaces()) {
+          try(unloadNamespace("pamline"), silent = TRUE)
         }
         NULL
       })
@@ -444,7 +444,7 @@ pam_soundscape_batch <- function(file_list, cfg, test_n = NULL) {
         parallel::stopCluster(c_obj)
         stop(
           "Worker pam_soundscape_one is missing 'audio_path'/'cfg' formals. ",
-          "Installed pamflow is likely masking dev functions. ",
+          "Installed pamline is likely masking dev functions. ",
           "Formals seen: ", paste(sig_ok[[which(bad)[1]]]$formals, collapse = ", "),
           ". Run devtools::install() or remove the old install."
         )

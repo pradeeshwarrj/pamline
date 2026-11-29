@@ -34,8 +34,8 @@ pam_add_site_covariates(x, covariates, replace = FALSE)
 
 ## See also
 
-[`pam_as_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_as_count_history.md),
-[`pam_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_model_input.md)
+[`pam_as_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_as_count_history.md),
+[`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)
 
 ## Examples
 
@@ -45,8 +45,4 @@ counts <- matrix(c(0, 2, 5, 1, 0, 3), nrow = 3,
 hist <- pam_as_count_history(counts, species = "Example species")
 covs <- data.frame(site_id = c("site_c", "site_a", "site_b"), canopy = c(0.9, 0.2, 0.5))
 pam_add_site_covariates(hist, covs)$site_covariates
-#>   site_id canopy
-#> 1  site_a    0.2
-#> 2  site_b    0.5
-#> 3  site_c    0.9
 ```

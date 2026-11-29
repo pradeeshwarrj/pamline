@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Run a custom BirdNET classifier on one batch of audio files for pamflow.
+"""Run a custom BirdNET classifier on one batch of audio files for pamline.
 
-Uses the `birdnet` Python package (tested against 0.2.16, API < 0.3). pamflow
+Uses the `birdnet` Python package (tested against 0.2.16, API < 0.3). pamline
 starts this script in a separate process, once per batch of files, so a crash
 or a corrupt file cannot take down the R session.
 

@@ -16,5 +16,4 @@ Character vector of supported audio extensions (lowercase).
 
 ``` r
 pam_audio_exts()
-#> [1] "wav"  "flac"
 ```

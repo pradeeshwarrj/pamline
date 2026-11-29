@@ -29,7 +29,7 @@ Invisibly, a data.frame with `pid`, `name`, `parent_pid` and `killed`
 
 ## Details
 
-[`pam_detect()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detect.md)
+[`pam_detect()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)
 and the training functions call this automatically (after an interrupt,
 and before a run starts), so you rarely need it.
 

@@ -1,6 +1,6 @@
 ## Resubmission
 
-This is a resubmission of pamflow, now version 0.6.1 (0.6.0 was returned for
+This is a resubmission of pamline, now version 0.6.1 (0.6.0 was returned for
 fixes). Thank you for the review. Each point has been addressed:
 
 * **"Tools for" at the start of the Description.** Removed. The Description
@@ -23,7 +23,7 @@ fixes). Thank you for the review. Each point has been addressed:
   - Examples, tests and the vignette write only to `tempdir()` (through
     `pam_example_project()`, `tempfile()` and `withr::local_tempdir()`). The
     optional 'Python' environment is created only when the user calls
-    `pam_birdnet_setup()`, under `tools::R_user_dir("pamflow", "data")`.
+    `pam_birdnet_setup()`, under `tools::R_user_dir("pamline", "data")`.
 * **Modifying the global environment.** Every `<<-` updated a variable defined
   in the enclosing function, but all `<<-` have now been replaced by a local
   environment. The parallel filter workers now run in `baseenv()` instead of

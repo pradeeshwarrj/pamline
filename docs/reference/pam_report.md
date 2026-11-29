@@ -61,7 +61,7 @@ report includes species richness and diversity per site (with the
 species accumulation curve and the Chao2 estimate), activity patterns
 (detections per recorded hour by hour of the day and by week) and the
 per-species thresholds saved by
-[`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md).
+[`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md).
 A section is left out when its inputs are not available.
 
 ## Examples
@@ -76,6 +76,5 @@ if (requireNamespace("rmarkdown", quietly = TRUE) && rmarkdown::pandoc_available
   files <- suppressMessages(pam_report(ex$cfg, formats = "html"))
   basename(files)
 }
-#> [1] "report_run01.html"
 # }
 ```

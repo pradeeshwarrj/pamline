@@ -2,24 +2,24 @@
 % Please edit documentation in R/config.R
 \name{pam_config_read}
 \alias{pam_config_read}
-\title{Read and validate a pamflow configuration file}
+\title{Read and validate a pamline configuration file}
 \usage{
 pam_config_read(path)
 }
 \arguments{
 \item{path}{Path to a YAML config file (required). There is no default:
-pamflow never looks for a configuration in the working directory.}
+pamline never looks for a configuration in the working directory.}
 }
 \value{
 A named list of class \code{pam_config}, with all paths resolved
 against \code{paths$project_root}.
 }
 \description{
-Read and validate a pamflow configuration file
+Read and validate a pamline configuration file
 }
 \details{
 Missing keys fall back to the template defaults
-(\code{system.file("extdata", "config_template.yml", package = "pamflow")}).
+(\code{system.file("extdata", "config_template.yml", package = "pamline")}).
 A relative \code{paths$project_root} is resolved against the folder that holds
 the config file, not the working directory. The template uses \code{".."}, so a
 config saved as \verb{<project>/config/config.yml} points at \verb{<project>}.

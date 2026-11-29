@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>PAM Workflow Guide • pamflow</title>
+<title>PAM Workflow Guide • pamline</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -23,7 +23,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">pamflow</a>
+    <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
 
@@ -42,7 +42,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/pradeeshwarrj/pamflow" aria-label="GitHub repository"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/pradeeshwarrj/pamline" aria-label="GitHub repository"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -58,16 +58,16 @@
       <img src="../logo.png" class="logo" alt=""><h1>PAM Workflow Guide</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/pradeeshwarrj/pamflow/blob/HEAD/vignettes/pamflow-guide.Rmd" class="external-link"><code>vignettes/pamflow-guide.Rmd</code></a></small>
-      <div class="d-none name"><code>pamflow-guide.Rmd</code></div>
+      <small class="dont-index">Source: <a href="https://github.com/pradeeshwarrj/pamline/blob/HEAD/vignettes/pamline-guide.Rmd" class="external-link"><code>vignettes/pamline-guide.Rmd</code></a></small>
+      <div class="d-none name"><code>pamline-guide.Rmd</code></div>
     </div>
 
     
     
 <div class="section level2">
-<h2 id="what-is-pamflow">1. What Is <code>pamflow</code>?<a class="anchor" aria-label="anchor" href="#what-is-pamflow"></a>
+<h2 id="what-is-pamline">1. What Is <code>pamline</code>?<a class="anchor" aria-label="anchor" href="#what-is-pamline"></a>
 </h2>
-<p><code>pamflow</code> is an R package that automates the pipeline for
+<p><code>pamline</code> is an R package that automates the pipeline for
 <strong>passive acoustic monitoring (PAM)</strong> of birds (or any
 vocalizing animal). You point it at a folder of field recordings and a
 spreadsheet of deployment dates, and it can:</p>
@@ -178,15 +178,15 @@ deployment (see section 5.2).</li>
 <code class="sourceCode R"><span><span class="co"># Install devtools if you don't have it</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"devtools"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Install pamflow from GitHub</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"pradeeshwarrj/pamflow"</span><span class="op">)</span></span>
+<span><span class="co"># Install pamline from GitHub</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"pradeeshwarrj/pamline"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Install additional suggested packages as needed</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rmarkdown"</span>, <span class="st">"openxlsx"</span>, <span class="st">"tinytex"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">tinytex</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tinytex/man/install_tinytex.html" class="external-link">install_tinytex</a></span><span class="op">(</span><span class="op">)</span>  <span class="co"># only if you want PDF reports</span></span>
 <span></span>
 <span><span class="co"># Create the Python environment BirdNET runs in (once; downloads TensorFlow, a few minutes)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"inference"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_birdnet_doctor.html">pam_birdnet_doctor</a></span><span class="op">(</span><span class="op">)</span>        <span class="co"># checks everything is in place</span></span></code></pre></div>
 <div class="section level3">
@@ -198,7 +198,7 @@ temporary folder (six short recordings, a deployment sheet, a config and
 a small detections file) and needs no FFmpeg, Python or internet
 connection.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_example_project.html">pam_example_project</a></span><span class="op">(</span><span class="op">)</span>             <span class="co"># created in a temporary folder</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_scan_audio.html">pam_scan_audio</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span>           <span class="co"># Stage 1: scan the recordings</span></span>
@@ -223,7 +223,7 @@ stage writes. Every help page has an example that uses this project (try
 <h3 id="create-a-project-folder">5.1 Create a project folder<a class="anchor" aria-label="anchor" href="#create-a-project-folder"></a>
 </h3>
 <p>Create a folder on your computer to hold all inputs and outputs.
-pamflow creates the other folders (<code>data/standardized/</code>,
+pamline creates the other folders (<code>data/standardized/</code>,
 <code>data/detections/</code>, <code>data/occupancy/</code>,
 <code>logs/</code>, <code>reports/</code>, …) as the stages run:</p>
 <pre><code>E:/my_pam_project/
@@ -259,7 +259,7 @@ on) in <code>outputs/deployment_issues.csv</code>.</p>
 </h3>
 <p>Create <code>config/config.yml</code>. You only need to set what
 differs from the defaults: every setting you leave out falls back to the
-template that ships with pamflow. A minimal example:</p>
+template that ships with pamline. A minimal example:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">paths</span><span class="kw">:</span></span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="at">  </span><span class="fu">project_root</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/my_pam_project"</span><span class="co">      # all other paths are relative to this folder</span></span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
@@ -289,7 +289,7 @@ Relative paths are never read from your working directory, and
 file.</p>
 <p>To see every setting, copy the full template and edit it:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"config_template.yml"</span>, package <span class="op">=</span> <span class="st">"pamflow"</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"config_template.yml"</span>, package <span class="op">=</span> <span class="st">"pamline"</span><span class="op">)</span>,</span>
 <span>          <span class="st">"config/config.yml"</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Key settings:</strong></p>
 <table class="table">
@@ -374,7 +374,7 @@ The detection run is named by <code>birdnet$run_id</code> in the config;
 the functions that work on a run take an optional <code>run_id</code>
 argument that defaults to that value.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/my_pam_project/config/config.yml"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="stage-0-standardize-raw-recordings-optional">Stage 0: Standardize Raw Recordings (Optional)<a class="anchor" aria-label="anchor" href="#stage-0-standardize-raw-recordings-optional"></a>
@@ -432,7 +432,7 @@ folder tree). Resumable.</p>
 <p>Runs your custom classifier on every QC-passed recording, using
 several worker processes. Resumable: if it crashes or you press Esc,
 rerunning picks up where it stopped. BirdNET runs on the CPU in
-pamflow’s own Python environment (created once with
+pamline’s own Python environment (created once with
 <code>pam_birdnet_setup("inference")</code>).</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_detect.html">pam_detect</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
@@ -538,7 +538,7 @@ detections get no history.</p>
 <code>data/occupancy/run01/detection_history_&lt;species&gt;.csv</code>,
 <code>occasion_covariates.csv</code>, <code>site_covariates.csv</code>,
 <code>occupancy_summary.csv</code>.</p>
-<p>pamflow does not fit occupancy models. The histories can go straight
+<p>pamline does not fit occupancy models. The histories can go straight
 into <code>unmarked</code>, or you can use Stage 7 below, which also
 handles covariates, several species and several seasons:</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
@@ -554,7 +554,7 @@ handles covariates, several species and several seasons:</p>
 <div class="section level3">
 <h3 id="stage-7-input-for-occupancy-and-abundance-models">Stage 7: Input for Occupancy and Abundance Models<a class="anchor" aria-label="anchor" href="#stage-7-input-for-occupancy-and-abundance-models"></a>
 </h3>
-<p>pamflow does <strong>not</strong> fit occupancy or abundance models.
+<p>pamline does <strong>not</strong> fit occupancy or abundance models.
 Stage 7 prepares the input for the packages that do
 (<code>unmarked</code>, <code>ubms</code>, <code>spOccupancy</code> or
 any other) and checks that it is consistent, so you can fit the models
@@ -750,8 +750,13 @@ plots.</p>
 <span><span class="va">vis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_soundscape_run_vis.html">pam_soundscape_run_vis</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>       <span class="co"># Stage 2c: diel plots, day/night comparison, HTML report</span></span></code></pre></div>
 <p>The settings are in the <code>soundscape</code> section of the
 config: the window length, the 500 Hz low-stop filter, which indices to
-compute and their frequency ranges, and the day and night hours. This
-needs the <code>soundecology</code> package.</p>
+compute and their frequency ranges, the day and night hours, and the
+engine. With <code>engine: "r"</code> (the default) the indices are
+computed in R. With <code>engine: "maad"</code> the same indices are
+computed in Python with scikit-maad, which is several times faster on
+long recordings; set up its environment once with
+<code>pam_birdnet_setup("soundscape")</code>. <code>workers</code> sets
+how many files are processed at the same time.</p>
 <p><strong>Outputs:</strong> <code>data/soundscape/run01/</code> with
 <code>soundscape_raw.csv</code>, <code>soundscape_hourly.csv</code>,
 <code>soundscape_diel_summary.csv</code>,
@@ -979,7 +984,7 @@ standalone HTML report.</p>
 <h2 id="typical-workflow">9. Typical Workflow<a class="anchor" aria-label="anchor" href="#typical-workflow"></a>
 </h2>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/my_pam_project/config/config.yml"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/pam_standardize.html">pam_standardize</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>               <span class="co"># Stage 0 (skip if your audio is already standardized)</span></span>
@@ -1017,10 +1022,10 @@ first.</p>
 per-species thresholds in a CSV, see
 <code>processing.species_thresholds_file</code>) and rerun Stage 4. No
 need to rerun Stage 3.</p>
-<p><strong>Q: Does pamflow fit occupancy or abundance models?</strong>
+<p><strong>Q: Does pamline fit occupancy or abundance models?</strong>
 No. It prepares the input (Stage 7) and checks it; you fit the models
 with <code>unmarked</code>, <code>ubms</code>, <code>spOccupancy</code>
-or another package. This keeps pamflow free of modeling dependencies and
+or another package. This keeps pamline free of modeling dependencies and
 lets you choose the model.</p>
 <p><strong>Q: How do I use per-species confidence thresholds?</strong>
 Run <code>pam_species_thresholds(cfg, write = TRUE)</code> after
@@ -1116,9 +1121,9 @@ classifier several times to show how much the scores vary.</p>
 </table>
 </div>
 <div class="section level2">
-<h2 id="citing-birdnet-and-pamflow">Citing BirdNET and pamflow<a class="anchor" aria-label="anchor" href="#citing-birdnet-and-pamflow"></a>
+<h2 id="citing-birdnet-and-pamline">Citing BirdNET and pamline<a class="anchor" aria-label="anchor" href="#citing-birdnet-and-pamline"></a>
 </h2>
-<p>pamflow runs BirdNET but does not include it. If you use pamflow with
+<p>pamline runs BirdNET but does not include it. If you use pamline with
 BirdNET, please cite the BirdNET paper:</p>
 <blockquote>
 <p>Kahl, S., Wood, C. M., Eibl, M. and Klinck, H. (2021). BirdNET: A
@@ -1127,8 +1132,8 @@ Informatics</em>, 61, 101236. <a href="https://doi.org/10.1016/j.ecoinf.2021.101
 </blockquote>
 <p>The BirdNET models and the BirdNET-Analyzer are licensed by their
 authors. Research and educational use is free and non-commercial; check
-each model’s license before other uses. To cite pamflow itself, run
-<code>citation("pamflow")</code>.</p>
+each model’s license before other uses. To cite pamline itself, run
+<code>citation("pamline")</code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
@@ -1137,7 +1142,7 @@ each model’s license before other uses. To cite pamflow itself, run
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Pradeeshwar Rajagopal James.</p>
+  <p>Developed by Pradeeshwar Rajagopal James, Babu Santhanakrishnan.</p>
 </div>
 
 <div class="pkgdown-footer-right">

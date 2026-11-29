@@ -3,7 +3,7 @@
 Turns a count history into the pieces that site-occupancy and abundance
 models use: the response `y` (sites by occasions), the site covariates
 `siteCovs` and the observation covariates `obsCovs`. It handles one
-species or several, and one season or several. pamflow does not fit
+species or several, and one season or several. pamline does not fit
 these models; use the prepared input with the package you prefer, such
 as `unmarked`, `ubms` or `spOccupancy`.
 
@@ -26,11 +26,11 @@ pam_model_input(
 - history:
 
   A `pam_count_history` from
-  [`pam_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_history.md)
+  [`pam_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md)
   or
-  [`pam_as_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_as_count_history.md),
+  [`pam_as_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_as_count_history.md),
   or a `pam_count_histories` from
-  [`pam_count_histories()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_histories.md).
+  [`pam_count_histories()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_histories.md).
 
 - binary:
 
@@ -55,7 +55,7 @@ pam_model_input(
   Optional data frame with the columns `season` (a name), `start` and
   `end` (Dates) that groups the occasions into seasons (primary periods)
   for multi-season models; see
-  [`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_define_seasons.md).
+  [`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamline/reference/pam_define_seasons.md).
   An occasion belongs to the season that contains its first day.
   Occasions outside every season are left out; seasons with fewer
   occasions than the longest are padded with `NA`.
@@ -110,7 +110,7 @@ With several species, `y` is an array (species, sites, occasions) and
   seasons).
 
 The layout of `y` is stored in `attr(x, "layout")`;
-[`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_check_model_input.md)
+[`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md)
 uses it.
 
 ## Details
@@ -159,7 +159,7 @@ Counts are numbers of detections, not numbers of animals. A model fitted
 to them gives a relative abundance index, not a population size.
 N-mixture models also slow down when counts are large (the upper bound
 `K` must exceed the highest count), so `count = "files"` in
-[`pam_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_history.md)
+[`pam_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md)
 or shorter occasions are often better than raw event counts.
 
 Site covariates with missing values cannot be used by model functions; a
@@ -167,10 +167,10 @@ warning names them.
 
 ## See also
 
-[`pam_count_history()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_history.md),
-[`pam_count_histories()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_count_histories.md),
-[`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_define_seasons.md),
-[`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_check_model_input.md)
+[`pam_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md),
+[`pam_count_histories()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_histories.md),
+[`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamline/reference/pam_define_seasons.md),
+[`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md)
 
 ## Examples
 
@@ -181,21 +181,8 @@ hist <- pam_as_count_history(counts, site_covariates = data.frame(canopy = c(0.2
                              effort = matrix(24, 3, 4), species = "Example species")
 x <- pam_model_input(hist)
 x$y
-#>        1 2 3 4
-#> site_a 0 1 4 1
-#> site_b 2 0 0 1
-#> site_c 5 3 2 0
 x$siteCovs
-#>        canopy
-#> site_a    0.2
-#> site_b    0.5
-#> site_c    0.9
 names(x$obsCovs)
-#> [1] "effort" "day"   
 # detection / non-detection instead of counts, covariates standardized
 pam_model_input(hist, binary = TRUE, standardize = TRUE)$y
-#>        1 2 3 4
-#> site_a 0 1 1 1
-#> site_b 1 0 0 1
-#> site_c 1 1 1 0
 ```

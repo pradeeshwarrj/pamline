@@ -1,11 +1,11 @@
-#' Read and validate a pamflow configuration file
+#' Read and validate a pamline configuration file
 #'
 #' @param path Path to a YAML config file (required). There is no default:
-#'   pamflow never looks for a configuration in the working directory.
+#'   pamline never looks for a configuration in the working directory.
 #' @return A named list of class `pam_config`, with all paths resolved
 #'   against `paths$project_root`.
 #' @details Missing keys fall back to the template defaults
-#'   (`system.file("extdata", "config_template.yml", package = "pamflow")`).
+#'   (`system.file("extdata", "config_template.yml", package = "pamline")`).
 #'   A relative `paths$project_root` is resolved against the folder that holds
 #'   the config file, not the working directory. The template uses `".."`, so a
 #'   config saved as `<project>/config/config.yml` points at `<project>`.
@@ -25,7 +25,7 @@ pam_config_read <- function(path) {
     rlang::abort(sprintf("Config file not found: %s", path))
   }
 
-  default_template <- system.file("extdata", "config_template.yml", package = "pamflow", mustWork = FALSE)
+  default_template <- system.file("extdata", "config_template.yml", package = "pamline", mustWork = FALSE)
   defaults <- if (nzchar(default_template) && file.exists(default_template)) {
     yaml::read_yaml(default_template)
   } else {
@@ -87,7 +87,7 @@ pam_load_config <- function(path) {
   pam_config_read(path = path)
 }
 
-#' Validate a pamflow configuration
+#' Validate a pamline configuration
 #'
 #' @param cfg A config list.
 #' @return `cfg`, invisibly. Aborts with a clear message on invalid values.
@@ -155,7 +155,7 @@ pam_config_validate <- function(cfg) {
   }
 
   if (length(acc$problems)) {
-    rlang::abort(c("Invalid pamflow configuration:", stats::setNames(acc$problems, rep("x", length(acc$problems)))))
+    rlang::abort(c("Invalid pamline configuration:", stats::setNames(acc$problems, rep("x", length(acc$problems)))))
   }
   invisible(cfg)
 }

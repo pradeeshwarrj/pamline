@@ -59,7 +59,7 @@ test_that("invalid parameters are rejected with clear errors", {
   expect_error(pam_birdnet_train_args("d", "o", cache_mode = "reuse"), "cache_mode")
 })
 
-test_that("every option pamflow can emit is a flag the 2.4.0 parser defines", {
+test_that("every option pamline can emit is a flag the 2.4.0 parser defines", {
   # the exact flags documented for BirdNET-Analyzer 2.4.0
   v240 <- c("--epochs", "--val_split", "--learning_rate", "--batch_size", "--threads",
             "--crop_mode", "--overlap", "--fmin", "--fmax", "--audio_speed", "--hidden_units",

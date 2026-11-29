@@ -13,7 +13,7 @@ pam_plot_richness(x, type = c("accumulation", "sites"))
 - x:
 
   The result of
-  [`pam_richness()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_richness.md).
+  [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md).
 
 - type:
 
@@ -35,6 +35,4 @@ proc <- suppressMessages(pam_process_detections(ex$cfg))
 rich <- suppressMessages(pam_richness(ex$cfg))
 p <- pam_plot_richness(rich, "sites")
 class(p)
-#> [1] "ggplot2::ggplot" "ggplot"          "ggplot2::gg"     "S7_object"      
-#> [5] "gg"             
 ```

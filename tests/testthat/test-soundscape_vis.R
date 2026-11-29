@@ -141,7 +141,7 @@ test_that("pam_soundscape_run_vis: generate_report = TRUE calls pam_soundscape_r
       expect_named(vis_results, c("hourly_plots", "diel_plots"))
       "report.html"
     },
-    .package = "pamflow"
+    .package = "pamline"
   )
   suppressMessages(pam_soundscape_run_vis(
     mk_vis_cfg(tmp), sc_results = list(hourly = mk_hourly(), diel = mk_diel())))
@@ -152,7 +152,7 @@ test_that("pam_soundscape_run_vis: generate_report = TRUE calls pam_soundscape_r
 
 test_that("pam_soundscape_report: renders via rmarkdown and returns the output path", {
   skip_if_not_installed("rmarkdown")
-  skip_if(!nzchar(system.file("rmd", "soundscape_report.Rmd", package = "pamflow")),
+  skip_if(!nzchar(system.file("rmd", "soundscape_report.Rmd", package = "pamline")),
           "soundscape template not available")
   tmp <- withr::local_tempdir()
   rendered <- NULL
@@ -176,7 +176,7 @@ test_that("pam_soundscape_report: renders via rmarkdown and returns the output p
 
 test_that("pam_soundscape_report: reads site covariates from disk when sc_results is NULL", {
   skip_if_not_installed("rmarkdown")
-  skip_if(!nzchar(system.file("rmd", "soundscape_report.Rmd", package = "pamflow")),
+  skip_if(!nzchar(system.file("rmd", "soundscape_report.Rmd", package = "pamline")),
           "soundscape template not available")
   tmp <- withr::local_tempdir()
   sc_dir <- file.path(tmp, "data", "soundscape", "run01")

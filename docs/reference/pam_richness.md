@@ -60,7 +60,7 @@ pam_richness(
 
   Optional per-species thresholds (a data frame, or the path of a CSV
   file, with `scientific_name` and `threshold`), for example from
-  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_species_thresholds.md).
+  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md).
 
 - species:
 
@@ -124,8 +124,8 @@ matter for all of these numbers.
 
 ## See also
 
-[`pam_plot_richness()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_plot_richness.md),
-[`pam_detection_table()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_detection_table.md)
+[`pam_plot_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.md),
+[`pam_detection_table()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detection_table.md)
 
 ## Examples
 
@@ -136,15 +136,8 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))
 rich <- suppressMessages(pam_richness(ex$cfg))
 as.data.frame(rich$sites)[, c("site_id", "richness", "hill_q1", "hill_q2")]
-#>   site_id richness  hill_q1  hill_q2
-#> 1   G0059        2 1.960132 1.923077
-#> 2   G0110        3 2.871746 2.777778
 rich$estimates
-#>    n_sites observed singletons doubletons chao2 completeness
-#>      <int>    <int>      <int>      <int> <num>        <num>
-#> 1:       2        3          1          2 3.125         0.96
 # count a species only when it has at least two events in a bin
 strict <- suppressMessages(pam_richness(ex$cfg, min_events = 2))
 strict$sites$richness
-#> [1] 2 2
 ```

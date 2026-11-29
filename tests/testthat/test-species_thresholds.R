@@ -19,7 +19,7 @@ make_metrics <- function() {
 }
 
 test_that("the plateau rule picks the lowest confidence within tolerance of the species' best precision", {
-  out <- pamflow:::pam_choose_thresholds(make_metrics(), tolerance = 0.05, min_judged = 10)
+  out <- pamline:::pam_choose_thresholds(make_metrics(), tolerance = 0.05, min_judged = 10)
   a <- out[scientific_name == "Species a"]
   expect_equal(a$threshold, 0.5)
   expect_equal(a$method, "plateau")
@@ -29,14 +29,14 @@ test_that("the plateau rule picks the lowest confidence within tolerance of the 
 })
 
 test_that("a tolerance of 0 keeps only the best level and a wide tolerance keeps the lowest", {
-  strict <- pamflow:::pam_choose_thresholds(make_metrics(), tolerance = 0, min_judged = 10)
+  strict <- pamline:::pam_choose_thresholds(make_metrics(), tolerance = 0, min_judged = 10)
   expect_equal(strict[scientific_name == "Species a"]$threshold, 0.7)
-  loose <- pamflow:::pam_choose_thresholds(make_metrics(), tolerance = 1, min_judged = 10)
+  loose <- pamline:::pam_choose_thresholds(make_metrics(), tolerance = 1, min_judged = 10)
   expect_equal(loose[scientific_name == "Species a"]$threshold, 0.3)
 })
 
 test_that("species without enough judged samples or reviewed events get the default, with a reason", {
-  out <- pamflow:::pam_choose_thresholds(make_metrics(), min_judged = 10, default = 0.6)
+  out <- pamline:::pam_choose_thresholds(make_metrics(), min_judged = 10, default = 0.6)
   b <- out[scientific_name == "Species b"]
   expect_equal(b$threshold, 0.6)
   expect_equal(b$method, "default")
@@ -49,7 +49,7 @@ test_that("species without enough judged samples or reviewed events get the defa
 
 test_that("manual thresholds override the estimate and can add species", {
   manual <- data.frame(scientific_name = c("Species a", "Species d"), threshold = c(0.8, 0.45))
-  out <- pamflow:::pam_choose_thresholds(make_metrics(), min_judged = 10, manual = manual)
+  out <- pamline:::pam_choose_thresholds(make_metrics(), min_judged = 10, manual = manual)
   expect_equal(out[scientific_name == "Species a"]$threshold, 0.8)
   expect_equal(out[scientific_name == "Species a"]$method, "manual")
   expect_equal(out[scientific_name == "Species d"]$threshold, 0.45)
@@ -59,19 +59,19 @@ test_that("manual thresholds override the estimate and can add species", {
 
 test_that("bad arguments and bad threshold tables are refused", {
   m <- make_metrics()
-  expect_error(pamflow:::pam_choose_thresholds(m, tolerance = 2), "tolerance")
-  expect_error(pamflow:::pam_choose_thresholds(m, min_coverage = -1), "min_coverage")
-  expect_error(pamflow:::pam_choose_thresholds(m, default = NA_real_), "default")
-  expect_error(pamflow:::pam_choose_thresholds(m, min_judged = -1), "min_judged")
-  expect_error(pamflow:::pam_read_thresholds(data.frame(a = 1), "x"), "scientific_name and threshold")
-  expect_error(pamflow:::pam_read_thresholds(data.frame(scientific_name = "a", threshold = 2), "x"),
+  expect_error(pamline:::pam_choose_thresholds(m, tolerance = 2), "tolerance")
+  expect_error(pamline:::pam_choose_thresholds(m, min_coverage = -1), "min_coverage")
+  expect_error(pamline:::pam_choose_thresholds(m, default = NA_real_), "default")
+  expect_error(pamline:::pam_choose_thresholds(m, min_judged = -1), "min_judged")
+  expect_error(pamline:::pam_read_thresholds(data.frame(a = 1), "x"), "scientific_name and threshold")
+  expect_error(pamline:::pam_read_thresholds(data.frame(scientific_name = "a", threshold = 2), "x"),
                "between 0 and 1")
-  expect_error(pamflow:::pam_read_thresholds(data.frame(scientific_name = c("a", "a"),
+  expect_error(pamline:::pam_read_thresholds(data.frame(scientific_name = c("a", "a"),
                                                          threshold = c(0.1, 0.2)), "x"),
                "one threshold per species")
-  expect_error(pamflow:::pam_read_thresholds(file.path(tempdir(), "no_such_file.csv")), "not found")
-  expect_error(pamflow:::pam_read_thresholds(42), "data frame")
-  expect_null(pamflow:::pam_read_thresholds(NULL))
+  expect_error(pamline:::pam_read_thresholds(file.path(tempdir(), "no_such_file.csv")), "not found")
+  expect_error(pamline:::pam_read_thresholds(42), "data frame")
+  expect_null(pamline:::pam_read_thresholds(NULL))
 })
 
 test_that("pam_species_thresholds works on the example project, writes only on request, and feeds Stage 4", {

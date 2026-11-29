@@ -1,7 +1,7 @@
 # Validation report: precision tables written to disk
 
 Imports the reviewed verdicts, computes
-[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_metrics.md)
+[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)
 and writes `precision_by_cell.csv`, `precision_by_threshold.csv` and
 `confusion_incorrect.csv` to `<detections>/<run_id>/validation/`.
 
@@ -24,12 +24,12 @@ pam_validation_report(cfg, run_id = cfg$birdnet$run_id, pool = NULL)
 - pool:
 
   Optional pool from
-  [`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_pool.md).
+  [`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_pool.md).
 
 ## Value
 
 The metrics list (see
-[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_validation_metrics.md)).
+[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)).
 
 ## Examples
 
@@ -48,5 +48,4 @@ results <- data.frame(sample_id = new$sample_id,
 utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
 metrics <- suppressMessages(pam_validation_report(ex$cfg))
 list.files(val_dir, pattern = "^precision")
-#> [1] "precision_by_cell.csv"      "precision_by_threshold.csv"
 ```

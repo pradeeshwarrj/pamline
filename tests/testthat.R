@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(pamflow)
+library(pamline)
 
-test_check("pamflow")
+test_check("pamline")

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>End-to-End Passive Acoustic Monitoring Workflow • pamflow</title>
+<title>End-to-End Passive Acoustic Monitoring Workflow • pamline</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -18,7 +18,7 @@
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="End-to-End Passive Acoustic Monitoring Workflow">
 <meta name="description" content="An end-to-end workflow for passive acoustic monitoring projects, from raw recordings to data ready for ecological analysis. Standardizes and checks field recordings, runs BirdNET (Kahl et al. 2021 &lt;doi:10.1016/j.ecoinf.2021.101236&gt;) through its Python package, cleans and validates detections, and computes soundscape indices. Builds detection histories, count histories and input for occupancy and abundance models, summarizes activity patterns and species richness, and writes HTML, PDF and Excel reports. Optional shiny apps support standardization, validation and annotation, and the training of custom BirdNET classifiers.">
 <meta property="og:description" content="An end-to-end workflow for passive acoustic monitoring projects, from raw recordings to data ready for ecological analysis. Standardizes and checks field recordings, runs BirdNET (Kahl et al. 2021 &lt;doi:10.1016/j.ecoinf.2021.101236&gt;) through its Python package, cleans and validates detections, and computes soundscape indices. Builds detection histories, count histories and input for occupancy and abundance models, summarizes activity patterns and species richness, and writes HTML, PDF and Excel reports. Optional shiny apps support standardization, validation and annotation, and the training of custom BirdNET classifiers.">
-<meta property="og:image" content="https://pradeeshwarrj.github.io/pamflow/logo.png">
+<meta property="og:image" content="https://pradeeshwarrj.github.io/pamline/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -26,7 +26,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-primary" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="index.html">pamflow</a>
+    <a class="navbar-brand me-2" href="index.html">pamline</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
 
@@ -45,7 +45,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/pradeeshwarrj/pamflow" aria-label="GitHub repository"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/pradeeshwarrj/pamline" aria-label="GitHub repository"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -55,15 +55,15 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header">
-<img src="logo.png" class="logo" alt=""><h1 id="pamflow-">pamflow 
-<a class="anchor" aria-label="anchor" href="#pamflow-"></a>
+<img src="logo.png" class="logo" alt=""><h1 id="pamline-">pamline 
+<a class="anchor" aria-label="anchor" href="#pamline-"></a>
 </h1>
 </div>
 <!-- badges: start -->
 
 <!-- badges: end -->
 <p><strong>End-to-end Passive Acoustic Monitoring workflow</strong></p>
-<p><code>pamflow</code> takes you from raw field recordings to ecological useful information — with a single config file and a handful of function calls.</p>
+<p><code>pamline</code> takes you from raw field recordings to ecological useful information — with a single config file and a handful of function calls.</p>
 <p><code>Workflow A (Species Detection &amp; Occupancy)</code>: Run BirdNET, clean &amp; merge detections, perform stratified validation with Shiny, build daily site occupancy matrices, and compile executive reports.</p>
 <p><code>Workflow B (Soundscape Analysis)</code>: Compute core acoustic indices (ACI, ADI, AEve, Bio, H, M, NDSI) following Bradfer-Lawrence et al. (2019) with 500 Hz low-stop filtering, 1-minute memory-safe sub-chunking, 24-hour diel profiles, and automated HTML diagnostic reports.</p>
 <div class="section level2">
@@ -85,7 +85,7 @@
 <li>
 <strong>Activity, richness and diversity</strong> from the detections and the recording effort: species thresholds from validation, activity patterns by hour or season, Hill numbers, species accumulation</li>
 <li>
-<strong>Input for occupancy and abundance models</strong> (<code>unmarked</code>, <code>ubms</code>, <code>spOccupancy</code>): count histories for one or many species and seasons, with covariates and checks. pamflow prepares the data; it does not fit the models</li>
+<strong>Input for occupancy and abundance models</strong> (<code>unmarked</code>, <code>ubms</code>, <code>spOccupancy</code>): count histories for one or many species and seasons, with covariates and checks. pamline prepares the data; it does not fit the models</li>
 <li>
 <strong>Standalone BirdNET training tool</strong> (separate from the workflow): train your own classifier from R or in a point-and-click app, with per-class test results</li>
 <li>
@@ -117,7 +117,7 @@
 <tr>
 <td>uv</td>
 <td>latest</td>
-<td>Creates pamflow’s private Python environment for BirdNET</td>
+<td>Creates pamline’s private Python environment for BirdNET</td>
 </tr>
 <tr>
 <td>FFmpeg</td>
@@ -126,12 +126,12 @@
 </tr>
 </tbody>
 </table>
-<p>On Windows install uv with <code>winget install --id astral-sh.uv</code> (other systems: see <a href="https://docs.astral.sh/uv/" class="external-link uri">https://docs.astral.sh/uv/</a>). pamflow downloads the Python version it needs, so no system Python is required.</p>
-<p>Verify in R after installing pamflow:</p>
+<p>On Windows install uv with <code>winget install --id astral-sh.uv</code> (other systems: see <a href="https://docs.astral.sh/uv/" class="external-link uri">https://docs.astral.sh/uv/</a>). pamline downloads the Python version it needs, so no system Python is required.</p>
+<p>Verify in R after installing pamline:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">R.version.string</span>           <span class="co"># ≥ 4.3</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.html" class="external-link">system</a></span><span class="op">(</span><span class="st">"ffmpeg -version"</span><span class="op">)</span>  <span class="co"># prints version</span></span>
-<span><span class="fu">pamflow</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_doctor.html">pam_birdnet_doctor</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_doctor.html">pam_birdnet_doctor</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
@@ -140,20 +140,20 @@
 <code class="sourceCode R"><span><span class="co"># Install devtools if needed</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"devtools"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Install pamflow</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"pradeeshwarrj/pamflow"</span><span class="op">)</span></span>
+<span><span class="co"># Install pamline</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install-deprecated.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"pradeeshwarrj/pamline"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Create the Python environment BirdNET runs in (once; downloads TensorFlow, a few minutes)</span></span>
-<span><span class="fu">pamflow</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"inference"</span><span class="op">)</span></span>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"inference"</span><span class="op">)</span></span>
 <span><span class="co"># Optional, only for the standalone model-training tool (see "Training a custom BirdNET classifier"):</span></span>
-<span><span class="fu">pamflow</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"training"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"training"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="try-it-without-any-data">Try it without any data<a class="anchor" aria-label="anchor" href="#try-it-without-any-data"></a>
 </h2>
 <p><code><a href="reference/pam_example_project.html">pam_example_project()</a></code> builds a tiny synthetic project in a temporary folder: six short recordings, a deployment sheet, a config and a small detections file. You can see how the stages work before using your own recordings. It needs no FFmpeg, Python or internet connection.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_example_project.html">pam_example_project</a></span><span class="op">(</span><span class="op">)</span>             <span class="co"># created in a temporary folder</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_scan_audio.html">pam_scan_audio</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span>           <span class="co"># Stage 1: scan the recordings</span></span>
@@ -168,7 +168,7 @@
 <span><span class="va">act</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span>             <span class="co"># activity by hour of the day</span></span>
 <span><span class="va">rich</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_richness.html">pam_richness</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span>            <span class="co"># richness and diversity per site</span></span>
 <span><span class="va">rich</span><span class="op">$</span><span class="va">sites</span></span></code></pre></div>
-<p>Open <code>ex$root</code> in your file browser to see what each stage wrote. Every help page has an example built on this project, for instance <code><a href="reference/pam_validation_draw.html">?pam_validation_draw</a></code> or <code>example("pam_scan_audio")</code>. To keep the sandbox, give it a folder: <code>pam_example_project("C:/pamflow_sandbox")</code>.</p>
+<p>Open <code>ex$root</code> in your file browser to see what each stage wrote. Every help page has an example built on this project, for instance <code><a href="reference/pam_validation_draw.html">?pam_validation_draw</a></code> or <code>example("pam_scan_audio")</code>. To keep the sandbox, give it a folder: <code>pam_example_project("C:/pamline_sandbox")</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="quick-start">Quick Start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
@@ -188,7 +188,7 @@
 <span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>│   └── custom_classifier<span class="sc">/</span>  <span class="co"># your .tflite model and _Labels.txt</span></span>
 <span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>└── config<span class="sc">/</span></span>
 <span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>    └── config.yml          <span class="co"># your settings</span></span></code></pre></div>
-<p>pamflow creates the other folders (<code>data/standardized/</code>, <code>data/detections/</code>, <code>data/occupancy/</code>, <code>logs/</code>, <code>reports/</code> …) as the stages run.</p>
+<p>pamline creates the other folders (<code>data/standardized/</code>, <code>data/detections/</code>, <code>data/occupancy/</code>, <code>logs/</code>, <code>reports/</code> …) as the stages run.</p>
 </div>
 <div class="section level3">
 <h3 id="id_2-create-metadatadeploymentscsv">2. Create <code>metadata/deployments.csv</code>
@@ -203,7 +203,7 @@
 <h3 id="id_3-create-configconfigyml">3. Create <code>config/config.yml</code>
 <a class="anchor" aria-label="anchor" href="#id_3-create-configconfigyml"></a>
 </h3>
-<p>You only need to set what differs from the defaults; every setting you leave out falls back to the template that ships with pamflow.</p>
+<p>You only need to set what differs from the defaults; every setting you leave out falls back to the template that ships with pamline.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">paths</span><span class="kw">:</span></span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="at">  </span><span class="fu">project_root</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/MyProject"</span><span class="co">          # all other paths are relative to this folder</span></span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a></span>
@@ -224,7 +224,7 @@
 <p><code>project_root</code> can be a full path, as above, or a path relative to the folder that holds the config file: <code>".."</code> (the template’s default) means the folder above <code>config/</code>. Relative paths are never read from your working directory, and <code><a href="reference/pam_config_read.html">pam_config_read()</a></code> always needs the path of the config file.</p>
 <p>To see every setting, copy the full template and edit it:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"config_template.yml"</span>, package <span class="op">=</span> <span class="st">"pamflow"</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"config_template.yml"</span>, package <span class="op">=</span> <span class="st">"pamline"</span><span class="op">)</span>,</span>
 <span>          <span class="st">"config/config.yml"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -237,7 +237,7 @@
 <h3 id="interactive-shiny-app">Interactive Shiny App<a class="anchor" aria-label="anchor" href="#interactive-shiny-app"></a>
 </h3>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/MyProject/config/config.yml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/pam_standardization_app.html">pam_standardization_app</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>   <span class="co"># folders are filled in from the config</span></span></code></pre></div>
 <p>The GUI provides three tabs:</p>
@@ -252,7 +252,7 @@
 <h3 id="headless-standardization-r">Headless Standardization R<a class="anchor" aria-label="anchor" href="#headless-standardization-r"></a>
 </h3>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/MyProject/config/config.yml"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/pam_standardize.html">pam_standardize</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>     <span class="co"># raw -&gt; data/standardized, memos and non-audio -&gt; data/isolated</span></span></code></pre></div>
@@ -272,7 +272,7 @@
 <h2 id="workflow-a-detection--occupancy-pipeline">Workflow A: Detection &amp; Occupancy Pipeline<a class="anchor" aria-label="anchor" href="#workflow-a-detection--occupancy-pipeline"></a>
 </h2>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/MyProject/config/config.yml"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Stage 00: Standardize raw recorder dumps (if not done via Shiny app)</span></span>
@@ -317,7 +317,7 @@
 <h2 id="workflow-b-soundscape-analysis-pipeline">Workflow B: Soundscape Analysis Pipeline<a class="anchor" aria-label="anchor" href="#workflow-b-soundscape-analysis-pipeline"></a>
 </h2>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamflow/">pamflow</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/MyProject/config/config.yml"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Stage 00: Standardize raw recorder dumps</span></span>
@@ -335,7 +335,7 @@
 <div class="section level2">
 <h2 id="beyond-occupancy-activity-richness-and-model-input">Beyond occupancy: activity, richness and model input<a class="anchor" aria-label="anchor" href="#beyond-occupancy-activity-richness-and-model-input"></a>
 </h2>
-<p>The cleaned detections can answer more than occupancy questions. These functions use the recording effort, so sites and periods recorded for different lengths of time can be compared. pamflow prepares the input for occupancy and abundance models but does not fit them: use <code>unmarked</code>, <code>ubms</code>, <code>spOccupancy</code> or any other package.</p>
+<p>The cleaned detections can answer more than occupancy questions. These functions use the recording effort, so sites and periods recorded for different lengths of time can be compared. pamline prepares the input for occupancy and abundance models but does not fit them: use <code>unmarked</code>, <code>ubms</code>, <code>spOccupancy</code> or any other package.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># One confidence threshold per species, from the Stage 5 validation</span></span>
 <span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, write <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -354,7 +354,7 @@
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>    <span class="co"># y, siteCovs, obsCovs</span></span>
 <span><span class="fu"><a href="reference/pam_check_model_input.html">pam_check_model_input</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu"><a href="https://ecoverseR.github.io/unmarked/reference/unmarkedFrameOccu.html" class="external-link">unmarkedFrameOccu</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">y</span>, siteCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">siteCovs</span>, obsCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obsCovs</span><span class="op">)</span></span></code></pre></div>
-<p>Occasions follow <code>occupancy.occasion_length_days</code> in the config. See the guide (<code><a href="articles/pamflow-guide.html">vignette("pamflow-guide")</a></code>) for several species, several seasons and the details of each function.</p>
+<p>Occasions follow <code>occupancy.occasion_length_days</code> in the config. See the guide (<code><a href="articles/pamline-guide.html">vignette("pamline-guide")</a></code>) for several species, several seasons and the details of each function.</p>
 </div>
 <div class="section level2">
 <h2 id="pipeline-stages">Pipeline Stages<a class="anchor" aria-label="anchor" href="#pipeline-stages"></a>
@@ -503,14 +503,14 @@
 <p>Training your own classifier is <strong>separate from the workflow</strong>: it is not a pipeline stage, no stage function calls it, and the workflow runs without it. Use it when you need a <code>.tflite</code> model to give to Stage 3.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Once: the training environment (downloads BirdNET-Analyzer and TensorFlow)</span></span>
-<span><span class="fu">pamflow</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"training"</span><span class="op">)</span></span>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"training"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Point-and-click app, laid out like the BirdNET-Analyzer GUI training tab</span></span>
-<span><span class="fu">pamflow</span><span class="fu">::</span><span class="fu"><a href="reference/pam_train_app.html">pam_train_app</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_train_app.html">pam_train_app</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Or from code</span></span>
-<span><span class="fu">pamflow</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_train_prepare.html">pam_birdnet_train_prepare</a></span><span class="op">(</span><span class="st">"E:/clips"</span><span class="op">)</span>            <span class="co"># check the training folder</span></span>
-<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">pamflow</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_train.html">pam_birdnet_train</a></span><span class="op">(</span><span class="st">"E:/clips"</span>, <span class="st">"E:/models/MyModel"</span>,</span>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_train_prepare.html">pam_birdnet_train_prepare</a></span><span class="op">(</span><span class="st">"E:/clips"</span><span class="op">)</span>            <span class="co"># check the training folder</span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_train.html">pam_birdnet_train</a></span><span class="op">(</span><span class="st">"E:/clips"</span>, <span class="st">"E:/models/MyModel"</span>,</span>
 <span>                                  test_data <span class="op">=</span> <span class="st">"E:/clips_test"</span><span class="op">)</span></span>
 <span><span class="va">res</span><span class="op">$</span><span class="va">evaluation</span><span class="op">$</span><span class="va">classes</span>                                     <span class="co"># precision, recall, F1, AUPRC, AUROC per class</span></span></code></pre></div>
 <p>It runs BirdNET-Analyzer’s own <code>birdnet-train</code> (version 2.4.0), so results match the Analyzer GUI, and it works on Windows without WSL or a GPU. The app shows live progress and learning curves, per-class test results, earlier runs, a light and dark theme, and the <code>birdnet:</code> config lines for the new model. To use the model, set <code>birdnet$model_dir</code> and <code>birdnet$classifier_name</code> in your config.</p>
@@ -688,13 +688,13 @@
 <p>If <code><a href="reference/pam_detect.html">pam_detect()</a></code> is interrupted (power loss, crash, etc.), simply run it again. It checks for completed batches and picks up where it left off.</p>
 </div>
 <div class="section level2">
-<h2 id="citing-birdnet-and-pamflow">Citing BirdNET and pamflow<a class="anchor" aria-label="anchor" href="#citing-birdnet-and-pamflow"></a>
+<h2 id="citing-birdnet-and-pamline">Citing BirdNET and pamline<a class="anchor" aria-label="anchor" href="#citing-birdnet-and-pamline"></a>
 </h2>
-<p>pamflow runs BirdNET but does not include it. If you use pamflow with BirdNET, please cite the BirdNET paper:</p>
+<p>pamline runs BirdNET but does not include it. If you use pamline with BirdNET, please cite the BirdNET paper:</p>
 <blockquote>
 <p>Kahl, S., Wood, C. M., Eibl, M. and Klinck, H. (2021). BirdNET: A deep learning solution for avian diversity monitoring. <em>Ecological Informatics</em>, 61, 101236. <a href="https://doi.org/10.1016/j.ecoinf.2021.101236" class="external-link uri">https://doi.org/10.1016/j.ecoinf.2021.101236</a></p>
 </blockquote>
-<p>The BirdNET models and the BirdNET-Analyzer are licensed by their authors (research and educational use is non-commercial and free; check each model’s license before other uses). To cite pamflow itself, run <code>citation("pamflow")</code>.</p>
+<p>The BirdNET models and the BirdNET-Analyzer are licensed by their authors (research and educational use is non-commercial and free; check each model’s license before other uses). To cite pamline itself, run <code>citation("pamline")</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>
@@ -705,8 +705,8 @@
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
-<li><a href="https://github.com/pradeeshwarrj/pamflow/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/pradeeshwarrj/pamflow/issues" class="external-link">Report a bug</a></li>
+<li><a href="https://github.com/pradeeshwarrj/pamline/" class="external-link">Browse source code</a></li>
+<li><a href="https://github.com/pradeeshwarrj/pamline/issues" class="external-link">Report a bug</a></li>
 </ul>
 </div>
 
@@ -723,21 +723,22 @@
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
 <li>Pradeeshwar Rajagopal James <br><small class="roles"> Author, maintainer, copyright holder </small> <a href="https://orcid.org/0000-0003-1246-442X" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
+<li>Babu Santhanakrishnan <br><small class="roles"> Author </small> <a href="https://orcid.org/0000-0003-4112-6331" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 </ul>
 </div>
 
 <div class="citation">
 <h2 data-toc-skip>Citation</h2>
 <ul class="list-unstyled">
-<li><a href="authors.html#citation">Citing pamflow</a></li>
+<li><a href="authors.html#citation">Citing pamline</a></li>
 </ul>
 </div>
 
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
-<li><a href="https://github.com/pradeeshwarrj/pamflow/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/pradeeshwarrj/pamflow/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
-<li><a href="https://app.codecov.io/gh/pradeeshwarrj/pamflow" class="external-link"><img src="https://codecov.io/gh/pradeeshwarrj/pamflow/graph/badge.svg" alt="Codecov test coverage"></a></li>
+<li><a href="https://github.com/pradeeshwarrj/pamline/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/pradeeshwarrj/pamline/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+<li><a href="https://app.codecov.io/gh/pradeeshwarrj/pamline" class="external-link"><img src="https://codecov.io/gh/pradeeshwarrj/pamline/graph/badge.svg" alt="Codecov test coverage"></a></li>
 </ul>
 </div>
 
@@ -746,7 +747,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Pradeeshwar Rajagopal James.</p>
+  <p>Developed by Pradeeshwar Rajagopal James, Babu Santhanakrishnan.</p>
 </div>
 
 <div class="pkgdown-footer-right">

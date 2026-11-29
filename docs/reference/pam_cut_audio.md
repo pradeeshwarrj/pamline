@@ -38,6 +38,5 @@ ex <- pam_example_project()
 out <- tempfile(fileext = ".wav")
 pam_cut_audio(ex$files[1], out, from = 0.5, to = 1.5)
 pam_audio_info(out)$duration_s
-#> [1] 1
 unlink(out)
 ```

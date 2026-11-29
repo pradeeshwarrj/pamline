@@ -30,6 +30,5 @@ FFmpeg is missing or too old for the filter.
 if (nzchar(Sys.which("ffmpeg"))) {
   pam_check_ffmpeg("ffmpeg", filter = pam_highpass_filter_string(250, 8))
 }
-#> [1] "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
 # }
 ```

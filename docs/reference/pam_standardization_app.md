@@ -15,7 +15,7 @@ pam_standardization_app(cfg = NULL, raw_dir = NULL, lang = NULL)
 - cfg:
 
   Optional configuration object from
-  [`pam_load_config()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_load_config.md).
+  [`pam_load_config()`](https://pradeeshwarrj.github.io/pamline/reference/pam_load_config.md).
 
 - raw_dir:
 
@@ -24,7 +24,7 @@ pam_standardization_app(cfg = NULL, raw_dir = NULL, lang = NULL)
 - lang:
 
   Interface language code (for example `"en"`); `NULL` chooses it as
-  [`pam_train_app()`](https://pradeeshwarrj.github.io/pamflow/reference/pam_train_app.md)
+  [`pam_train_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.md)
   does. Translations live in `inst/i18n/<code>.yml`.
 
 ## Value

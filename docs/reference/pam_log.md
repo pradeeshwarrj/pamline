@@ -8,7 +8,7 @@ Write a timestamped log line to a per-stage log file
 pam_log(
   level = c("INFO", "WARN", "ERROR"),
   msg,
-  stage = "pamflow",
+  stage = "pamline",
   log_dir = NULL,
   echo = TRUE
 )
@@ -44,10 +44,8 @@ The log line, invisibly.
 ## Examples
 
 ``` r
-log_dir <- tempfile("pamflow_logs_")
+log_dir <- tempfile("pamline_logs_")
 pam_log("INFO", "scan started", stage = "01_scan", log_dir = log_dir)
-#> 2026-11-19 09:49:40 [INFO] [01_scan] scan started
 readLines(file.path(log_dir, "01_scan.log"))
-#> [1] "2026-11-19 09:49:40 [INFO] [01_scan] scan started"
 unlink(log_dir, recursive = TRUE)
 ```

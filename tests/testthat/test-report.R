@@ -10,7 +10,7 @@ test_that("pam_report_data: missing all CSV files returns all-NULL list with war
   )
   run_id <- "test_run"
   # No CSV files created — every read should warn and return NULL
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, run_id))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, run_id))
   expect_type(result, "list")
   expect_null(result$effort)
   expect_null(result$detections)
@@ -45,7 +45,7 @@ test_that("pam_report_data: reads audio_master.csv when present", {
     file.path(meta_dir, "audio_master.csv"),
     row.names = FALSE
   )
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, "run1"))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, "run1"))
   expect_false(is.null(result$effort))
 })
 
@@ -59,7 +59,7 @@ test_that("pam_report_excel: requires openxlsx and creates xlsx with at least on
     recall     = NULL,
     occupancy  = NULL
   )
-  result <- pamflow:::pam_report_excel(data, out)
+  result <- pamline:::pam_report_excel(data, out)
   expect_equal(result, out)
   expect_true(file.exists(out))
   wb <- openxlsx::loadWorkbook(out)
@@ -72,14 +72,14 @@ test_that("pam_report_excel: NULL-only data still creates a workbook file", {
   data <- list(effort = NULL, detections = NULL, precision = NULL,
                recall = NULL, occupancy = NULL)
   # May warn about empty workbook, but should not error
-  suppressWarnings(pamflow:::pam_report_excel(data, out))
+  suppressWarnings(pamline:::pam_report_excel(data, out))
   expect_true(file.exists(out))
 })
 
 test_that("pam_report_excel: errors clearly when openxlsx is missing", {
   skip_if(requireNamespace("openxlsx", quietly = TRUE),
           "openxlsx is installed — cannot test missing-package path")
-  expect_error(pamflow:::pam_report_excel(list(), tempfile(fileext = ".xlsx")),
+  expect_error(pamline:::pam_report_excel(list(), tempfile(fileext = ".xlsx")),
                "openxlsx")
 })
 
@@ -116,7 +116,7 @@ test_that("pam_report_data: detections_clean.csv populates detections and specie
     )
   )
 
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, run_id))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, run_id))
 
   expect_false(is.null(result$detections))
   expect_equal(nrow(result$detections), 3L)
@@ -157,7 +157,7 @@ test_that("pam_report_data: detection_datetime column populates hourly_pattern",
     )
   )
 
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, run_id))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, run_id))
 
   expect_false(is.null(result$hourly_pattern))
   expect_true("hour" %in% names(result$hourly_pattern))
@@ -191,7 +191,7 @@ test_that("pam_report_data: precision_by_cell.csv populates precision when prese
     )
   )
 
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, run_id))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, run_id))
 
   expect_false(is.null(result$precision))
   expect_equal(result$precision$species[1], "Turdus merula")
@@ -224,7 +224,7 @@ test_that("pam_report_data: recall_by_species_threshold.csv populates recall whe
     )
   )
 
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, run_id))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, run_id))
 
   expect_false(is.null(result$recall))
   expect_equal(result$recall$species[1], "Turdus merula")
@@ -257,7 +257,7 @@ test_that("pam_report_data: occupancy_summary.csv populates occupancy when prese
     )
   )
 
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, run_id))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, run_id))
 
   expect_false(is.null(result$occupancy))
   expect_equal(result$occupancy$species[1], "Turdus merula")
@@ -294,7 +294,7 @@ test_that("pam_report_data: audio_master.csv present populates effort", {
     )
   )
 
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, run_id))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, run_id))
   expect_false(is.null(result$effort))
   expect_s3_class(result$effort, "data.table")
   expect_true("effort_hours" %in% names(result$effort))
@@ -318,7 +318,7 @@ test_that("pam_report_excel: writes xlsx and returns path", {
     recall         = NULL,
     occupancy      = NULL
   )
-  result <- pamflow:::pam_report_excel(data, out)
+  result <- pamline:::pam_report_excel(data, out)
   expect_equal(result, out)
   expect_true(file.exists(out))
   wb <- openxlsx::loadWorkbook(out)
@@ -334,7 +334,7 @@ test_that("pam_report_excel: aborts informatively when openxlsx missing", {
     requireNamespace = function(pkg, ...) FALSE,
     .package = "base",
     expect_error(
-      pamflow:::pam_report_excel(list(), tempfile(fileext = ".xlsx")),
+      pamline:::pam_report_excel(list(), tempfile(fileext = ".xlsx")),
       "openxlsx"
     )
   )
@@ -349,7 +349,7 @@ test_that("pam_report_excel: NULL sections add none of the named section sheets"
   )
   # openxlsx warns "Workbook does not contain any worksheets" when saving
   # an empty workbook and auto-adds a blank sheet — suppress that known noise.
-  suppressWarnings(result <- pamflow:::pam_report_excel(data, out))
+  suppressWarnings(result <- pamline:::pam_report_excel(data, out))
   wb     <- openxlsx::loadWorkbook(out)
   sheets <- openxlsx::sheets(wb)
   # None of the *content* sheets should have been created
@@ -373,7 +373,7 @@ test_that("pam_report_excel: writes Precision, Recall and Occupancy sheets when 
     recall    = data.table::data.table(species = "A", recall = 0.8),
     occupancy = data.table::data.table(species = "A", naive_occupancy = 0.5)
   )
-  pamflow:::pam_report_excel(data, out)
+  pamline:::pam_report_excel(data, out)
   sheets <- openxlsx::sheets(openxlsx::loadWorkbook(out))
   expect_true(all(c("Precision", "Recall", "Occupancy") %in% sheets))
   expect_false("Effort" %in% sheets)
@@ -385,7 +385,7 @@ test_that("pam_report_excel: zero-row tables do not create sheets", {
   data <- list(effort = data.table::data.table(site_id = character()),
                species_counts = NULL, hourly_pattern = NULL,
                precision = NULL, recall = NULL, occupancy = NULL)
-  suppressWarnings(pamflow:::pam_report_excel(data, out))
+  suppressWarnings(pamline:::pam_report_excel(data, out))
   expect_false("Effort" %in% openxlsx::sheets(openxlsx::loadWorkbook(out)))
 })
 
@@ -403,7 +403,7 @@ make_report_cfg <- function(tmp) {
 
 skip_if_no_report_template <- function() {
   skip_if_not_installed("rmarkdown")
-  skip_if(!nzchar(system.file("rmd", "pam_report.Rmd", package = "pamflow")),
+  skip_if(!nzchar(system.file("rmd", "pam_report.Rmd", package = "pamline")),
           "report template not available")
 }
 
@@ -477,7 +477,7 @@ test_that("pam_report: excel failure is logged and not listed", {
   cfg <- make_report_cfg(tmp)
   testthat::local_mocked_bindings(
     pam_report_excel = function(...) stop("disk full"),
-    .package = "pamflow"
+    .package = "pamline"
   )
   gen <- suppressWarnings(suppressMessages(pam_report(cfg)))
   expect_length(gen, 0L)
@@ -515,7 +515,7 @@ test_that("pam_report_data leaves the ecological sections empty when inputs are 
   cfg <- list(paths = list(metadata = withr::local_tempdir(), detections = withr::local_tempdir(),
                            validation = withr::local_tempdir(), occupancy = withr::local_tempdir(),
                            logs = withr::local_tempdir()))
-  result <- suppressWarnings(pamflow:::pam_report_data(cfg, "none"))
+  result <- suppressWarnings(pamline:::pam_report_data(cfg, "none"))
   for (field in c("activity_hour", "activity_week", "richness_sites", "richness_estimates",
                   "richness_accumulation", "thresholds")) {
     expect_true(field %in% names(result))
@@ -527,7 +527,7 @@ test_that("a failure in an ecological section is logged and does not stop the re
   r <- make_report_example()
   testthat::local_mocked_bindings(
     pam_richness = function(...) stop("richness broke"),
-    .package = "pamflow"
+    .package = "pamline"
   )
   data <- suppressMessages(pam_report_data(r$ex$cfg, "run01"))
   expect_null(data$richness_sites)
@@ -556,7 +556,7 @@ test_that("the Excel report has a sheet for each ecological table that exists", 
                    file.path(dir, "species_thresholds.csv"), row.names = FALSE)
   data <- suppressMessages(pam_report_data(r$ex$cfg, "run01"))
   path <- withr::local_tempfile(fileext = ".xlsx")
-  pamflow:::pam_report_excel(data, path)
+  pamline:::pam_report_excel(data, path)
   sheets <- openxlsx::getSheetNames(path)
   expect_true(all(c("Richness_Sites", "Richness_Estimates", "Species_Accumulation",
                     "Activity_Hour", "Activity_Week", "Species_Thresholds") %in% sheets))
@@ -564,7 +564,7 @@ test_that("the Excel report has a sheet for each ecological table that exists", 
   without$richness_sites <- NULL
   without$thresholds <- data.table::data.table()
   path2 <- withr::local_tempfile(fileext = ".xlsx")
-  pamflow:::pam_report_excel(without, path2)
+  pamline:::pam_report_excel(without, path2)
   sheets2 <- openxlsx::getSheetNames(path2)
   expect_false("Richness_Sites" %in% sheets2)
   expect_false("Species_Thresholds" %in% sheets2)
@@ -575,7 +575,7 @@ test_that("the HTML report renders the richness and activity sections", {
   skip_on_cran()
   skip_if_not_installed("rmarkdown")
   skip_if_not(rmarkdown::pandoc_available(), "pandoc is not available")
-  skip_if(!nzchar(system.file("rmd", "pam_report.Rmd", package = "pamflow")),
+  skip_if(!nzchar(system.file("rmd", "pam_report.Rmd", package = "pamline")),
           "report template not available")
   r <- make_report_example()
   files <- suppressWarnings(suppressMessages(pam_report(r$ex$cfg, formats = "html")))

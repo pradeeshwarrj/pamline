@@ -39,13 +39,13 @@ pam_birdnet_resolve_workers <- function(requested = NULL,
   list(workers = workers, notes = notes)
 }
 
-#' Path of the Python batch script shipped with pamflow (internal)
+#' Path of the Python batch script shipped with pamline (internal)
 #'
 #' @return Path to `pam_birdnet_predict.py` (empty string if not found).
 #' @keywords internal
 #' @noRd
 pam_birdnet_py_script <- function() {
-  system.file("python", "pam_birdnet_predict.py", package = "pamflow")
+  system.file("python", "pam_birdnet_predict.py", package = "pamline")
 }
 
 #' Format a number for the command line (internal)
@@ -106,7 +106,7 @@ pam_birdnet_py_check <- function(s) {
                        "\nRun pam_birdnet_setup('inference') and then pam_birdnet_doctor().")))
   }
   if (length(s$script) != 1L || !nzchar(s$script) || !file.exists(s$script)) {
-    return(fail("pam_birdnet_predict.py was not found in the pamflow installation."))
+    return(fail("pam_birdnet_predict.py was not found in the pamline installation."))
   }
   log_file <- tempfile(fileext = ".log")
   on.exit(unlink(log_file), add = TRUE)
