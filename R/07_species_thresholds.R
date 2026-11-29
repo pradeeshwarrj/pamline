@@ -104,6 +104,19 @@ pam_choose_thresholds <- function(metrics, tolerance = 0.05, min_judged = 10,
   })
   out <- data.table::rbindlist(c(list(template), rows), use.names = TRUE)
 
+  pam_apply_manual_thresholds(out, manual, judged)
+}
+
+#' Let manual thresholds override estimated ones (internal)
+#'
+#' @param out A threshold table with the columns of `pam_choose_thresholds()`.
+#' @param manual `NULL`, or a table of manual thresholds (see `pam_read_thresholds()`).
+#' @param judged A table with `scientific_name` and `n_judged`.
+#' @return `out`, with the manual species replaced (`method = "manual"`) and
+#'   sorted by species.
+#' @keywords internal
+#' @noRd
+pam_apply_manual_thresholds <- function(out, manual, judged) {
   if (!is.null(manual)) {
     m <- pam_read_thresholds(manual, "manual")
     out <- out[!scientific_name %in% m$scientific_name]
@@ -140,6 +153,13 @@ pam_choose_thresholds <- function(metrics, tolerance = 0.05, min_judged = 10,
 #' @param write If `TRUE`, save the table as
 #'   `<detections>/<run_id>/validation/species_thresholds.csv`. Nothing is
 #'   written by default.
+#' @param method `"plateau"` (default, the rule below) or `"logistic"`, which
+#'   takes each species' threshold from the logistic-regression calibration of
+#'   [pam_calibrate()]. With `"logistic"`, `tolerance` and `min_coverage` are
+#'   not used, and `min_judged` defaults to `calibration$min_judged` (30).
+#' @param target With `method = "logistic"`: the probability that a detection
+#'   at the threshold is correct. Defaults to `calibration$target_precision`
+#'   in the config (0.9).
 #' @return A data.table with one row per species: `scientific_name`,
 #'   `threshold`, `method`, `precision_est` (estimated precision of the events
 #'   kept), `coverage`, `n_judged`, `n_events_kept` and `reason`.
@@ -179,18 +199,35 @@ pam_choose_thresholds <- function(metrics, tolerance = 0.05, min_judged = 10,
 #' @export
 pam_species_thresholds <- function(cfg, run_id = cfg$birdnet$run_id, tolerance = 0.05,
                                    min_judged = 10, min_coverage = 0.5, manual = NULL,
-                                   write = FALSE) {
+                                   write = FALSE, method = c("plateau", "logistic"),
+                                   target = pam_or(cfg$calibration$target_precision, 0.9)) {
   stage <- "07_thresholds"; log_dir <- cfg$paths$logs
-  val <- pam_validation_import(cfg, run_id)
-  pool <- pam_validation_pool(cfg, run_id)
-  metrics <- pam_validation_metrics(val, pool, unlist(cfg$validation$bands))
-  default <- pam_or(cfg$processing$min_confidence, 0.5)
+  method <- match.arg(method)
+  if (method == "logistic") {
+    cal <- pam_calibrate(
+      cfg, run_id = run_id, target = target,
+      min_judged = if (missing(min_judged)) pam_or(cfg$calibration$min_judged, 30) else min_judged)
+    th <- cal$thresholds
+    out <- th[, .(scientific_name, threshold, method, precision_est, coverage = NA_real_,
+                  n_judged = as.integer(n_judged),
+                  n_events_kept = as.integer(n_events_kept), reason)]
+    out <- pam_apply_manual_thresholds(out, manual, th[, .(scientific_name, n_judged)])
+    pam_log("INFO", sprintf("%d species: %d logistic, %d pooled, %d manual, %d default threshold",
+                            nrow(out), sum(out$method == "logistic"), sum(out$method == "pooled"),
+                            sum(out$method == "manual"), sum(out$method == "default")),
+            stage, log_dir)
+  } else {
+    val <- pam_validation_import(cfg, run_id)
+    pool <- pam_validation_pool(cfg, run_id)
+    metrics <- pam_validation_metrics(val, pool, unlist(cfg$validation$bands))
+    default <- pam_or(cfg$processing$min_confidence, 0.5)
 
-  out <- pam_choose_thresholds(metrics, tolerance = tolerance, min_judged = min_judged,
-                               min_coverage = min_coverage, default = default, manual = manual)
-  pam_log("INFO", sprintf("%d species: %d plateau, %d manual, %d default threshold",
-                          nrow(out), sum(out$method == "plateau"), sum(out$method == "manual"),
-                          sum(out$method == "default")), stage, log_dir)
+    out <- pam_choose_thresholds(metrics, tolerance = tolerance, min_judged = min_judged,
+                                 min_coverage = min_coverage, default = default, manual = manual)
+    pam_log("INFO", sprintf("%d species: %d plateau, %d manual, %d default threshold",
+                            nrow(out), sum(out$method == "plateau"), sum(out$method == "manual"),
+                            sum(out$method == "default")), stage, log_dir)
+  }
 
   if (isTRUE(write)) {
     path <- file.path(cfg$paths$detections, run_id, "validation", "species_thresholds.csv")

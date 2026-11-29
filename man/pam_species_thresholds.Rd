@@ -11,7 +11,9 @@ pam_species_thresholds(
   min_judged = 10,
   min_coverage = 0.5,
   manual = NULL,
-  write = FALSE
+  write = FALSE,
+  method = c("plateau", "logistic"),
+  target = pam_or(cfg$calibration$target_precision, 0.9)
 )
 }
 \arguments{
@@ -36,6 +38,15 @@ the estimate.}
 \item{write}{If \code{TRUE}, save the table as
 \verb{<detections>/<run_id>/validation/species_thresholds.csv}. Nothing is
 written by default.}
+
+\item{method}{\code{"plateau"} (default, the rule below) or \code{"logistic"}, which
+takes each species' threshold from the logistic-regression calibration of
+\code{\link[=pam_calibrate]{pam_calibrate()}}. With \code{"logistic"}, \code{tolerance} and \code{min_coverage} are
+not used, and \code{min_judged} defaults to \code{calibration$min_judged} (30).}
+
+\item{target}{With \code{method = "logistic"}: the probability that a detection
+at the threshold is correct. Defaults to \code{calibration$target_precision}
+in the config (0.9).}
 }
 \value{
 A data.table with one row per species: \code{scientific_name},

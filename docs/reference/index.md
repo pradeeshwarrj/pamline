@@ -146,6 +146,16 @@ examples in this reference.
 - [`pam_annotate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_annotate.md)
   : Open the ground-truth annotation app
 
+## Stage 5c — Calibration
+
+Logistic regression of the reviewed verdicts on the detector score, and
+the score with a chosen probability of being correct.
+
+- [`pam_calibrate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md)
+  : Calibrate detector scores with logistic regression (Stage 5c)
+- [`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
+  : Plot the calibration curves
+
 ## Stage 5b — Recall
 
 - [`pam_recall_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_draw.md)

@@ -30,6 +30,7 @@
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_prepare.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_repeat.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_checkpoint_add.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_checkpoint_read.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployments.html</loc></url>
@@ -63,6 +64,7 @@
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_parse_filenames.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_pending_batches.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_read_audio.html</loc></url>

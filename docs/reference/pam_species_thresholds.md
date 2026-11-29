@@ -15,7 +15,9 @@ pam_species_thresholds(
   min_judged = 10,
   min_coverage = 0.5,
   manual = NULL,
-  write = FALSE
+  write = FALSE,
+  method = c("plateau", "logistic"),
+  target = pam_or(cfg$calibration$target_precision, 0.9)
 )
 ```
 
@@ -56,6 +58,20 @@ pam_species_thresholds(
   If `TRUE`, save the table as
   `<detections>/<run_id>/validation/species_thresholds.csv`. Nothing is
   written by default.
+
+- method:
+
+  `"plateau"` (default, the rule below) or `"logistic"`, which takes
+  each species' threshold from the logistic-regression calibration of
+  [`pam_calibrate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md).
+  With `"logistic"`, `tolerance` and `min_coverage` are not used, and
+  `min_judged` defaults to `calibration$min_judged` (30).
+
+- target:
+
+  With `method = "logistic"`: the probability that a detection at the
+  threshold is correct. Defaults to `calibration$target_precision` in
+  the config (0.9).
 
 ## Value
 

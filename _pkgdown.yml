@@ -108,6 +108,12 @@ reference:
       - pam_validation_report
       - pam_annotate
 
+  - title: "Stage 5c — Calibration"
+    desc: "Logistic regression of the reviewed verdicts on the detector score, and the score with a chosen probability of being correct."
+    contents:
+      - pam_calibrate
+      - pam_plot_calibration
+
   - title: "Stage 5b — Recall"
     contents:
       - pam_recall_draw

@@ -667,11 +667,29 @@ confidence whose estimated precision is within a tolerance (0.05) of
 that species’ own best, so no precision target is needed. Species with
 too little validation get the global threshold (the <code>reason</code>
 column says why), and you can override any species.</p>
+<p>If you would rather choose a precision target,
+<code>method = "logistic"</code> uses the calibration of Stage 5c
+(<code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code>). For each species it fits a logistic
+regression of the reviewed verdicts (correct or incorrect) on the
+BirdNET score, then solves for the score at which a detection has the
+probability <code>target</code> (default 0.9) of being correct (Wood and
+Kahl 2024; Navine et al. 2024). The result also gives an interval for
+each threshold and the expected precision of the detections you keep. A
+species needs about 30 reviewed samples, with at least 5 correct and 5
+incorrect, spread over the range of scores; species without that get the
+threshold of a pooled model fitted on all species (rough, and labeled
+<code>pooled</code>) or the default. <code><a href="../reference/pam_plot_calibration.html">pam_plot_calibration()</a></code>
+shows the fitted curves.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>                       <span class="co"># one row per species</span></span>
 <span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, manual <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  scientific_name <span class="op">=</span> <span class="st">"Gracula indica"</span>, threshold <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, write <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>                <span class="co"># saves species_thresholds.csv</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, write <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>                <span class="co"># saves species_thresholds.csv</span></span>
+<span></span>
+<span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_calibrate.html">pam_calibrate</a></span><span class="op">(</span><span class="va">cfg</span>, target <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span>                  <span class="co"># Stage 5c: logistic calibration</span></span>
+<span><span class="va">cal</span><span class="op">$</span><span class="va">thresholds</span>                                           <span class="co"># threshold, interval, expected precision</span></span>
+<span><span class="fu"><a href="../reference/pam_plot_calibration.html">pam_plot_calibration</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span>
+<span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, method <span class="op">=</span> <span class="st">"logistic"</span><span class="op">)</span>  <span class="co"># same table layout as above</span></span></code></pre></div>
 <p>Set <code>processing.species_thresholds_file</code> in the config to
 that file to make Stages 4 and 6 use it, or pass
 <code>thresholds = thr</code> to the functions below.</p>

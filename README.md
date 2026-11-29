@@ -268,6 +268,12 @@ val  <- pam_validation_import(cfg)
 pool <- pam_validation_pool(cfg)
 pam_validation_metrics(val, pool, bands = c(0.5, 0.6, 0.7, 0.8, 0.9))
 
+# Stage 5c (optional): logistic regression of correct/incorrect on the score;
+# the score at which a detection is correct with probability 0.9, per species
+cal <- pam_calibrate(cfg, target = 0.9)
+cal$thresholds
+pam_plot_calibration(cal)
+
 # Stage 5b (optional): ground-truth segments to estimate recall
 # pam_recall_draw(cfg); pam_recall_export(cfg)
 
@@ -312,6 +318,8 @@ for occupancy and abundance models but does not fit them: use
 ``` r
 # One confidence threshold per species, from the Stage 5 validation
 thr <- pam_species_thresholds(cfg, write = TRUE)
+# or from the logistic calibration of Stage 5c
+thr <- pam_species_thresholds(cfg, method = "logistic", target = 0.9, write = TRUE)
 
 # Activity: detections per recorded hour, by hour of day, day, week or month
 act <- pam_activity(cfg, by = "hour")
@@ -348,6 +356,7 @@ and the details of each function.
 | A | 5 | `pam_validation_export()` | Cuts short WAV clips around each sampled detection |
 | A | 5 | `pam_validation_app()` | Shiny app to listen and confirm/reject species |
 | A | 5 | `pam_validation_metrics()` | Computes precision by species and confidence band |
+| A | 5c | `pam_calibrate()` / `pam_plot_calibration()` | Logistic regression of the reviewed verdicts on the score; the score with a chosen probability of being correct, per species |
 | A | 5b | `pam_recall_draw()` / `pam_recall_export()` / `pam_recall_metrics()` | Optional ground-truth segments to estimate recall |
 | A | 6 | `pam_build_occupancy()` | Builds detection matrices (occasion length from the config), effort, and site covariates |
 | A | 7 | `pam_count_history()` / `pam_count_histories()` | Counts of one or many species by site and occasion, with effort and covariates |

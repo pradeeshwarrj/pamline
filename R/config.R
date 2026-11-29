@@ -142,6 +142,25 @@ pam_config_validate <- function(cfg) {
         "soundscape$engine must be \"r\" or \"maad\"")
   }
 
+  if (!is.null(cfg$calibration)) {
+    cc <- cfg$calibration
+    if (!is.null(cc$target_precision)) {
+      chk(is.numeric(cc$target_precision) && length(cc$target_precision) == 1L &&
+            cc$target_precision > 0 && cc$target_precision < 1,
+          "calibration$target_precision must be a number between 0 and 1 (not 0 or 1)")
+    }
+    for (key in c("min_judged", "min_per_class")) {
+      if (!is.null(cc[[key]])) {
+        chk(is.numeric(cc[[key]]) && length(cc[[key]]) == 1L && cc[[key]] >= 1,
+            sprintf("calibration$%s must be a number >= 1", key))
+      }
+    }
+    if (!is.null(cc$score_scale)) {
+      chk(length(cc$score_scale) == 1L && cc$score_scale %in% c("logit", "raw"),
+          "calibration$score_scale must be \"logit\" or \"raw\"")
+    }
+  }
+
   if (!is.null(cfg$occupancy$occasion_length_days)) {
     chk(cfg$occupancy$occasion_length_days >= 1, "occupancy$occasion_length_days must be >= 1")
   }

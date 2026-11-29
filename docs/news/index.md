@@ -2,6 +2,33 @@
 
 ## pamline (development version)
 
+### Calibration (Stage 5c)
+
+- **New
+  [`pam_calibrate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md)**
+  relates the reviewed verdicts of Stage 5 (correct or incorrect) to the
+  detector score with a logistic regression, one model per species, and
+  solves each model for the score at which a detection has a chosen
+  probability of being correct (default 0.9; Wood and Kahl 2024, Navine
+  et al. 2024). It returns the thresholds with an interval, the fitted
+  curves, and the expected precision of the events kept. Species without
+  enough reviewed samples, with no positive slope, or with a perfectly
+  separated fit get the threshold of a pooled model or the default, and
+  `reason` says why. New
+  [`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
+  draws the curves, and a new `calibration` section in the config sets
+  the defaults.
+- **`pam_species_thresholds(method = "logistic", target = )`** uses this
+  calibration and returns the same table, so Stages 4 and 6 read the
+  file as before. The default stays `method = "plateau"`.
+
+### Examples
+
+- The example project, help-page examples, tests, README and vignette
+  now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill,
+  Southern Hill Myna) and coordinates in the Anamalai hills, instead of
+  the Nicobar Islands.
+
 ### Soundscape indices (Stage 2b)
 
 - **Faster.** The indices are now computed with a few whole-window FFTs

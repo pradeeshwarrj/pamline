@@ -1,0 +1,205 @@
+# Stage 5c: logistic-regression calibration of scores against reviewed verdicts.
+
+# reviewed samples drawn from a known logistic curve on the logit scale
+sim_val <- function(n, b0, b1, species = "Sp A", lo = 0.3, hi = 0.99, seed = 1) {
+  withr::with_seed(seed, {
+    conf <- stats::runif(n, lo, hi)
+    p <- stats::plogis(b0 + b1 * stats::qlogis(conf))
+    data.table::data.table(scientific_name = species, confidence = conf,
+                           verdict = ifelse(stats::runif(n) < p, "correct", "incorrect"))
+  })
+}
+true_threshold <- function(b0, b1, target) {
+  stats::plogis((stats::qlogis(target) - b0) / b1)
+}
+
+test_that("the fitted threshold recovers the true one and its interval covers it", {
+  val <- sim_val(800, b0 = -1, b1 = 1.5)
+  fit <- pamline:::pam_fit_calibration(val, "logit", min_judged = 30, min_per_class = 5)
+  expect_equal(fit$models$status, c("ok", "ok"))
+  expect_equal(fit$models$scientific_name, c("Sp A", "ALL"))
+  sol <- pamline:::pam_calib_solve(fit$fits[["Sp A"]], target = 0.9, "logit")
+  truth <- true_threshold(-1, 1.5, 0.9)
+  expect_lt(abs(sol$threshold - truth), 0.03)
+  expect_true(sol$ci_low <= truth && truth <= sol$ci_high)
+  expect_true(sol$ci_low < sol$threshold && sol$threshold < sol$ci_high)
+  expect_false(sol$extrapolated)
+})
+
+test_that("a higher target gives a higher threshold", {
+  fit <- pamline:::pam_fit_calibration(sim_val(800, -1, 1.5), "logit", 30, 5)$fits[["Sp A"]]
+  t80 <- pamline:::pam_calib_solve(fit, 0.8)$threshold
+  t90 <- pamline:::pam_calib_solve(fit, 0.9)$threshold
+  expect_lt(t80, t90)
+})
+
+test_that("the raw scale also works", {
+  val <- sim_val(1200, b0 = -2, b1 = 6)   # roughly linear in the score on (0.3, 0.99)
+  val[, verdict := ifelse(stats::plogis(-2 + 6 * confidence) > stats::runif(.N), "correct", "incorrect")]
+  fit <- pamline:::pam_fit_calibration(val, "raw", 30, 5)$fits[["Sp A"]]
+  expect_equal(fit$status, "ok")
+  sol <- pamline:::pam_calib_solve(fit, 0.9, "raw")
+  expect_lt(abs(sol$threshold - (stats::qlogis(0.9) + 2) / 6), 0.06)
+})
+
+test_that("unsure verdicts are ignored", {
+  val <- sim_val(300, -1, 1.5)
+  more <- data.table::copy(val)[1:50][, verdict := "unsure"]
+  a <- pamline:::pam_fit_calibration(val, "logit", 30, 5)$models
+  b <- pamline:::pam_fit_calibration(rbind(val, more), "logit", 30, 5)$models
+  expect_equal(a, b)
+})
+
+test_that("species without a usable model get a status, not odd numbers", {
+  few <- sim_val(10, -1, 1.5)
+  expect_equal(pamline:::pam_fit_calibration(few, "logit", 30, 5)$models$status[1], "too_few")
+
+  one <- sim_val(60, 6, 0.1)              # almost everything correct
+  one[, verdict := "correct"]
+  expect_equal(pamline:::pam_fit_calibration(one, "logit", 30, 5)$models$status[1], "one_outcome")
+
+  flat <- data.table::data.table(scientific_name = "Sp A", confidence = rep(0.6, 60),
+                                 verdict = rep(c("correct", "incorrect"), 30))
+  expect_equal(pamline:::pam_fit_calibration(flat, "logit", 30, 5)$models$status[1],
+               "no_score_range")
+
+  neg <- sim_val(600, 1, -1.5)            # higher score, less often correct
+  fit_neg <- pamline:::pam_fit_calibration(neg, "logit", 30, 5)$fits[["Sp A"]]
+  expect_equal(fit_neg$status, "no_slope")
+  expect_true(is.na(pamline:::pam_calib_solve(fit_neg, 0.9)$threshold))
+
+  sep <- sim_val(80, 0, 1)
+  sep[, verdict := ifelse(confidence > 0.6, "correct", "incorrect")]
+  fit_sep <- pamline:::pam_fit_calibration(sep, "logit", 30, 5)$fits[["Sp A"]]
+  expect_equal(fit_sep$status, "separation")
+  expect_true(is.na(pamline:::pam_calib_solve(fit_sep, 0.9)$threshold))
+})
+
+test_that("an unreachable target and a target met everywhere are reported", {
+  weak <- pamline:::pam_fit_calibration(sim_val(2000, -3, 0.3), "logit", 30, 5)$fits[["Sp A"]]
+  sol <- pamline:::pam_calib_solve(weak, 0.9)
+  expect_true(is.na(sol$threshold))
+  expect_match(sol$note, "not reached")
+
+  easy <- sim_val(800, 3, 1)             # about 90% correct even at the lowest score
+  fit <- pamline:::pam_fit_calibration(easy, "logit", 30, 5)$fits[["Sp A"]]
+  sol2 <- pamline:::pam_calib_solve(fit, 0.8)
+  expect_equal(sol2$threshold, min(easy$confidence), tolerance = 1e-6)
+  expect_match(sol2$note, "already met")
+})
+
+# pam_calibrate() with a made-up validation file and pool
+mock_cfg <- function(...) {
+  list(paths = list(logs = withr::local_tempdir(.local_envir = parent.frame()),
+                    detections = withr::local_tempdir(.local_envir = parent.frame())),
+       birdnet = list(run_id = "r1"), processing = list(min_confidence = 0.5), ...)
+}
+mock_inputs <- function() {
+  a <- sim_val(600, -1, 1.5, "Sp A", seed = 11)
+  b <- sim_val(12, -1, 1.5, "Sp B", seed = 12)       # too few judged samples
+  d <- sim_val(80, 0, 1, "Sp D", seed = 13)          # perfectly separated
+  d[, verdict := ifelse(confidence > 0.6, "correct", "incorrect")]
+  val <- rbind(a, b, d)
+  pool <- data.table::rbindlist(lapply(c("Sp A", "Sp B", "Sp C", "Sp D"), function(sp) {
+    data.table::data.table(scientific_name = sp,
+                           confidence = withr::with_seed(5, stats::runif(400, 0.3, 0.99)))
+  }))
+  list(val = val, pool = pool)
+}
+
+test_that("pam_calibrate gives each species its own, a pooled or the default threshold", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  cfg <- mock_cfg()
+  cal <- suppressMessages(pam_calibrate(cfg, target = 0.9))
+  th <- cal$thresholds
+  expect_equal(th$scientific_name, c("Sp A", "Sp B", "Sp C", "Sp D"))
+  expect_equal(th[scientific_name == "Sp A", method], "logistic")
+  expect_equal(th[scientific_name == "Sp B", method], "pooled")
+  expect_equal(th[scientific_name == "Sp C", method], "pooled")   # never reviewed
+  expect_true(all(th$threshold >= 0 & th$threshold <= 1 & !is.na(th$threshold)))
+  expect_lt(abs(th[scientific_name == "Sp A", threshold] - true_threshold(-1, 1.5, 0.9)), 0.04)
+  # the expected precision of the kept events is at least the probability at the threshold
+  ok <- th[!is.na(precision_est)]
+  expect_true(all(ok$precision_est >= ok$p_at_threshold - 1e-9))
+  expect_true(all(ok$n_events_kept <= 400))
+  expect_match(th[scientific_name == "Sp B", reason], "pooled model")
+  expect_true(all(c("ALL", "Sp A") %in% cal$curve$scientific_name))
+  expect_equal(cal$target, 0.9)
+
+  # without the pooled fallback they get the default threshold
+  nof <- suppressMessages(pam_calibrate(cfg, target = 0.9, pooled_fallback = FALSE))
+  expect_equal(nof$thresholds[scientific_name %in% c("Sp B", "Sp C"), method], c("default", "default"))
+  expect_equal(nof$thresholds[scientific_name == "Sp B", threshold], 0.5)
+})
+
+test_that("pam_calibrate writes only on request and checks its arguments", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  cfg <- mock_cfg()
+  out_dir <- file.path(cfg$paths$detections, "r1", "validation")
+  suppressMessages(pam_calibrate(cfg))
+  expect_false(dir.exists(out_dir))
+  suppressMessages(pam_calibrate(cfg, write = TRUE))
+  expect_true(all(file.exists(file.path(out_dir, c("calibration_models.csv",
+                                                   "calibration_thresholds.csv")))))
+  expect_error(pam_calibrate(cfg, target = 1), "strictly between")
+  expect_error(pam_calibrate(cfg, target = c(0.5, 0.6)), "strictly between")
+  expect_error(pam_calibrate(cfg, score_scale = "foo"))
+})
+
+test_that("pam_species_thresholds(method = 'logistic') keeps the Stage 4 layout and honours manual values", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  cfg <- mock_cfg()
+  thr <- suppressMessages(pam_species_thresholds(
+    cfg, method = "logistic", manual = data.frame(scientific_name = "Sp A", threshold = 0.77)))
+  expect_named(thr, c("scientific_name", "threshold", "method", "precision_est", "coverage",
+                      "n_judged", "n_events_kept", "reason"))
+  expect_equal(thr[scientific_name == "Sp A", threshold], 0.77)
+  expect_equal(thr[scientific_name == "Sp A", method], "manual")
+  expect_true(all(thr[scientific_name != "Sp A", method] %in% c("logistic", "pooled", "default")))
+})
+
+test_that("the example project works end to end and the CSV feeds Stage 4", {
+  ex <- pam_example_project()
+  withr::defer(unlink(ex$root, recursive = TRUE))
+  res <- suppressMessages(pam_scan_audio(ex$cfg))
+  new <- suppressMessages(pam_validation_draw(ex$cfg, strategy = "random", n = 8))
+  val_dir <- file.path(ex$cfg$paths$detections, "run01", "validation")
+  results <- data.frame(sample_id = new$sample_id,
+                        verdict = rep_len(c("correct", "correct", "incorrect"), nrow(new)),
+                        true_species = NA_character_, note = "", reviewer = "test",
+                        reviewed_at = format(Sys.time()), stringsAsFactors = FALSE)
+  utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
+  thr <- suppressMessages(pam_species_thresholds(ex$cfg, method = "logistic", write = TRUE))
+  path <- file.path(val_dir, "species_thresholds.csv")
+  expect_true(file.exists(path))
+  ex$cfg$processing$species_thresholds_file <- path
+  out <- suppressMessages(pam_process_detections(ex$cfg))
+  chk <- merge(out$clean, thr[, .(scientific_name, threshold)], by = "scientific_name")
+  expect_true(all(chk$confidence >= chk$threshold))
+})
+
+test_that("pam_plot_calibration draws fitted species and rejects other input", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  cal <- suppressMessages(pam_calibrate(mock_cfg()))
+  expect_s3_class(pam_plot_calibration(cal), "ggplot")
+  expect_s3_class(pam_plot_calibration(cal, species = "ALL"), "ggplot")
+  expect_error(pam_plot_calibration(cal, species = "Sp B"), "fitted calibration model")
+  expect_error(pam_plot_calibration(list()), "pam_calibrate")
+})
+
+test_that("the config checks the calibration block", {
+  ok <- list(calibration = list(target_precision = 0.9, min_judged = 30,
+                                min_per_class = 5, score_scale = "logit"))
+  expect_silent(pam_config_validate(ok))
+  expect_error(pam_config_validate(list(calibration = list(target_precision = 1))), "target_precision")
+  expect_error(pam_config_validate(list(calibration = list(min_judged = 0))), "min_judged")
+  expect_error(pam_config_validate(list(calibration = list(score_scale = "foo"))), "score_scale")
+})
