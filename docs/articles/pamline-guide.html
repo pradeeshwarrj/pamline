@@ -248,8 +248,8 @@ position</strong>, so keep this order. Give dates as
 <code>dd-mm-yyyy</code> and times as <code>hh:mm</code>, and the grid as
 a number (<code>59</code> becomes the grid <code>G0059</code>):</p>
 <pre class="csv"><code>deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,59,Forest,Asha,7.01,93.82,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,110,Plantation,Ravi,7.05,93.85,01-04-2026,06:00,10-04-2026,18:00</code></pre>
+13,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
+7,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00</code></pre>
 <p><code><a href="../reference/pam_scan_audio.html">pam_scan_audio()</a></code> reports problems it finds in this sheet
 (a missing recovery date, overlapping deployments of one grid, and so
 on) in <code>outputs/deployment_issues.csv</code>.</p>
@@ -565,12 +565,12 @@ detections of a species in every site and occasion (a block of
 counts, with <code>NA</code> where a site was not surveyed, and matching
 matrices of recording effort and days.</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula religiosa"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span><span class="op">)</span></span>
 <span><span class="va">hist</span><span class="op">$</span><span class="va">y</span>                                  <span class="co"># sites x occasions</span></span>
 <span><span class="va">hist</span><span class="op">$</span><span class="va">effort</span>                             <span class="co"># recorded hours, same shape</span></span>
 <span></span>
 <span><span class="co"># count recordings with a detection instead of detected events</span></span>
-<span><span class="va">hist_files</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula religiosa"</span>, count <span class="op">=</span> <span class="st">"files"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">hist_files</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span>, count <span class="op">=</span> <span class="st">"files"</span><span class="op">)</span></span></code></pre></div>
 <p><code>species</code> can be a scientific name, a common name or the
 species label, and must identify one species. Use
 <code>thresholds =</code> to apply per-species thresholds (see the next
@@ -670,7 +670,7 @@ column says why), and you can override any species.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>                       <span class="co"># one row per species</span></span>
 <span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, manual <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  scientific_name <span class="op">=</span> <span class="st">"Gracula religiosa"</span>, threshold <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span></span>
+<span>  scientific_name <span class="op">=</span> <span class="st">"Gracula indica"</span>, threshold <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, write <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>                <span class="co"># saves species_thresholds.csv</span></span></code></pre></div>
 <p>Set <code>processing.species_thresholds_file</code> in the config to
 that file to make Stages 4 and 6 use it, or pass
@@ -693,7 +693,7 @@ split over the hours it covers.</p>
 <code class="sourceCode R"><span><span class="va">act</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">cfg</span>, by <span class="op">=</span> <span class="st">"hour"</span><span class="op">)</span>                    <span class="co"># diel pattern</span></span>
 <span><span class="va">act_week</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">cfg</span>, by <span class="op">=</span> <span class="st">"week"</span>, by_site <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span>, species <span class="op">=</span> <span class="st">"Gracula religiosa"</span>, relative <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span>, relative <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>The rate is an activity index: it depends on how often animals call,
 not only on how many there are, so compare it between periods and sites
 for the same species rather than between species.</p>
@@ -1000,7 +1000,7 @@ standalone HTML report.</p>
 <span><span class="va">occ</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_build_occupancy.html">pam_build_occupancy</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>    <span class="co"># Stage 6</span></span>
 <span><span class="va">occ</span><span class="op">$</span><span class="va">summary</span></span>
 <span></span>
-<span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula religiosa"</span><span class="op">)</span>   <span class="co"># Stage 7</span></span>
+<span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span><span class="op">)</span>   <span class="co"># Stage 7</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># input for unmarked, ubms, spOccupancy</span></span>
 <span></span>
 <span><span class="va">act</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>           <span class="co"># activity patterns</span></span>

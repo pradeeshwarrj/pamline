@@ -93,17 +93,17 @@ pam_example_project <- function(dir = tempfile("pamline_example_")) {
   writeLines(c(
     paste("deployment_id", "recorder", "grid", "habitat", "deployer", "latitude", "longitude",
           "deploy_date", "deploy_time", "retrieve_date", "retrieve_time", sep = ","),
-    "1,SW010,59,Forest,Asha,7.01,93.82,05-04-2026,18:00,08-04-2026,16:00",
-    "2,SW012,110,Plantation,Ravi,7.05,93.85,01-04-2026,06:00,10-04-2026,18:00"),
+    "1,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:00,08-04-2026,16:00",
+    "2,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00"),
     deployments)
 
   # BirdNET-style detections, as the batch files of Stage 3 look
   batch_dir <- file.path(root, "data", "detections", "run01", "batches")
   dir.create(batch_dir, recursive = TRUE, showWarnings = FALSE)
   rel <- file.path(recordings$grid, basename(files))
-  species <- list(parakeet = c("Psittacula longicauda", "Long-tailed Parakeet"),
-                  pigeon = c("Ducula nicobarica", "Nicobar Imperial-Pigeon"),
-                  myna = c("Gracula religiosa", "Common Hill Myna"))
+  species <- list(parakeet = c("Psittacula columboides", "Malabar Parakeet"),
+                  hornbill = c("Ocyceros griseus", "Malabar Gray Hornbill"),
+                  myna = c("Gracula indica", "Southern Hill Myna"))
   one <- function(file, sp, start, end, confidence) {
     data.frame(rel = rel[file], start_s = start, end_s = end,
                scientific_name = species[[sp]][1], common_name = species[[sp]][2],
@@ -112,10 +112,10 @@ pam_example_project <- function(dir = tempfile("pamline_example_")) {
   parakeet <- Map(function(file, c1, c2) rbind(one(file, "parakeet", 0, 3, c1),
                                                one(file, "parakeet", 1.5, 4.5, c2)),
                   1:6, c(0.92, 0.81, 0.66, 0.74, 0.58, 0.45), c(0.88, 0.77, 0.52, 0.69, 0.55, 0.35))
-  pigeon <- Map(function(file, conf) one(file, "pigeon", 0, 3, conf),
+  hornbill <- Map(function(file, conf) one(file, "hornbill", 0, 3, conf),
                 c(1L, 2L, 4L, 5L), c(0.71, 0.64, 0.83, 0.58))
   detections <- do.call(rbind, c(
-    parakeet, pigeon,
+    parakeet, hornbill,
     list(one(4L, "myna", 0, 3, 0.95),
          one(2L, "myna", 0, 3, 0.31),          # below the default threshold
          one(3L, "parakeet", 4, 7, 0.60),      # a window beyond the end of the recording

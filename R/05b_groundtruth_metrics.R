@@ -54,7 +54,7 @@ pam_truth_long <- function(truth) {
 #' # normally the annotation app records what an expert hears; here we pretend the
 #' # parakeet is present in every segment
 #' truth <- data.table::data.table(segment_id = segments$segment_id,
-#'                                 present = "Psittacula longicauda_Long-tailed Parakeet",
+#'                                 present = "Psittacula columboides_Malabar Parakeet",
 #'                                 possible = NA_character_)
 #' m <- pam_recall_metrics(truth, segments, events, thresholds = c(0.3, 0.5))
 #' m <- as.data.frame(m)
@@ -124,7 +124,7 @@ pam_recall_metrics <- function(truth, segments, events, classes = NULL,
 #' gt_dir <- file.path(ex$cfg$paths$validation, "ground_truth")
 #' # normally the annotation app writes this file; here the parakeet is "heard" everywhere
 #' truth <- data.frame(segment_id = segments$segment_id,
-#'                     present = "Psittacula longicauda_Long-tailed Parakeet",
+#'                     present = "Psittacula columboides_Malabar Parakeet",
 #'                     possible = "", other = "", none_audible = FALSE, note = "",
 #'                     reviewer = "example", reviewed_at = format(Sys.time()),
 #'                     stringsAsFactors = FALSE)

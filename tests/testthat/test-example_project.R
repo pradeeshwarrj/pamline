@@ -145,7 +145,7 @@ test_that("the recall examples work end to end", {
   expect_equal(nrow(segments), 12L)
   events <- suppressMessages(pam_validation_pool(cfg))
   truth <- data.table::data.table(segment_id = segments$segment_id,
-                                  present = "Psittacula longicauda_Long-tailed Parakeet",
+                                  present = "Psittacula columboides_Malabar Parakeet",
                                   possible = NA_character_)
   m <- as.data.frame(pam_recall_metrics(truth, segments, events, thresholds = c(0.3, 0.5)))
   all_rows <- m[m$scientific_name == "ALL", ]
@@ -158,12 +158,12 @@ test_that("occupancy histories are built from the cleaned example detections", {
   suppressMessages(pam_process_detections(cfg))
   occ <- suppressMessages(pam_build_occupancy(cfg))
   expect_setequal(names(occ$histories),
-                  c("Psittacula longicauda_Long-tailed Parakeet",
-                    "Ducula nicobarica_Nicobar Imperial-Pigeon",
-                    "Gracula religiosa_Common Hill Myna"))
+                  c("Psittacula columboides_Malabar Parakeet",
+                    "Ocyceros griseus_Malabar Gray Hornbill",
+                    "Gracula indica_Southern Hill Myna"))
   expect_equal(unique(occ$summary$n_sites), 2L)
   expect_equal(unique(occ$summary$n_occasions), 2L)
-  parakeet <- occ$histories[["Psittacula longicauda_Long-tailed Parakeet"]]
+  parakeet <- occ$histories[["Psittacula columboides_Malabar Parakeet"]]
   expect_equal(sort(parakeet$site_id), c("G0059", "G0110"))
 })
 
@@ -203,7 +203,7 @@ test_that("the validation and recall reports run on the example project", {
   segments <- suppressMessages(pam_recall_draw(cfg, n = 12, run_id = NULL))
   gt_dir <- file.path(cfg$paths$validation, "ground_truth")
   truth <- data.frame(segment_id = segments$segment_id,
-                      present = "Psittacula longicauda_Long-tailed Parakeet",
+                      present = "Psittacula columboides_Malabar Parakeet",
                       possible = "", other = "", none_audible = FALSE, note = "",
                       reviewer = "example", reviewed_at = format(Sys.time()),
                       stringsAsFactors = FALSE)

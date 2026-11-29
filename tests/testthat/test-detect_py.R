@@ -80,7 +80,7 @@ test_that("a batch result is split per file, with failures and empty files kept"
                 list(rel = "G1/c.wav", path = "/x/c.wav"))
   det <- c("input,start_time,end_time,species_name,confidence",
            "/x/a.wav,0.000,3.000,Hypothymis azurea_Black-naped Monarch,0.910000",
-           "/x/a.wav,3.000,6.000,Ducula nicobarica_Nicobar Imperial-Pigeon,0.420000")
+           "/x/a.wav,3.000,6.000,Ocyceros griseus_Malabar Gray Hornbill,0.420000")
   st <- c("input,ok,message", "/x/a.wav,True,", "/x/b.wav,True,",
           "/x/c.wav,False,audio could not be processed (unreadable or corrupt)")
   local_mocked_bindings(pam_run_command = fake_runner(det, st))
@@ -89,8 +89,8 @@ test_that("a batch result is split per file, with failures and empty files kept"
   expect_equal(vapply(res, `[[`, "", "rel"), c("G1/a.wav", "G1/b.wav", "G1/c.wav"))
   expect_equal(vapply(res, `[[`, TRUE, "ok"), c(TRUE, TRUE, FALSE))
   expect_equal(nrow(res[[1]]$det), 2L)
-  expect_equal(res[[1]]$det$scientific_name, c("Hypothymis azurea", "Ducula nicobarica"))
-  expect_equal(res[[1]]$det$common_name, c("Black-naped Monarch", "Nicobar Imperial-Pigeon"))
+  expect_equal(res[[1]]$det$scientific_name, c("Hypothymis azurea", "Ocyceros griseus"))
+  expect_equal(res[[1]]$det$common_name, c("Black-naped Monarch", "Malabar Gray Hornbill"))
   expect_equal(res[[1]]$det$start_s, c(0, 3))
   expect_equal(res[[1]]$det$confidence, c(0.91, 0.42))
   expect_equal(nrow(res[[2]]$det), 0L)                       # processed, nothing detected

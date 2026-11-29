@@ -136,8 +136,8 @@ One row per deployment. Columns are read by position, so keep this order
 
 ``` csv
 deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,59,Forest,Asha,7.01,93.82,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,110,Plantation,Ravi,7.05,93.85,01-04-2026,06:00,10-04-2026,18:00
+13,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
+7,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00
 ```
 
 ### 3. Create `config/config.yml`
@@ -258,7 +258,7 @@ pam_validation_metrics(val, pool, bands = c(0.5, 0.6, 0.7, 0.8, 0.9))
 pam_build_occupancy(cfg)
 
 # Stage 7: Input for occupancy and abundance models (you fit them yourself)
-hist <- pam_count_history(cfg, species = "Gracula religiosa")
+hist <- pam_count_history(cfg, species = "Gracula indica")
 x <- pam_model_input(hist, binary = TRUE)   # y, siteCovs, obsCovs
 
 # Stage 8: Generate species detection reports
@@ -306,7 +306,7 @@ rich$sites
 pam_plot_richness(rich)
 
 # Input for occupancy and abundance models (one species, or many, and seasons)
-hist <- pam_count_history(cfg, species = "Gracula religiosa")
+hist <- pam_count_history(cfg, species = "Gracula indica")
 x <- pam_model_input(hist, binary = TRUE)    # y, siteCovs, obsCovs
 pam_check_model_input(x)
 umf <- unmarked::unmarkedFrameOccu(y = x$y, siteCovs = x$siteCovs, obsCovs = x$obsCovs)

@@ -1,5 +1,8 @@
 # pamline (development version)
 
+## Examples
+* The example project, help-page examples, tests, README and vignette now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill, Southern Hill Myna) and coordinates in the Anamalai hills, instead of the Nicobar Islands.
+
 ## Soundscape indices (Stage 2b)
 * **Faster.** The indices are now computed with a few whole-window FFTs instead of `seewave`/`soundecology` calls that each rebuilt their own spectrogram, filtered with a 1024-point STFT and looped in R. ACI, ADI, AEve, Bio and NDSI equal the `soundecology` values on the same audio; about 3x faster per file in R.
 * **New `soundscape$engine: "maad"`** computes the same indices in 'Python', with the same values as the R engine (checked on 1094 windows of real recordings; differences only in the last digits). ACI comes from scikit-maad (Ulloa et al. 2021); ADI, AEve, Bio, NDSI, H and M are ports of the `soundecology` and `seewave` formulas, because scikit-maad defines them differently. It reads each 10-minute window in one go, takes every second sample for 48 to 24 kHz, and keeps one math thread per worker. Set it up once with `pam_birdnet_setup("soundscape")`; `pam_birdnet_doctor()` reports it. The default stays `"r"`, which needs no 'Python'. New `soundscape$batch_size` sets how many files are processed between checkpoints; keep it at least as large as `workers`. On a pilot of 1-hour 48 kHz recordings the old code managed about 70 files per hour, the new R engine about 300 and the maad engine about 500 (8 workers). Beyond about 8 workers the gain is small, because the computer's memory bandwidth, not the processor count, sets the limit.
