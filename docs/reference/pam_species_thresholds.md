@@ -122,4 +122,8 @@ results <- data.frame(sample_id = new$sample_id,
 utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
 thr <- suppressMessages(pam_species_thresholds(ex$cfg, min_judged = 1))
 as.data.frame(thr)[, c("scientific_name", "threshold", "method")]
+#>          scientific_name threshold  method
+#> 1         Gracula indica       0.5 default
+#> 2       Ocyceros griseus       0.3 plateau
+#> 3 Psittacula columboides       0.7 plateau
 ```

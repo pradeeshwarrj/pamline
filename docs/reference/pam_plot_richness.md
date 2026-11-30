@@ -35,4 +35,6 @@ proc <- suppressMessages(pam_process_detections(ex$cfg))
 rich <- suppressMessages(pam_richness(ex$cfg))
 p <- pam_plot_richness(rich, "sites")
 class(p)
+#> [1] "ggplot2::ggplot" "ggplot"          "ggplot2::gg"     "S7_object"      
+#> [5] "gg"             
 ```

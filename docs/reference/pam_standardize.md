@@ -110,6 +110,9 @@ plan <- suppressMessages(pam_standardize(
   isolated_dir = file.path(demo, "isolated"), dry_run = TRUE,
   target_format = "wav", min_duration_s = 1))
 table(plan$action)
+#> 
+#> PLANNED_COPY_COMPLIANT 
+#>                      6 
 
 # \donttest{
 if (requireNamespace("av", quietly = TRUE)) {
@@ -119,6 +122,9 @@ if (requireNamespace("av", quietly = TRUE)) {
     isolated_dir = file.path(demo, "isolated"), target_format = "flac", min_duration_s = 1))
   table(done$action)
 }
+#> 
+#> TRANSCODED 
+#>          6 
 # }
 unlink(demo, recursive = TRUE)
 ```

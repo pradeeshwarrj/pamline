@@ -58,10 +58,12 @@ Wood and Kahl (2024) and Navine et al. (2024).</p>
 <span>  score_scale <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">score_scale</span>, <span class="st">"logit"</span><span class="op">)</span>,</span>
 <span>  min_judged <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">min_judged</span>, <span class="fl">30</span><span class="op">)</span>,</span>
 <span>  min_per_class <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">min_per_class</span>, <span class="fl">5</span><span class="op">)</span>,</span>
+<span>  own_max_p <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">own_max_p</span>, <span class="fl">0.05</span><span class="op">)</span>,</span>
 <span>  conf <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  pooled_fallback <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  pooled_max_p <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  write <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  write <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  plots <span class="op">=</span> <span class="va">write</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -97,6 +99,14 @@ needs for its own model. Defaults to <code>calibration$min_judged</code> (30).</
 species needs. Defaults to <code>calibration$min_per_class</code> (5).</p></dd>
 
 
+<dt id="arg-own-max-p">own_max_p<a class="anchor" aria-label="anchor" href="#arg-own-max-p"></a></dt>
+<dd><p>Largest p-value of the slope for which a species' own model is
+accepted (default 0.05, or <code>calibration$own_max_p</code>). A model whose slope is
+not clearly different from zero cannot tell good detections from bad ones, so
+its status is "weak_slope" and the species falls back like any other without a
+model. Use <code>Inf</code> to accept any positive slope.</p></dd>
+
+
 <dt id="arg-conf">conf<a class="anchor" aria-label="anchor" href="#arg-conf"></a></dt>
 <dd><p>Confidence level of the threshold interval.</p></dd>
 
@@ -118,6 +128,12 @@ may be used as a fallback (default 0.05).</p></dd>
 <code>calibration_thresholds.csv</code> in <code>&lt;detections&gt;/&lt;run_id&gt;/validation/</code>.
 Nothing is written by default.</p></dd>
 
+
+<dt id="arg-plots">plots<a class="anchor" aria-label="anchor" href="#arg-plots"></a></dt>
+<dd><p>If <code>TRUE</code>, also save one calibration plot per species with a
+fitted model, and one for the pooled model, as PNG files in
+<code>&lt;detections&gt;/&lt;run_id&gt;/validation/calibration_plots/</code>. Defaults to <code>write</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -125,9 +141,14 @@ Nothing is written by default.</p></dd>
 <code>ci_low</code>, <code>ci_high</code>, <code>method</code> ("logistic", "pooled" or "default"),
 <code>p_at_threshold</code> (fitted probability of being correct at the threshold),
 <code>precision_est</code> (expected share of the kept events that are correct),
-<code>n_events_kept</code>, <code>n_judged</code> and <code>reason</code>.</p></li>
-<li><p><code>models</code>: the fitted coefficients and diagnostics per species and for
-the pooled model ("ALL").</p></li>
+<code>n_events_kept</code>, <code>n_judged</code>, the reviewed counts <code>n_correct</code> and
+<code>n_incorrect</code>, <code>model_status</code> (the status of the species' own model: "ok",
+"too_few", "one_outcome", "no_score_range", "separation", "no_convergence",
+"no_slope", "weak_slope", or "none" when the species was not reviewed),
+<code>auc</code> (area under the ROC curve of the own model: how well the score
+separates correct from incorrect detections, 0.5 = not at all) and <code>reason</code>.</p></li>
+<li><p><code>models</code>: the fitted coefficients and diagnostics (including <code>auc</code>) per
+species and for the pooled model ("ALL").</p></li>
 <li><p><code>curve</code>: the fitted probability over the reviewed score range, with an
 interval, for plotting.</p></li>
 <li><p><code>data</code>: the judged samples used.</p></li>
@@ -194,20 +215,25 @@ thresholds barred: direct estimation of call density in bioacoustic data.
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="pam_example_project.html">pam_example_project</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co"># the later stages read the master table that the scan builds</span></span>
-<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_scan_audio.html">pam_scan_audio</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_validation_draw.html">pam_validation_draw</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, strategy <span class="op">=</span> <span class="st">"random"</span>, n <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">val_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">$</span><span class="va">paths</span><span class="op">$</span><span class="va">detections</span>, <span class="st">"run01"</span>, <span class="st">"validation"</span><span class="op">)</span></span>
-<span><span class="co"># normally the review app writes this file; here the verdicts are made up</span></span>
-<span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>sample_id <span class="op">=</span> <span class="va">new</span><span class="op">$</span><span class="va">sample_id</span>,</span>
-<span>                      verdict <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"correct"</span>, <span class="st">"correct"</span>, <span class="st">"incorrect"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">new</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                      true_species <span class="op">=</span> <span class="cn">NA_character_</span>, note <span class="op">=</span> <span class="st">""</span>, reviewer <span class="op">=</span> <span class="st">"example"</span>,</span>
-<span>                      reviewed_at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.time</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>, stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">results</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">val_dir</span>, <span class="st">"validation_results.csv"</span><span class="op">)</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co"># a real project needs many more reviewed samples per species</span></span>
-<span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_calibrate</span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, min_judged <span class="op">=</span> <span class="fl">3</span>, min_per_class <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">cal</span><span class="op">$</span><span class="va">thresholds</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientific_name"</span>, <span class="st">"threshold"</span>, <span class="st">"method"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="pam_example_project.html">pam_example_project</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># the later stages read the master table that the scan builds</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_scan_audio.html">pam_scan_audio</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_validation_draw.html">pam_validation_draw</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, strategy <span class="op">=</span> <span class="st">"random"</span>, n <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">val_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">$</span><span class="va">paths</span><span class="op">$</span><span class="va">detections</span>, <span class="st">"run01"</span>, <span class="st">"validation"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># normally the review app writes this file; here the verdicts are made up</span></span></span>
+<span class="r-in"><span><span class="va">results</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>sample_id <span class="op">=</span> <span class="va">new</span><span class="op">$</span><span class="va">sample_id</span>,</span></span>
+<span class="r-in"><span>                      verdict <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"correct"</span>, <span class="st">"correct"</span>, <span class="st">"incorrect"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">new</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                      true_species <span class="op">=</span> <span class="cn">NA_character_</span>, note <span class="op">=</span> <span class="st">""</span>, reviewer <span class="op">=</span> <span class="st">"example"</span>,</span></span>
+<span class="r-in"><span>                      reviewed_at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.time</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>, stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">results</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">val_dir</span>, <span class="st">"validation_results.csv"</span><span class="op">)</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># a real project needs many more reviewed samples per species</span></span></span>
+<span class="r-in"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_calibrate</span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, min_judged <span class="op">=</span> <span class="fl">3</span>, min_per_class <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">cal</span><span class="op">$</span><span class="va">thresholds</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"scientific_name"</span>, <span class="st">"threshold"</span>, <span class="st">"method"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          scientific_name threshold  method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         Gracula indica       0.5 default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       Ocyceros griseus       0.5 default</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Psittacula columboides       0.5 default</span>
+</code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

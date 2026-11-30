@@ -130,13 +130,16 @@ pam_report_data <- function(cfg, run_id) {
 #' @param data The list built so far by \code{pam_report_data}.
 #' @return A named list: \code{activity_hour} and \code{activity_week}
 #'   (detections per recorded hour by hour of day and by week),
+#'   \code{activity_density} (the smooth activity curves of
+#'   \code{pam_activity_density}, with an "All species" curve),
 #'   \code{richness_sites}, \code{richness_estimates},
 #'   \code{richness_accumulation} (see \code{pam_richness}) and
 #'   \code{thresholds} (the species thresholds saved by
 #'   \code{pam_species_thresholds}, when present).
 #' @keywords internal
 pam_report_ecology <- function(cfg, run_id, data) {
-  out <- list(activity_hour = NULL, activity_week = NULL, richness_sites = NULL,
+  out <- list(activity_hour = NULL, activity_density = NULL, activity_week = NULL,
+              richness_sites = NULL,
               richness_estimates = NULL, richness_accumulation = NULL, thresholds = NULL)
   skipped <- function(what, e) {
     pam_log("INFO", sprintf("%s not added to the report: %s", what, conditionMessage(e)),
@@ -150,6 +153,9 @@ pam_report_ecology <- function(cfg, run_id, data) {
     tryCatch({
       activity <- suppressMessages(pam_activity(cfg, run_id, by = "hour"))
       out$activity_hour <- activity[, activity_columns, with = FALSE]
+      tryCatch(
+        out$activity_density <- pam_activity_density(activity, all_species = TRUE),
+        error = function(e) skipped("Activity density", e))
     }, error = function(e) skipped("Hourly activity", e))
     tryCatch({
       activity <- suppressMessages(pam_activity(cfg, run_id, by = "week"))
@@ -226,6 +232,7 @@ pam_report_excel <- function(data, output_path) {
     Richness_Estimates = data$richness_estimates,
     Species_Accumulation = data$richness_accumulation,
     Activity_Hour = data$activity_hour,
+    Activity_Density = data$activity_density,
     Activity_Week = data$activity_week,
     Species_Thresholds = data$thresholds
   )
@@ -333,6 +340,7 @@ pam_report <- function(cfg,
     recall = data$recall,
     occupancy = data$occupancy,
     activity_hour = data$activity_hour,
+    activity_density = data$activity_density,
     activity_week = data$activity_week,
     richness_sites = data$richness_sites,
     richness_estimates = data$richness_estimates,

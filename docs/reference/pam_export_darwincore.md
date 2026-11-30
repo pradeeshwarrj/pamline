@@ -18,7 +18,11 @@ pam_export_darwincore(
   file_public = pam_or(cfg$export$file_public, FALSE),
   media_url = cfg$export$media_url,
   classified_by = "BirdNET",
-  license = cfg$export$license
+  license = cfg$export$license,
+  archive = FALSE,
+  title = NULL,
+  description = NULL,
+  contributors = NULL
 )
 ```
 
@@ -70,9 +74,32 @@ pam_export_darwincore(
   `export$license` in the config. Nothing is assumed when it is not
   given.
 
+- archive:
+
+  If `TRUE`, also write `meta.xml` and `eml.xml`, which together with
+  `occurrence.csv` form a Darwin Core Archive that can be zipped and
+  uploaded to GBIF. Needs `contributors` (see below).
+
+- title, description:
+
+  Title and description of the dataset, used in `eml.xml`. `title`
+  defaults to `export$title` in the config, then to a name made from the
+  project folder; `description` defaults to a one-sentence summary of
+  the exported data (sites, dates, number of occurrences).
+
+- contributors:
+
+  For `archive = TRUE`: a data frame (or list of lists) of the people
+  who made the dataset, with columns `title` (the person's name), and
+  optionally `email`, `organization` and `path` (an ORCID address).
+  Every row becomes a creator; the first row with an email is the
+  contact and metadata provider.
+
 ## Value
 
-Invisibly, a list with the path of the file and its number of rows.
+Invisibly, a list with the path of `occurrence.csv` (`file`), its number
+of rows (`rows`) and, for an archive, the paths of `meta` and `eml`
+(otherwise `NULL`).
 
 ## Details
 
@@ -86,9 +113,19 @@ given or `file_public = TRUE`, because a private file path is not a
 useful reference. Fields pamline does not know, such as `recordedBy` or
 the coordinate uncertainty, are left out and not guessed.
 
-This is the occurrence table only. A Darwin Core Archive for GBIF also
-needs a `meta.xml` and metadata (`eml.xml`), which publishing tools
-create.
+### Darwin Core Archive
+
+With `archive = TRUE`, `meta.xml` describes the columns of
+`occurrence.csv` (the Darwin Core term of each) and `eml.xml` holds the
+dataset metadata in EML: title, creators, abstract, license, the
+bounding box of the recording locations and the recording period, all
+taken from your project or from the arguments. Nothing is invented:
+without a `license` the rights statement is left out (GBIF requires one,
+so set it before publishing). Zip the three files together to get the
+archive. The files are well formed and follow the structure GBIF reads,
+but they are not checked against GBIF's schema here, so run the archive
+through the GBIF data validator
+(<https://www.gbif.org/tools/data-validator>) before publishing.
 
 ## References
 
@@ -108,5 +145,19 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))
 out <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "dwc")))
 out$rows
+#> [1] 10
 head(data.table::fread(out$file)[, c("occurrenceID", "scientificName", "basisOfRecord")], 3)
+#>    occurrenceID         scientificName      basisOfRecord
+#>          <char>                 <char>             <char>
+#> 1:    OBS000001       Ocyceros griseus MachineObservation
+#> 2:    OBS000002 Psittacula columboides MachineObservation
+#> 3:    OBS000003       Ocyceros griseus MachineObservation
+
+# a full archive also needs the people behind the dataset
+people <- data.frame(title = "Asha Nair", email = "asha@example.org")
+arc <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "dwca"),
+                                              archive = TRUE, contributors = people,
+                                              license = "CC-BY-4.0"))
+basename(c(arc$file, arc$meta, arc$eml))
+#> [1] "occurrence.csv" "meta.xml"       "eml.xml"       
 ```

@@ -239,3 +239,234 @@ test_that("pam_export_darwincore writes one occurrence per observation with Darw
   expect_true(all(startsWith(occ2$associatedMedia, "https://example.org/audio/")))
   expect_true(all(occ2$license == "CC-BY-4.0"))
 })
+
+# ---- Data Package validation and the Darwin Core Archive files ----
+
+edit_json <- function(path, fn) {
+  pkg <- jsonlite::fromJSON(path, simplifyVector = FALSE)
+  jsonlite::write_json(fn(pkg), path, auto_unbox = TRUE, pretty = TRUE, null = "null")
+}
+
+test_that("an exported package passes the validator, and the export reports it", {
+  ex <- export_project()
+  out <- suppressMessages(pam_export_pamdp(ex$cfg, out_dir = file.path(ex$root, "pamdp")))
+  expect_true(out$valid)
+  chk <- pam_validate_datapackage(file.path(ex$root, "pamdp"))
+  expect_true(chk$valid)
+  expect_length(chk$problems, 0L)
+  expect_true(pam_validate_datapackage(out$files$datapackage)$valid)         # the file works too
+  expect_output(print(chk), "valid")
+  off <- suppressMessages(pam_export_pamdp(ex$cfg, out_dir = file.path(ex$root, "off"), validate = FALSE))
+  expect_true(is.na(off$valid))
+  expect_error(pam_export_pamdp(ex$cfg, validate = NA), "validate")
+})
+
+test_that("the validator finds problems in the descriptor", {
+  ex <- export_project()
+  dir <- file.path(ex$root, "pamdp")
+  suppressMessages(pam_export_pamdp(ex$cfg, out_dir = dir))
+  json <- file.path(dir, "datapackage.json")
+  original <- readLines(json)
+  reset <- function() writeLines(original, json)
+  problems <- function() pam_validate_datapackage(dir)$problems
+
+  edit_json(json, function(p) { p$name <- "Bad Name"; p })
+  expect_match(problems(), "package `name`", all = FALSE)
+  reset()
+  edit_json(json, function(p) { p$resources[[2]]$path <- "../media.csv"; p })
+  expect_match(problems(), "relative path", all = FALSE)
+  reset()
+  edit_json(json, function(p) { p$resources[[2]]$path <- "gone.csv"; p })
+  expect_match(problems(), "does not exist", all = FALSE)
+  reset()
+  edit_json(json, function(p) { p$resources[[1]]$schema$primaryKey <- "nope"; p })
+  expect_match(problems(), "primaryKey", all = FALSE)
+  reset()
+  edit_json(json, function(p) { p$resources[[2]]$schema$foreignKeys[[1]]$reference$resource <- "ghost"; p })
+  expect_match(problems(), "unknown resource", all = FALSE)
+  reset()
+  edit_json(json, function(p) { p$resources[[2]]$schema$foreignKeys[[1]]$reference$fields <- "nope"; p })
+  expect_match(problems(), "does not exist in 'deployments'", all = FALSE)
+  reset()
+  edit_json(json, function(p) { p$resources[[1]]$schema$fields[[1]]$type <- "colour"; p })
+  expect_match(problems(), "unknown type", all = FALSE)
+  reset()
+  edit_json(json, function(p) { p$resources <- list(); p })
+  expect_match(problems(), "no `resources`", all = FALSE)
+  reset()
+  edit_json(json, function(p) { p$licenses <- list(list(title = "x")); p })
+  expect_match(problems(), "license needs", all = FALSE)
+  reset()
+  writeLines("{ not json", json)
+  expect_match(problems(), "not valid JSON", all = FALSE)
+  reset()
+  expect_true(pam_validate_datapackage(dir)$valid)                          # back to normal
+
+  expect_error(pam_validate_datapackage(file.path(ex$root, "nowhere")), "No datapackage.json")
+  expect_error(pam_validate_datapackage(NA), "path")
+  expect_error(pam_validate_datapackage(dir, check_data = NA), "check_data")
+})
+
+test_that("the validator finds problems in the CSV files", {
+  ex <- export_project()
+  dir <- file.path(ex$root, "pamdp")
+  suppressMessages(pam_export_pamdp(ex$cfg, out_dir = dir))
+  fix <- function(tn) {
+    p <- file.path(dir, paste0(tn, ".csv"))
+    list(read = function() data.table::fread(p, colClasses = "character", na.strings = ""),
+         write = function(d) data.table::fwrite(d, p, na = ""), orig = data.table::fread(p, colClasses = "character", na.strings = ""))
+  }
+  problems <- function() pam_validate_datapackage(dir)$problems
+
+  d <- fix("deployments"); x <- data.table::copy(d$orig)
+  x[2, deploymentID := x$deploymentID[1]]; d$write(x)
+  expect_match(problems(), "deploymentID is not unique", all = FALSE)
+  expect_match(problems(), "primary key is not unique", all = FALSE)
+  d$write(d$orig)
+
+  x <- data.table::copy(d$orig); x[1, latitude := "north"]; d$write(x)
+  expect_match(problems(), "not a valid number", all = FALSE)
+  d$write(d$orig)
+
+  x <- data.table::copy(d$orig); x[1, deploymentStart := "5 April 2026"]; d$write(x)
+  expect_match(problems(), "not a valid datetime", all = FALSE)
+  d$write(d$orig)
+
+  x <- data.table::copy(d$orig); x[1, longitude := NA_character_]; d$write(x)
+  expect_match(problems(), "1 rows have no longitude", all = FALSE)
+  d$write(d$orig)
+
+  o <- fix("observations"); x <- data.table::copy(o$orig)
+  x[1, observationLevel := "galaxy"]; o$write(x)
+  expect_match(problems(), "outside the allowed values", all = FALSE)
+  x <- data.table::copy(o$orig); x[1, deploymentID := "999"]; o$write(x)
+  expect_match(problems(), "not in deployments", all = FALSE)
+  x <- data.table::copy(o$orig); x[1, eventStart := "soon"]; o$write(x)
+  expect_match(problems(), "not a valid number", all = FALSE)
+  x <- data.table::copy(o$orig); x[1, count := "1.5"]; o$write(x)
+  expect_match(problems(), "not a valid integer", all = FALSE)
+  o$write(o$orig)
+
+  m <- fix("media"); x <- data.table::copy(m$orig)
+  data.table::setcolorder(x, rev(names(x))); m$write(x)
+  expect_match(problems(), "header", all = FALSE)
+  m$write(m$orig)
+  expect_true(pam_validate_datapackage(dir)$valid)
+  # the descriptor can be checked without reading the data
+  m$write(x)
+  expect_true(pam_validate_datapackage(dir, check_data = FALSE)$valid)
+  m$write(m$orig)
+})
+
+test_that("a validation problem in the export is a warning, and the files are kept", {
+  ex <- export_project()
+  testthat::local_mocked_bindings(
+    pam_validate_datapackage = function(...) structure(list(valid = FALSE, problems = "media: something is off"),
+                                                       class = "pam_datapackage_check"))
+  expect_warning(out <- suppressMessages(pam_export_pamdp(ex$cfg, out_dir = file.path(ex$root, "pamdp"))),
+                 "something is off")
+  expect_false(out$valid)
+  expect_true(file.exists(out$files$datapackage))
+})
+
+people <- data.frame(title = c("Asha Nair", "Ravi"), email = c("asha@example.org", NA),
+                     organization = c("Valparai Trust", NA),
+                     path = c("https://orcid.org/0000-0001-2345-6789", NA), stringsAsFactors = FALSE)
+
+test_that("archive = TRUE writes a meta.xml that matches occurrence.csv", {
+  skip_if_not_installed("xml2")
+  ex <- export_project()
+  out <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "dwca"),
+                                                archive = TRUE, contributors = people,
+                                                license = "CC-BY-4.0"))
+  expect_equal(basename(c(out$file, out$meta, out$eml)), c("occurrence.csv", "meta.xml", "eml.xml"))
+  expect_true(all(file.exists(c(out$file, out$meta, out$eml))))
+  header <- names(data.table::fread(out$file, nrows = 0))
+  doc <- xml2::read_xml(out$meta)
+  xml2::xml_ns_strip(doc)
+  core <- xml2::xml_find_first(doc, "//core")
+  expect_equal(xml2::xml_attr(core, "rowType"), "http://rs.tdwg.org/dwc/terms/Occurrence")
+  expect_equal(xml2::xml_attr(core, "ignoreHeaderLines"), "1")
+  expect_equal(xml2::xml_attr(core, "linesTerminatedBy"), "\\n")
+  expect_equal(xml2::xml_text(xml2::xml_find_first(doc, "//core/files/location")), "occurrence.csv")
+  expect_equal(xml2::xml_attr(xml2::xml_find_first(doc, "//core/id"), "index"), "0")
+  expect_equal(header[1], "occurrenceID")
+  fields <- xml2::xml_find_all(doc, "//core/field")
+  idx <- as.integer(xml2::xml_attr(fields, "index"))
+  term <- xml2::xml_attr(fields, "term")
+  expect_equal(idx, seq_along(header)[-1] - 1L)                  # every column but the id, in order
+  expect_equal(basename(term), header[-1])                       # the term names the column
+  expect_true(all(startsWith(term, "http://")))
+  expect_equal(term[header[-1] == "license"], "http://purl.org/dc/terms/license")
+  # lines end with \n so the declaration is true on every system
+  raw <- readBin(out$file, "raw", file.size(out$file))
+  expect_false(as.raw(13) %in% raw)
+})
+
+test_that("eml.xml holds the metadata from the project and the arguments", {
+  skip_if_not_installed("xml2")
+  ex <- export_project()
+  out <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "dwca"),
+                                                archive = TRUE, contributors = people,
+                                                license = "CC-BY-4.0", title = "Valparai & pilot <2026>"))
+  doc <- xml2::read_xml(out$eml)
+  xml2::xml_ns_strip(doc)
+  txt <- function(xp) xml2::xml_text(xml2::xml_find_all(doc, xp))
+  expect_equal(txt("//dataset/title"), "Valparai & pilot <2026>")             # escaped and read back
+  expect_equal(txt("//dataset/creator/individualName/surName"), c("Nair", "Ravi"))
+  expect_equal(txt("//dataset/creator/individualName/givenName"), "Asha")
+  expect_equal(txt("//dataset/creator/organizationName"), "Valparai Trust")
+  expect_equal(txt("//dataset/creator/userId"), "0000-0001-2345-6789")
+  expect_equal(xml2::xml_attr(xml2::xml_find_first(doc, "//creator/userId"), "directory"), "https://orcid.org/")
+  expect_equal(txt("//dataset/contact/electronicMailAddress"), "asha@example.org")
+  expect_equal(txt("//dataset/metadataProvider/individualName/surName"), "Nair")
+  expect_match(txt("//dataset/intellectualRights//citetitle"), "CC-BY-4.0")
+  expect_match(xml2::xml_attr(xml2::xml_find_first(doc, "//intellectualRights//ulink"), "url"),
+               "creativecommons.org/licenses/by/4.0")
+  # the description comes from the data
+  expect_match(txt("//dataset/abstract/para"), "2 recording locations between 2026-04-0[0-9] and 2026-04-")
+  expect_match(txt("//dataset/abstract/para"), "occurrences, classified by BirdNET")
+  dep <- data.table::fread(ex$cfg$paths$deployment_sheet)
+  expect_equal(as.numeric(txt("//boundingCoordinates/northBoundingCoordinate")), max(dep$latitude))
+  expect_equal(as.numeric(txt("//boundingCoordinates/southBoundingCoordinate")), min(dep$latitude))
+  expect_equal(as.numeric(txt("//boundingCoordinates/westBoundingCoordinate")), min(dep$longitude))
+  expect_equal(as.numeric(txt("//boundingCoordinates/eastBoundingCoordinate")), max(dep$longitude))
+  expect_match(txt("//temporalCoverage//beginDate/calendarDate"), "^2026-04-")
+  # the elements are in the order EML requires
+  kids <- xml2::xml_name(xml2::xml_children(xml2::xml_find_first(doc, "//dataset")))
+  expect_equal(unique(kids), c("title", "creator", "metadataProvider", "pubDate", "language",
+                               "abstract", "intellectualRights", "coverage", "contact"))
+  expect_equal(xml2::xml_attr(doc, "scope"), "system")
+})
+
+test_that("the archive does not invent a license, a description or people", {
+  skip_if_not_installed("xml2")
+  ex <- export_project()
+  expect_error(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "a"), archive = TRUE),
+               "contributors")
+  expect_false(dir.exists(file.path(ex$root, "a")))                         # nothing half-written
+  expect_error(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "a"), archive = NA), "archive")
+  out <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "b"), archive = TRUE,
+                                                contributors = list(list(title = "Asha Nair"))))
+  doc <- xml2::read_xml(out$eml); xml2::xml_ns_strip(doc)
+  expect_length(xml2::xml_find_all(doc, "//intellectualRights"), 0L)       # no license, none written
+  expect_length(xml2::xml_find_all(doc, "//electronicMailAddress"), 0L)
+  # a single name is a surname; an organization alone is allowed
+  org <- suppressMessages(pam_export_darwincore(
+    ex$cfg, out_dir = file.path(ex$root, "c"), archive = TRUE,
+    contributors = data.frame(organization = "Valparai Trust", email = "info@example.org")))
+  d2 <- xml2::read_xml(org$eml); xml2::xml_ns_strip(d2)
+  expect_equal(xml2::xml_text(xml2::xml_find_all(d2, "//creator/organizationName")), "Valparai Trust")
+  expect_length(xml2::xml_find_all(d2, "//creator/individualName"), 0L)
+  # without archive = TRUE the export is as before: no XML files
+  plain <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "d")))
+  expect_null(plain$meta); expect_null(plain$eml)
+  expect_false(file.exists(file.path(ex$root, "d", "meta.xml")))
+})
+
+test_that("every occurrence column has a Darwin Core term, and text is escaped for XML", {
+  expect_equal(unname(pamline:::pam_dwc_terms(c("occurrenceID", "license"))),
+               c("http://rs.tdwg.org/dwc/terms/occurrenceID", "http://purl.org/dc/terms/license"))
+  expect_error(pamline:::pam_dwc_terms("mystery"), "mystery")
+  expect_equal(pamline:::pam_xml_escape("a & b < c > \"d\""), "a &amp; b &lt; c &gt; &quot;d&quot;")
+})

@@ -36,5 +36,6 @@ if (nzchar(Sys.which("ffmpeg"))) {
   out <- suppressMessages(pam_recall_export(ex$cfg))
   out$n_ok
 }
+#> [1] 3
 # }
 ```

@@ -64,8 +64,11 @@ pattern capture groups or leading token prior to first underscore.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_extract_grid</span><span class="op">(</span><span class="st">"G0059_20260405_183000.wav"</span><span class="op">)</span></span>
-<span><span class="fu">pam_extract_grid</span><span class="op">(</span><span class="st">"recording.wav"</span><span class="op">)</span>   <span class="co"># no recognisable identifier</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">pam_extract_grid</span><span class="op">(</span><span class="st">"G0059_20260405_183000.wav"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "G0059"</span>
+<span class="r-in"><span><span class="fu">pam_extract_grid</span><span class="op">(</span><span class="st">"recording.wav"</span><span class="op">)</span>   <span class="co"># no recognisable identifier</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "unassigned"</span>
+</code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

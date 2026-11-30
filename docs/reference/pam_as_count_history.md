@@ -76,4 +76,8 @@ counts <- matrix(c(0, 2, 5, 1, 0, 3, 4, 0, 2, 1, 1, 0), nrow = 3,
                  dimnames = list(c("site_a", "site_b", "site_c"), NULL))
 hist <- pam_as_count_history(counts, species = "Example species")
 hist$y
+#>        1 2 3 4
+#> site_a 0 1 4 1
+#> site_b 2 0 0 1
+#> site_c 5 3 2 0
 ```

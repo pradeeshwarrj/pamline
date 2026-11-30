@@ -4,7 +4,14 @@
 \alias{pam_plot_activity}
 \title{Plot activity patterns}
 \usage{
-pam_plot_activity(activity, species = NULL, relative = FALSE)
+pam_plot_activity(
+  activity,
+  species = NULL,
+  relative = FALSE,
+  kind = c("density", "bars"),
+  bw = 1,
+  min_events = 10
+)
 }
 \arguments{
 \item{activity}{A pooled table from \code{pam_activity(by_site = FALSE)}.}
@@ -12,16 +19,28 @@ pam_plot_activity(activity, species = NULL, relative = FALSE)
 \item{species}{Optional species (scientific or common name as in the table)
 to plot; \code{NULL} plots all.}
 
-\item{relative}{If \code{TRUE}, plot \code{relative_activity} (1 = the species' peak)
-instead of detections per recorded hour, so species can be compared by
-timing.}
+\item{relative}{If \code{TRUE}, plot each species relative to its own peak (1 =
+the peak) so species can be compared by timing; for days, weeks and months
+and for bars this is \code{relative_activity}. Otherwise the curve is the activity
+density (area 1), or detections per recorded hour for bars and lines.}
+
+\item{kind}{For hour tables: \code{"density"} (default) for the smooth curve or
+\code{"bars"} for one bar per hour. Ignored for days, weeks and months.}
+
+\item{bw}{Smoothing of the density curve in hours (see
+\code{\link[=pam_activity_density]{pam_activity_density()}}).}
+
+\item{min_events}{Density curves of species with fewer detections than this
+are dashed, because they say little.}
 }
 \value{
 A ggplot object.
 }
 \description{
-Draws the result of \code{\link[=pam_activity]{pam_activity()}} with one panel per species: bars for the
-hour of the day, a line for days, weeks and months.
+Draws the result of \code{\link[=pam_activity]{pam_activity()}} with one panel per species. For the hour
+of the day the default is a smooth kernel density curve (see
+\code{\link[=pam_activity_density]{pam_activity_density()}}); bars are still available with \code{kind = "bars"}.
+Days, weeks and months are drawn as a line.
 }
 \examples{
 ex <- pam_example_project()
@@ -31,4 +50,7 @@ proc <- suppressMessages(pam_process_detections(ex$cfg))
 act <- suppressMessages(pam_activity(ex$cfg, by = "hour"))
 p <- pam_plot_activity(act)
 class(p)
+}
+\seealso{
+\code{\link[=pam_activity_density]{pam_activity_density()}}, \code{\link[=pam_plot_heatmap]{pam_plot_heatmap()}}
 }

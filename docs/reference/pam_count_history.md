@@ -107,4 +107,7 @@ proc <- suppressMessages(pam_process_detections(ex$cfg))
 sp <- unique(proc$clean$scientific_name)[1]
 hist <- suppressMessages(pam_count_history(ex$cfg, species = sp))
 hist$y
+#>       2026-04-05 2026-04-06
+#> G0059          2         NA
+#> G0110         NA          2
 ```

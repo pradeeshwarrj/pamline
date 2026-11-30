@@ -13,7 +13,8 @@ utils::globalVariables(c("obs_row", "rel", "eventStart", "eventEnd", "ve", "vs",
                          "deploy_start", "retrieve_end", "duration_s", "sample_rate",
                          "channels", "bits", "scientific_name", "confidence", "vid",
                          "locationID", "filePath", "filePublic", "mediaComments", "x.obs_row",
-                         "i.verdict", "i.reviewer", "i.reviewed_at", "i.vid"))
+                         "i.verdict", "i.reviewer", "i.reviewed_at", "i.vid", "title", "email",
+                         "organization", "path", ".SD"))
 
 #' Format times as ISO 8601 with a UTC offset (internal)
 #'
@@ -393,6 +394,371 @@ pam_export_report <- function(tabs, cfg, out_dir) {
   invisible(NULL)
 }
 
+#' Does a value look like one of the Table Schema types? (internal)
+#'
+#' @param x Character vector of cell values (no missing values).
+#' @param type A Table Schema type name.
+#' @return Logical vector, `TRUE` where the value fits the type. Types that this
+#'   check does not know accept every value.
+#' @keywords internal
+#' @noRd
+pam_dp_fits_type <- function(x, type) {
+  switch(type,
+    integer = grepl("^[+-]?[0-9]+$", x),
+    number = !is.na(suppressWarnings(as.numeric(x))),
+    boolean = x %in% c("true", "false", "True", "False", "TRUE", "FALSE", "1", "0"),
+    datetime = grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?$", x),
+    date = grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", x),
+    rep(TRUE, length(x)))
+}
+
+#' Check a Data Package (datapackage.json and its CSV files)
+#'
+#' Checks a data package written by [pam_export_pamdp()] against the rules of
+#' the Frictionless Data Package and Table Schema specifications, without
+#' needing an internet connection or any other software. It checks the
+#' descriptor itself (names, paths, field definitions, primary and foreign keys)
+#' and, unless `check_data = FALSE`, that every CSV file really matches its
+#' schema: the header, the value of each cell for its type, required, unique and
+#' allowed values, primary keys, and that foreign keys point at existing rows.
+#'
+#' @param path The `datapackage.json` file, or the folder that contains it.
+#' @param check_data If `TRUE` (default), also read the CSV files and check them.
+#' @return A list with `valid` (`TRUE` or `FALSE`) and `problems` (a character
+#'   vector, empty when the package is valid). It is shown as a short message when
+#'   printed.
+#' @details
+#' This is an independent check written for pamline, not the official validator.
+#' It covers what the exported package uses, such as the field types `string`,
+#' `integer`, `number`, `boolean`, `date` and `datetime`, and the constraints
+#' `required`, `unique` and `enum`. For a check with the reference software, run
+#' `frictionless validate datapackage.json` (Python, see
+#' <https://framework.frictionlessdata.io>) on the same folder.
+#' @examples
+#' ex <- pam_example_project()
+#' res <- suppressMessages(pam_scan_audio(ex$cfg))
+#' proc <- suppressMessages(pam_process_detections(ex$cfg))
+#' out <- suppressMessages(pam_export_pamdp(ex$cfg, out_dir = file.path(ex$root, "pamdp")))
+#' pam_validate_datapackage(file.path(ex$root, "pamdp"))$valid
+#' @seealso [pam_export_pamdp()]
+#' @export
+pam_validate_datapackage <- function(path, check_data = TRUE) {
+  if (!is.character(path) || length(path) != 1L || is.na(path) || !nzchar(path)) {
+    rlang::abort("`path` must be a single path.")
+  }
+  if (!is.logical(check_data) || length(check_data) != 1L || is.na(check_data)) {
+    rlang::abort("`check_data` must be TRUE or FALSE.")
+  }
+  json <- if (dir.exists(path)) file.path(path, "datapackage.json") else path
+  if (!file.exists(json)) rlang::abort(sprintf("No datapackage.json found at %s.", path))
+  base <- dirname(json)
+  found <- new.env(parent = emptyenv())
+  found$problems <- character()
+  add <- function(...) found$problems <- c(found$problems, sprintf(...))
+  done <- function() structure(list(valid = length(found$problems) == 0L, problems = found$problems),
+                               class = "pam_datapackage_check")
+
+  pkg <- tryCatch(jsonlite::fromJSON(json, simplifyVector = FALSE), error = function(e) NULL)
+  if (!is.list(pkg)) {
+    add("datapackage.json is not valid JSON")
+    return(done())
+  }
+  name_ok <- function(x) is.character(x) && length(x) == 1L && grepl("^[a-z0-9._-]+$", x)
+  if (!name_ok(pkg$name)) add("the package `name` is missing or not lowercase letters, digits, '.', '_' and '-'")
+  for (lic in pkg$licenses) {
+    if (is.null(lic$name) && is.null(lic$path)) add("a license needs a `name` or a `path`")
+  }
+  for (ct in pkg$contributors) {
+    if (is.null(ct$title) && is.null(ct$givenName) && is.null(ct$familyName)) {
+      add("a contributor needs a `title`")
+    }
+  }
+  res <- pkg$resources
+  if (!is.list(res) || length(res) == 0L) {
+    add("the package has no `resources`")
+    return(done())
+  }
+  rnames <- vapply(res, function(r) if (is.character(r$name)) r$name[1] else NA_character_, "")
+  if (anyNA(rnames) || !all(vapply(rnames[!is.na(rnames)], name_ok, NA))) {
+    add("every resource needs a `name` of lowercase letters, digits, '.', '_' and '-'")
+  }
+  if (anyDuplicated(rnames[!is.na(rnames)])) add("resource names are not unique")
+
+  field_names <- function(r) vapply(r$schema$fields, function(f) as.character(f$name)[1], "")
+  tables <- list()
+  for (i in seq_along(res)) {
+    r <- res[[i]]; nm <- if (is.na(rnames[i])) sprintf("resource %d", i) else rnames[i]
+    rp <- r$path
+    if (!is.character(rp) || length(rp) != 1L) {
+      add("%s: `path` is missing", nm)
+      next
+    }
+    local_path <- !grepl("^[a-z]+://", rp)
+    if (local_path && (grepl("^/|^[A-Za-z]:|\\\\", rp) || grepl("(^|/)\\.\\.(/|$)", rp))) {
+      add("%s: `path` must be a relative path that stays inside the package (%s)", nm, rp)
+      next
+    }
+    file <- file.path(base, rp)
+    if (local_path && !file.exists(file)) add("%s: the file %s does not exist", nm, rp)
+    fields <- r$schema$fields
+    if (!is.list(fields) || length(fields) == 0L) {
+      add("%s: the schema has no `fields`", nm)
+      next
+    }
+    fn <- field_names(r)
+    if (anyDuplicated(fn)) add("%s: field names are not unique", nm)
+    known <- c("string", "number", "integer", "boolean", "object", "array", "date", "time",
+               "datetime", "year", "yearmonth", "duration", "geopoint", "geojson", "any")
+    for (f in fields) {
+      if (!is.null(f$type) && !f$type %in% known) add("%s: field %s has the unknown type '%s'", nm, f$name, f$type)
+    }
+    pk <- unlist(r$schema$primaryKey)
+    if (length(pk) && !all(pk %in% fn)) add("%s: primaryKey names a field that does not exist", nm)
+    if (local_path && file.exists(file)) tables[[nm]] <- list(file = file, fields = fields, fn = fn, pk = pk,
+                                                               fks = r$schema$foreignKeys)
+  }
+  for (i in seq_along(res)) {
+    nm <- rnames[i]
+    for (fk in res[[i]]$schema$foreignKeys) {
+      target <- fk$reference$resource
+      ti <- if (is.null(target) || !nzchar(target)) i else match(target, rnames)
+      tr <- if (is.na(ti)) NULL else res[[ti]]
+      if (is.null(tr)) {
+        add("%s: a foreign key points at the unknown resource '%s'", nm, target)
+        next
+      }
+      lf <- unlist(fk$fields); rf <- unlist(fk$reference$fields)
+      if (length(lf) != length(rf)) add("%s: a foreign key has a different number of local and referenced fields", nm)
+      if (!all(lf %in% field_names(res[[i]]))) add("%s: a foreign key names a field that does not exist", nm)
+      if (!all(rf %in% field_names(tr))) add("%s: a foreign key refers to a field that does not exist in '%s'", nm, target)
+    }
+  }
+  if (!isTRUE(check_data)) return(done())
+
+  data <- lapply(tables, function(t) {
+    tryCatch(data.table::fread(t$file, colClasses = "character", na.strings = "", encoding = "UTF-8"),
+             error = function(e) NULL)
+  })
+  for (nm in names(tables)) {
+    t <- tables[[nm]]; d <- data[[nm]]
+    if (is.null(d)) { add("%s: the CSV file cannot be read", nm); next }
+    if (!identical(names(d), t$fn)) {
+      add("%s: the CSV header (%s) does not match the schema fields (%s)", nm,
+          paste(utils::head(names(d), 4), collapse = ", "), paste(utils::head(t$fn, 4), collapse = ", "))
+      next
+    }
+    for (f in t$fields) {
+      v <- d[[f$name]]; present <- !is.na(v)
+      cons <- f$constraints
+      if (isTRUE(cons$required) && any(!present)) {
+        add("%s: %d rows have no %s", nm, sum(!present), f$name)
+      }
+      if (isTRUE(cons$unique) && anyDuplicated(v[present])) add("%s: %s is not unique", nm, f$name)
+      if (!is.null(f$type) && any(present)) {
+        bad <- !pam_dp_fits_type(v[present], f$type)
+        if (any(bad)) {
+          add("%s: %d values of %s are not a valid %s (for example '%s')", nm, sum(bad), f$name,
+              f$type, v[present][bad][1])
+        }
+      }
+      if (!is.null(cons$enum) && any(present)) {
+        bad <- !v[present] %in% unlist(cons$enum)
+        if (any(bad)) add("%s: %d values of %s are outside the allowed values (for example '%s')", nm,
+                          sum(bad), f$name, v[present][bad][1])
+      }
+    }
+    if (length(t$pk) && all(t$pk %in% names(d))) {
+      key <- do.call(paste, c(d[, t$pk, with = FALSE], sep = "\r"))
+      if (anyNA(d[, t$pk, with = FALSE])) add("%s: the primary key has empty values", nm)
+      if (anyDuplicated(key)) add("%s: the primary key is not unique", nm)
+    }
+    for (fk in t$fks) {
+      target <- fk$reference$resource
+      td <- if (is.null(target) || !nzchar(target)) d else data[[target]]
+      if (is.null(td)) next
+      lf <- unlist(fk$fields); rf <- unlist(fk$reference$fields)
+      if (length(lf) != length(rf) || !all(lf %in% names(d)) || !all(rf %in% names(td))) next
+      lv <- d[, lf, with = FALSE]; rv <- td[, rf, with = FALSE]
+      have <- stats::complete.cases(lv)
+      miss <- !(do.call(paste, c(lv[have], sep = "\r")) %in% do.call(paste, c(rv, sep = "\r")))
+      if (any(miss)) {
+        add("%s: %d rows have a %s that is not in %s", nm, sum(miss), paste(lf, collapse = "+"), target)
+      }
+    }
+  }
+  done()
+}
+
+#' @export
+print.pam_datapackage_check <- function(x, ...) {
+  if (x$valid) {
+    cat("The data package is valid.\n")
+  } else {
+    cat(sprintf("The data package has %d problem(s):\n", length(x$problems)))
+    cat(paste0("  - ", x$problems, "\n"), sep = "")
+  }
+  invisible(x)
+}
+
+#' Escape text for XML (internal)
+#' @keywords internal
+#' @noRd
+pam_xml_escape <- function(x) {
+  x <- gsub("&", "&amp;", as.character(x), fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  x <- gsub(">", "&gt;", x, fixed = TRUE)
+  gsub("\"", "&quot;", x, fixed = TRUE)
+}
+
+#' Term addresses of the occurrence columns (internal)
+#' @param cols Column names of the occurrence table.
+#' @return Named character vector of term URIs, in the order of `cols`.
+#' @keywords internal
+#' @noRd
+pam_dwc_terms <- function(cols) {
+  dwc <- c("occurrenceID", "basisOfRecord", "occurrenceStatus", "scientificName", "eventID",
+           "eventDate", "decimalLatitude", "decimalLongitude", "geodeticDatum", "locationID",
+           "habitat", "samplingProtocol", "identifiedBy", "identificationVerificationStatus",
+           "identificationRemarks", "associatedMedia")
+  uri <- c(stats::setNames(paste0("http://rs.tdwg.org/dwc/terms/", dwc), dwc),
+           license = "http://purl.org/dc/terms/license")
+  unknown <- setdiff(cols, names(uri))
+  if (length(unknown)) rlang::abort(sprintf("No Darwin Core term is known for: %s.", paste(unknown, collapse = ", ")))
+  uri[cols]
+}
+
+#' The meta.xml of a Darwin Core Archive (internal)
+#' @param cols Column names of occurrence.csv, with `occurrenceID` first.
+#' @param file Name of the data file.
+#' @return Character vector of lines.
+#' @keywords internal
+#' @noRd
+pam_dwca_meta <- function(cols, file = "occurrence.csv") {
+  terms <- pam_dwc_terms(cols)
+  c("<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<archive xmlns=\"http://rs.tdwg.org/dwc/text/\" metadata=\"eml.xml\">",
+    paste0("  <core encoding=\"UTF-8\" fieldsTerminatedBy=\",\" linesTerminatedBy=\"\\n\" ",
+           "fieldsEnclosedBy=\"&quot;\" ignoreHeaderLines=\"1\" ",
+           "rowType=\"http://rs.tdwg.org/dwc/terms/Occurrence\">"),
+    sprintf("    <files><location>%s</location></files>", pam_xml_escape(file)),
+    "    <id index=\"0\"/>",
+    sprintf("    <field index=\"%d\" term=\"%s\"/>", seq_along(cols)[-1] - 1L, terms[-1]),
+    "  </core>", "</archive>")
+}
+
+#' People for the metadata, from the `contributors` argument (internal)
+#'
+#' @param contributors `NULL`, a data frame, or a list of lists with fields such
+#'   as `title`, `email`, `organization`, `role` and `path`.
+#' @return A data.table with the columns `title`, `email`, `organization`, `path`
+#'   (`NA` where unknown), one row per person.
+#' @keywords internal
+#' @noRd
+pam_contributors_table <- function(contributors) {
+  cols <- c("title", "email", "organization", "path")
+  if (is.null(contributors) || length(contributors) == 0L) {
+    return(data.table::as.data.table(stats::setNames(rep(list(character()), 4L), cols)))
+  }
+  d <- if (is.data.frame(contributors)) data.table::as.data.table(contributors) else
+    data.table::rbindlist(lapply(contributors, function(x) data.table::as.data.table(as.list(x))), fill = TRUE)
+  for (cl in setdiff(cols, names(d))) data.table::set(d, j = cl, value = NA_character_)
+  d <- d[, lapply(.SD, as.character), .SDcols = cols]
+  d[!(is.na(title) & is.na(organization))]
+}
+
+#' One person or organization as an EML responsible party (internal)
+#' @param tag `creator`, `metadataProvider` or `contact`.
+#' @param p One row of [pam_contributors_table()].
+#' @keywords internal
+#' @noRd
+pam_eml_party <- function(tag, p) {
+  out <- sprintf("    <%s>", tag)
+  if (!is.na(p$title)) {
+    parts <- strsplit(trimws(p$title), "\\s+")[[1]]
+    sur <- parts[length(parts)]
+    given <- if (length(parts) > 1L) paste(parts[-length(parts)], collapse = " ") else NA_character_
+    out <- c(out, "      <individualName>",
+             if (!is.na(given)) sprintf("        <givenName>%s</givenName>", pam_xml_escape(given)),
+             sprintf("        <surName>%s</surName>", pam_xml_escape(sur)),
+             "      </individualName>")
+  }
+  if (!is.na(p$organization)) {
+    out <- c(out, sprintf("      <organizationName>%s</organizationName>", pam_xml_escape(p$organization)))
+  }
+  if (!is.na(p$email)) {
+    out <- c(out, sprintf("      <electronicMailAddress>%s</electronicMailAddress>", pam_xml_escape(p$email)))
+  }
+  orcid <- if (!is.na(p$path)) regmatches(p$path, regexpr("[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]", p$path)) else character()
+  if (length(orcid) == 1L && grepl("orcid\\.org", p$path)) {
+    out <- c(out, sprintf("      <userId directory=\"https://orcid.org/\">%s</userId>", orcid))
+  }
+  c(out, sprintf("    </%s>", tag))
+}
+
+#' The eml.xml of a Darwin Core Archive (internal)
+#'
+#' @param title,abstract Dataset title and description.
+#' @param license License name, or `NULL`.
+#' @param people Table from [pam_contributors_table()] (at least one row).
+#' @param lat,lon Latitudes and longitudes of the deployments.
+#' @param dates Start and end of the recording period as dates (`NA` if unknown).
+#' @param n_sites Number of recording locations.
+#' @return Character vector of lines.
+#' @keywords internal
+#' @noRd
+pam_dwca_eml <- function(title, abstract, license, people, lat, lon, dates, n_sites) {
+  rights <- c(CC0 = "https://creativecommons.org/publicdomain/zero/1.0/",
+              `CC0-1.0` = "https://creativecommons.org/publicdomain/zero/1.0/",
+              `CC-BY-4.0` = "https://creativecommons.org/licenses/by/4.0/",
+              `CC-BY-NC-4.0` = "https://creativecommons.org/licenses/by-nc/4.0/")
+  contact <- people[!is.na(email)][1L]
+  if (!nrow(contact)) contact <- people[1L]
+  lines <- c(
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    paste0("<eml:eml xmlns:eml=\"https://eml.ecoinformatics.org/eml-2.2.0\" ",
+           "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" ",
+           "xsi:schemaLocation=\"https://eml.ecoinformatics.org/eml-2.2.0 https://rs.gbif.org/schema/eml-gbif-profile/1.3/eml.xsd\" ",
+           sprintf("packageId=\"pamline-%s\" system=\"pamline\" scope=\"system\" xml:lang=\"eng\">",
+                   format(Sys.time(), "%Y%m%d%H%M%S", tz = "UTC"))),
+    "  <dataset>",
+    sprintf("    <title>%s</title>", pam_xml_escape(title)),
+    unlist(lapply(seq_len(nrow(people)), function(i) pam_eml_party("creator", people[i]))),
+    pam_eml_party("metadataProvider", contact),
+    sprintf("    <pubDate>%s</pubDate>", format(Sys.Date())),
+    "    <language>eng</language>",
+    sprintf("    <abstract><para>%s</para></abstract>", pam_xml_escape(abstract)))
+  if (!is.null(license) && !is.na(license)) {
+    url <- rights[license]
+    lines <- c(lines, "    <intellectualRights>", if (!is.na(url)) {
+      sprintf("      <para>This work is licensed under <ulink url=\"%s\"><citetitle>%s</citetitle></ulink>.</para>",
+              url, pam_xml_escape(license))
+    } else sprintf("      <para>License: %s.</para>", pam_xml_escape(license)),
+    "    </intellectualRights>")
+  }
+  lines <- c(lines, "    <coverage>")
+  if (length(lat) && !anyNA(c(lat, lon))) {
+    lines <- c(lines,
+      "      <geographicCoverage>",
+      sprintf("        <geographicDescription>%d recording location%s</geographicDescription>",
+              n_sites, if (n_sites == 1L) "" else "s"),
+      "        <boundingCoordinates>",
+      sprintf("          <westBoundingCoordinate>%s</westBoundingCoordinate>", format(min(lon), digits = 10)),
+      sprintf("          <eastBoundingCoordinate>%s</eastBoundingCoordinate>", format(max(lon), digits = 10)),
+      sprintf("          <northBoundingCoordinate>%s</northBoundingCoordinate>", format(max(lat), digits = 10)),
+      sprintf("          <southBoundingCoordinate>%s</southBoundingCoordinate>", format(min(lat), digits = 10)),
+      "        </boundingCoordinates>",
+      "      </geographicCoverage>")
+  }
+  if (!anyNA(dates)) {
+    lines <- c(lines,
+      "      <temporalCoverage>", "        <rangeOfDates>",
+      sprintf("          <beginDate><calendarDate>%s</calendarDate></beginDate>", format(dates[1])),
+      sprintf("          <endDate><calendarDate>%s</calendarDate></endDate>", format(dates[2])),
+      "        </rangeOfDates>", "      </temporalCoverage>")
+  }
+  c(lines, "    </coverage>", pam_eml_party("contact", contact), "  </dataset>", "</eml:eml>")
+}
+
 #' Export results as a pamDP data package
 #'
 #' Writes `deployments.csv`, `media.csv`, `observations.csv` and a
@@ -427,8 +793,11 @@ pam_export_report <- function(tabs, cfg, out_dir) {
 #'   `export$license` in the config. Nothing is assumed when it is not given.
 #' @param contributors Optional list (or data frame with columns such as
 #'   `title`, `role`, `path`) of people to list in `datapackage.json`.
-#' @return Invisibly, a list with the paths of the four files and the number of
-#'   rows written to each table.
+#' @param validate If `TRUE` (default), the written package is checked with
+#'   [pam_validate_datapackage()] and a warning lists any problems found.
+#' @return Invisibly, a list with the paths of the four files (`files`), the
+#'   number of rows written to each table (`rows`) and `valid` (the result of the
+#'   check, `NA` when `validate = FALSE`).
 #' @details
 #' ## What is filled in
 #' Deployments come from the deployment sheet: `deploymentID`, location (the
@@ -466,7 +835,7 @@ pam_export_report <- function(tabs, cfg, out_dir) {
 #' out <- suppressMessages(pam_export_pamdp(ex$cfg, out_dir = file.path(ex$root, "pamdp")))
 #' basename(unlist(out$files))
 #' out$rows
-#' @seealso [pam_export_darwincore()]
+#' @seealso [pam_export_darwincore()], [pam_validate_datapackage()]
 #' @export
 pam_export_pamdp <- function(cfg, run_id = cfg$birdnet$run_id,
                              out_dir = file.path(cfg$paths$outputs, "pamdp"),
@@ -474,9 +843,13 @@ pam_export_pamdp <- function(cfg, run_id = cfg$birdnet$run_id,
                              file_public = pam_or(cfg$export$file_public, FALSE),
                              media_url = cfg$export$media_url, classified_by = "BirdNET",
                              title = NULL, description = NULL,
-                             license = cfg$export$license, contributors = NULL) {
+                             license = cfg$export$license, contributors = NULL,
+                             validate = TRUE) {
   if (is.null(out_dir) || length(out_dir) != 1L || is.na(out_dir) || !nzchar(out_dir)) {
     rlang::abort("`out_dir` must be a single folder path.")
+  }
+  if (!is.logical(validate) || length(validate) != 1L || is.na(validate)) {
+    rlang::abort("`validate` must be TRUE or FALSE.")
   }
   tabs <- pam_pamdp_tables(cfg, run_id, use_validation, qc_only, file_public, media_url, classified_by)
   problems <- pam_check_pamdp(tabs)
@@ -499,9 +872,24 @@ pam_export_pamdp <- function(cfg, run_id = cfg$birdnet$run_id,
   }
   pam_write_datapackage(files$datapackage, title, description, license, contributors, run_id)
   pam_export_report(tabs, cfg, out_dir)
+  valid <- NA
+  if (isTRUE(validate)) {
+    check <- pam_validate_datapackage(out_dir)
+    valid <- check$valid
+    if (valid) {
+      pam_log("INFO", "datapackage.json and the CSV files pass the Data Package checks",
+              "09_export", cfg$paths$logs)
+    } else {
+      pam_log("WARN", sprintf("%d Data Package problems found", length(check$problems)),
+              "09_export", cfg$paths$logs)
+      rlang::warn(c("The data package was written, but the Data Package check found problems:",
+                    stats::setNames(check$problems, rep("x", length(check$problems)))))
+    }
+  }
   invisible(list(files = files,
                  rows = c(deployments = nrow(tabs$deployments), media = nrow(tabs$media),
-                          observations = nrow(tabs$observations))))
+                          observations = nrow(tabs$observations)),
+                 valid = valid))
 }
 
 #' Export detections as a Darwin Core occurrence table
@@ -513,7 +901,21 @@ pam_export_pamdp <- function(cfg, run_id = cfg$birdnet$run_id,
 #'
 #' @inheritParams pam_export_pamdp
 #' @param out_dir Folder to write to. Defaults to `darwincore` in `paths$outputs`.
-#' @return Invisibly, a list with the path of the file and its number of rows.
+#' @param archive If `TRUE`, also write `meta.xml` and `eml.xml`, which together
+#'   with `occurrence.csv` form a Darwin Core Archive that can be zipped and
+#'   uploaded to GBIF. Needs `contributors` (see below).
+#' @param title,description Title and description of the dataset, used in
+#'   `eml.xml`. `title` defaults to `export$title` in the config, then to a name
+#'   made from the project folder; `description` defaults to a one-sentence
+#'   summary of the exported data (sites, dates, number of occurrences).
+#' @param contributors For `archive = TRUE`: a data frame (or list of lists) of
+#'   the people who made the dataset, with columns `title` (the person's name),
+#'   and optionally `email`, `organization` and `path` (an ORCID address). Every
+#'   row becomes a creator; the first row with an email is the contact and
+#'   metadata provider.
+#' @return Invisibly, a list with the path of `occurrence.csv` (`file`), its
+#'   number of rows (`rows`) and, for an archive, the paths of `meta` and `eml`
+#'   (otherwise `NULL`).
 #' @details
 #' `basisOfRecord` is "MachineObservation" for classifier detections and
 #' "HumanObservation" for events you judged correct in Stage 5, with
@@ -525,8 +927,17 @@ pam_export_pamdp <- function(cfg, run_id = cfg$birdnet$run_id,
 #' Fields pamline does not know, such as `recordedBy` or the coordinate
 #' uncertainty, are left out and not guessed.
 #'
-#' This is the occurrence table only. A Darwin Core Archive for GBIF also needs
-#' a `meta.xml` and metadata (`eml.xml`), which publishing tools create.
+#' ## Darwin Core Archive
+#' With `archive = TRUE`, `meta.xml` describes the columns of `occurrence.csv`
+#' (the Darwin Core term of each) and `eml.xml` holds the dataset metadata in
+#' EML: title, creators, abstract, license, the bounding box of the recording
+#' locations and the recording period, all taken from your project or from the
+#' arguments. Nothing is invented: without a `license` the rights statement is
+#' left out (GBIF requires one, so set it before publishing). Zip the three files
+#' together to get the archive. The files are well formed and follow the
+#' structure GBIF reads, but they are not checked against GBIF's schema here, so
+#' run the archive through the GBIF data validator
+#' (<https://www.gbif.org/tools/data-validator>) before publishing.
 #' @references
 #' Wieczorek, J. et al. (2012). Darwin Core: an evolving community-developed
 #' biodiversity data standard. *PLoS ONE* 7: e29715.
@@ -538,6 +949,13 @@ pam_export_pamdp <- function(cfg, run_id = cfg$birdnet$run_id,
 #' out <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "dwc")))
 #' out$rows
 #' head(data.table::fread(out$file)[, c("occurrenceID", "scientificName", "basisOfRecord")], 3)
+#'
+#' # a full archive also needs the people behind the dataset
+#' people <- data.frame(title = "Asha Nair", email = "asha@example.org")
+#' arc <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "dwca"),
+#'                                               archive = TRUE, contributors = people,
+#'                                               license = "CC-BY-4.0"))
+#' basename(c(arc$file, arc$meta, arc$eml))
 #' @seealso [pam_export_pamdp()]
 #' @export
 pam_export_darwincore <- function(cfg, run_id = cfg$birdnet$run_id,
@@ -545,9 +963,18 @@ pam_export_darwincore <- function(cfg, run_id = cfg$birdnet$run_id,
                                   use_validation = TRUE, qc_only = FALSE,
                                   file_public = pam_or(cfg$export$file_public, FALSE),
                                   media_url = cfg$export$media_url, classified_by = "BirdNET",
-                                  license = cfg$export$license) {
+                                  license = cfg$export$license, archive = FALSE,
+                                  title = NULL, description = NULL, contributors = NULL) {
   if (is.null(out_dir) || length(out_dir) != 1L || is.na(out_dir) || !nzchar(out_dir)) {
     rlang::abort("`out_dir` must be a single folder path.")
+  }
+  if (!is.logical(archive) || length(archive) != 1L || is.na(archive)) {
+    rlang::abort("`archive` must be TRUE or FALSE.")
+  }
+  people <- pam_contributors_table(contributors)
+  if (archive && nrow(people) == 0L) {
+    rlang::abort(c("A Darwin Core Archive needs `contributors`: the people who made the dataset.",
+                   i = "Give a data frame with a `title` column (the name) and, if you can, `email`."))
   }
   tabs <- pam_pamdp_tables(cfg, run_id, use_validation, qc_only, file_public, media_url, classified_by)
   problems <- pam_check_pamdp(tabs)
@@ -583,7 +1010,35 @@ pam_export_darwincore <- function(cfg, run_id = cfg$birdnet$run_id,
   occ <- occ[, vapply(occ, function(col) !all(is.na(col)), logical(1)), with = FALSE]
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   path <- file.path(out_dir, "occurrence.csv")
-  data.table::fwrite(occ, path, na = "")
+  data.table::fwrite(occ, path, na = "", eol = "\n")     # meta.xml declares \n line ends
+  meta_path <- NULL; eml_path <- NULL
+  if (archive) {
+    if (is.null(title)) {
+      title <- pam_or(cfg$export$title,
+                      paste("Passive acoustic monitoring data:", basename(cfg$paths$project_root)))
+    }
+    span <- as.Date(substr(c(min(dp$deploymentStart, na.rm = TRUE), max(dp$deploymentEnd, na.rm = TRUE)), 1, 10))
+    if (is.null(description)) {
+      description <- sprintf(
+        "Passive acoustic monitoring detections from %d recording location%s%s: %d occurrence%s, classified by %s%s.",
+        nrow(dp), if (nrow(dp) == 1L) "" else "s",
+        if (anyNA(span)) "" else sprintf(" between %s and %s", span[1], span[2]),
+        nrow(occ), if (nrow(occ) == 1L) "" else "s", classified_by,
+        if (any(human)) " and, where marked, verified by a human reviewer" else "")
+    }
+    meta_path <- file.path(out_dir, "meta.xml"); eml_path <- file.path(out_dir, "eml.xml")
+    writeLines(pam_dwca_meta(names(occ), basename(path)), meta_path, useBytes = TRUE)
+    writeLines(pam_dwca_eml(title, description, license, people, dp$latitude, dp$longitude,
+                            span, nrow(dp)), eml_path, useBytes = TRUE)
+    if (is.null(license)) {
+      pam_log("WARN", "No license given: eml.xml has no rights statement, which GBIF requires",
+              "09_export", cfg$paths$logs)
+    }
+    if (!any(!is.na(people$email))) {
+      pam_log("WARN", "No contributor has an email address: GBIF needs a contact with one",
+              "09_export", cfg$paths$logs)
+    }
+  }
   pam_export_report(tabs, cfg, out_dir)
-  invisible(list(file = path, rows = nrow(occ)))
+  invisible(list(file = path, rows = nrow(occ), meta = meta_path, eml = eml_path))
 }

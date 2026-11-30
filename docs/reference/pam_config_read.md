@@ -35,5 +35,7 @@ holds the config file, not the working directory. The template uses
 ex <- pam_example_project()
 cfg <- pam_config_read(ex$config)
 cfg$birdnet$run_id
+#> [1] "run01"
 cfg$paths$audio_standardized
+#> [1] "C:/Users/ADMIN/AppData/Local/Temp/RtmpYvFLEF/pamline_example_585c34561066/data/standardized"
 ```

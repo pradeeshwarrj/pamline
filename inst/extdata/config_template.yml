@@ -138,6 +138,7 @@ calibration:                         # Stage 5c: logistic regression of correct/
   target_precision: 0.9              # probability that a detection at the threshold is correct
   min_judged: 30                     # judged samples a species needs for its own model
   min_per_class: 5                   # correct and incorrect samples each species needs
+  own_max_p: 0.05                    # a species' own model needs a slope with p below this
   score_scale: "logit"               # "logit" (log-odds of the score) or "raw"
 
 recall:

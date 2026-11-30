@@ -30,4 +30,8 @@ A data.table with `low` and `high` (NA where `n` is 0).
 
 ``` r
 pam_wilson_ci(c(18, 5), c(25, 5))
+#>          low      high
+#>        <num>     <num>
+#> 1: 0.5242339 0.8571615
+#> 2: 0.5655175 1.0000000
 ```

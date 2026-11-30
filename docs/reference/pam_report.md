@@ -76,5 +76,6 @@ if (requireNamespace("rmarkdown", quietly = TRUE) && rmarkdown::pandoc_available
   files <- suppressMessages(pam_report(ex$cfg, formats = "html"))
   basename(files)
 }
+#> [1] "report_run01.html"
 # }
 ```

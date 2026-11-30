@@ -23,6 +23,7 @@ params:
   recall: NULL
   occupancy: NULL
   activity_hour: NULL
+  activity_density: NULL
   activity_week: NULL
   richness_sites: NULL
   richness_estimates: NULL
@@ -45,7 +46,32 @@ has_prec    <- !is.null(params$precision)       && is.data.frame(params$precisio
 has_recall  <- !is.null(params$recall)          && is.data.frame(params$recall)          && nrow(params$recall)          > 0
 has_occ     <- !is.null(params$occupancy)       && is.data.frame(params$occupancy)       && nrow(params$occupancy)       > 0
 has_thr     <- !is.null(params$thresholds)      && is.data.frame(params$thresholds)      && nrow(params$thresholds)      > 0
+has_dens    <- !is.null(params$activity_density) && is.data.frame(params$activity_density) && nrow(params$activity_density) > 0
 top_species <- character()
+
+# A smooth activity curve over the 24 hours; gaps where nothing was recorded nearby,
+# dashed when it rests on few detections.
+draw_density <- function(d, main) {
+  d <- d[order(d$hour), ]
+  x <- c(d$hour, 24)
+  y <- c(d$density, d$density[1])
+  ok <- !is.na(y)
+  plot(x, y, type = "n", xlim = c(0, 24), ylim = c(0, max(y, na.rm = TRUE) * 1.05),
+       xaxt = "n", xlab = "Hour of day", ylab = "Activity density", main = main, cex.main = 0.9)
+  axis(1, at = seq(0, 24, by = 3))
+  if (!any(ok)) return(invisible(NULL))
+  runs <- rle(ok)
+  ends <- cumsum(runs$lengths)
+  starts <- ends - runs$lengths + 1
+  lty <- if (isTRUE(d$reliable[1])) 1 else 2
+  for (i in which(runs$values)) {
+    idx <- starts[i]:ends[i]
+    polygon(c(x[idx[1]], x[idx], x[idx[length(idx)]]), c(0, y[idx], 0),
+            col = grDevices::adjustcolor("steelblue", 0.25), border = NA)
+    lines(x[idx], y[idx], lwd = 2, col = "steelblue", lty = lty)
+  }
+  invisible(NULL)
+}
 ```
 
 # Overview
@@ -120,13 +146,18 @@ has_hourly <- !is.null(params$hourly_pattern) &&
 ```
 
 ```{r hourly-plot, eval=has_hourly, fig.width=8, fig.height=4}
-hp <- params$hourly_pattern
-plot(hp$hour, hp$n,
-     type = "h", lwd = 3, col = "darkorange",
-     xlab = "Hour of day", ylab = "Detections",
-     main = "Detection activity by hour",
-     xaxt = "n")
-axis(1, at = seq(0, 23, by = 2))
+all_curve <- if (has_dens) params$activity_density[params$activity_density$species == "All species", ] else NULL
+if (!is.null(all_curve) && nrow(all_curve) > 0) {
+  draw_density(all_curve, "Detection activity by hour (all species)")
+} else {
+  hp <- params$hourly_pattern
+  plot(hp$hour, hp$n,
+       type = "h", lwd = 3, col = "darkorange",
+       xlab = "Hour of day", ylab = "Detections",
+       main = "Detection activity by hour",
+       xaxt = "n")
+  axis(1, at = seq(0, 23, by = 2))
+}
 ```
 
 ---
@@ -193,18 +224,27 @@ if (has_act) {
 cat("Activity is the number of detected events per hour of recording, so",
     "periods and sites recorded for different lengths of time can be compared.",
     "It describes how much a species calls, not how many animals there are.",
-    "The six most detected species are shown.\n\n")
+    "The six most detected species are shown.",
+    "The pattern over the day is a smooth curve (a circular kernel density, so",
+    "23:00 and 01:00 are neighbors) that is corrected for the time recorded in",
+    "each hour. Its area is 1, so species can be compared by when they are active.",
+    "A dashed curve rests on fewer than 10 detections and says little.\n\n")
 ```
 
 ```{r act-hour, eval=has_act && length(top_species) > 0, fig.width=8, fig.height=6}
 act_h <- params$activity_hour
 op <- par(mfrow = c(ceiling(length(top_species) / 2), 2), mar = c(4, 4, 2, 1))
 for (sp in top_species) {
-  one <- act_h[act_h$species == sp, ]
-  vals <- ifelse(is.na(one$detections_per_hour), 0, one$detections_per_hour)
-  barplot(vals, names.arg = one$period, col = "steelblue", cex.main = 0.9,
-          main = sub("_.*", "", sp), xlab = "Hour of day",
-          ylab = "Detections per recorded hour")
+  if (has_dens && any(params$activity_density$species == sp)) {
+    draw_density(params$activity_density[params$activity_density$species == sp, ],
+                 sub("_.*", "", sp))
+  } else {
+    one <- act_h[act_h$species == sp, ]
+    vals <- ifelse(is.na(one$detections_per_hour), 0, one$detections_per_hour)
+    barplot(vals, names.arg = one$period, col = "steelblue", cex.main = 0.9,
+            main = sub("_.*", "", sp), xlab = "Hour of day",
+            ylab = "Detections per recorded hour")
+  }
 }
 par(op)
 ```

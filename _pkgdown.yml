@@ -113,6 +113,7 @@ reference:
     contents:
       - pam_calibrate
       - pam_plot_calibration
+      - pam_calibrated_probability
 
   - title: "Stage 5b — Recall"
     contents:
@@ -139,6 +140,9 @@ reference:
       - pam_detection_table
       - pam_activity
       - pam_plot_activity
+      - pam_activity_density
+      - pam_activity_grid
+      - pam_plot_heatmap
       - pam_richness
       - pam_plot_richness
 
@@ -164,6 +168,7 @@ reference:
     contents:
       - pam_export_pamdp
       - pam_export_darwincore
+      - pam_validate_datapackage
 
   - title: "Standalone tool — BirdNET model training (not a workflow stage)"
     desc: >

@@ -238,3 +238,133 @@ test_that("the config checks the calibration block", {
   expect_error(pam_config_validate(list(calibration = list(min_judged = 0))), "min_judged")
   expect_error(pam_config_validate(list(calibration = list(score_scale = "foo"))), "score_scale")
 })
+
+# ---- Stage 5c extras: AUC, status, counts, significant slope, probabilities, plot files ----
+
+test_that("the AUC is the chance that a correct detection scores above an incorrect one", {
+  expect_equal(pamline:::pam_calib_auc(c(1, 2, 3, 4), c(0, 0, 1, 1)), 1)
+  expect_equal(pamline:::pam_calib_auc(c(4, 3, 2, 1), c(0, 0, 1, 1)), 0)
+  expect_equal(pamline:::pam_calib_auc(c(1, 1, 1, 1), c(0, 0, 1, 1)), 0.5)        # ties count half
+  expect_equal(pamline:::pam_calib_auc(c(1, 3, 2, 4), c(0, 1, 0, 1)), 1)
+  expect_equal(pamline:::pam_calib_auc(c(1, 2, 3), c(1, 1, 1)), NA_real_)
+  # it agrees with the definition by all pairs
+  d <- sim_val(60, -1, 1.5, seed = 8)
+  y <- as.integer(d$verdict == "correct"); x <- d$confidence
+  pairs <- outer(x[y == 1], x[y == 0], ">") + 0.5 * outer(x[y == 1], x[y == 0], "==")
+  expect_equal(pamline:::pam_calib_auc(x, y), mean(pairs))
+})
+
+test_that("a strong curve has a high AUC and the models table carries it", {
+  fit <- pamline:::pam_fit_calibration(sim_val(800, -1, 1.5), "logit", 30, 5)
+  expect_true("auc" %in% names(fit$models))
+  expect_gt(fit$models[scientific_name == "Sp A", auc], 0.6)
+  expect_lte(fit$models[scientific_name == "Sp A", auc], 1)
+  # not computed when no model could be considered
+  few <- pamline:::pam_fit_calibration(sim_val(10, -1, 1.5), "logit", 30, 5)
+  expect_true(is.na(few$models$auc[1]))
+})
+
+test_that("an own model needs a significant slope; the pooled model is not held to it", {
+  weak <- rbind(sim_val(50, 1.5, 0.25, "Sp A", seed = 3))
+  loose <- pamline:::pam_fit_calibration(weak, "logit", 30, 5, own_max_p = Inf)
+  expect_equal(loose$models[scientific_name == "Sp A", status], "ok")
+  expect_gt(loose$models[scientific_name == "Sp A", slope_p], 0.05)
+  strict <- pamline:::pam_fit_calibration(weak, "logit", 30, 5, own_max_p = 0.05)
+  expect_equal(strict$models[scientific_name == "Sp A", status], "weak_slope")
+  expect_equal(strict$models[scientific_name == "ALL", status], "ok")          # pooled unchanged
+  expect_true(is.na(pamline:::pam_calib_solve(strict$fits[["Sp A"]], 0.9)$threshold))
+  # a clear relationship passes
+  good <- pamline:::pam_fit_calibration(sim_val(800, -1, 1.5), "logit", 30, 5, own_max_p = 0.05)
+  expect_equal(good$models[scientific_name == "Sp A", status], "ok")
+})
+
+test_that("pam_calibrate reports status, counts and AUC per species, and applies own_max_p", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  cfg <- mock_cfg()
+  th <- suppressMessages(pam_calibrate(cfg))$thresholds
+  expect_true(all(c("model_status", "n_correct", "n_incorrect", "auc") %in% names(th)))
+  expect_equal(th[scientific_name == "Sp A", model_status], "ok")
+  expect_equal(th[scientific_name == "Sp B", model_status], "too_few")
+  expect_equal(th[scientific_name == "Sp C", model_status], "none")             # never reviewed
+  expect_equal(th[scientific_name == "Sp D", model_status], "separation")
+  expect_equal(th[scientific_name == "Sp E", model_status], "too_few")                # only 10 judged
+  a <- th[scientific_name == "Sp A"]
+  expect_equal(a$n_correct + a$n_incorrect, a$n_judged)
+  expect_equal(th[scientific_name == "Sp E", c(n_correct, n_incorrect)], c(10L, 0L))
+  expect_equal(th[scientific_name == "Sp C", c(n_correct, n_incorrect)], c(0L, 0L))
+  expect_gt(a$auc, 0.6)
+  expect_true(is.na(th[scientific_name == "Sp C", auc]))
+
+  # with weak data and the default rule, the species falls back; with Inf it keeps its model
+  weak <- sim_val(50, 1.5, 0.25, "Sp A", seed = 3)
+  weak_pool <- data.table::data.table(scientific_name = "Sp A",
+                                      confidence = withr::with_seed(5, stats::runif(100, 0.3, 0.99)))
+  testthat::local_mocked_bindings(pam_validation_import = function(...) weak,
+                                  pam_validation_pool = function(...) weak_pool)
+  strict <- suppressMessages(pam_calibrate(cfg))$thresholds
+  expect_equal(strict$model_status, "weak_slope")
+  expect_equal(strict$method, "default")
+  expect_match(strict$reason, "weak_slope")
+  loose <- suppressMessages(pam_calibrate(cfg, own_max_p = Inf))$thresholds
+  expect_equal(loose$model_status, "ok")
+  expect_equal(loose$method, "logistic")
+  expect_error(pam_calibrate(cfg, own_max_p = 0), "own_max_p")
+  expect_error(pam_calibrate(cfg, own_max_p = "a"), "own_max_p")
+  # the config sets the default
+  cfg2 <- mock_cfg(calibration = list(own_max_p = 1))
+  expect_equal(suppressMessages(pam_calibrate(cfg2))$thresholds$method, "logistic")
+})
+
+test_that("pam_calibrated_probability uses each species' own model, the pooled one, or none", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  cal <- suppressMessages(pam_calibrate(mock_cfg(), pooled_fallback = TRUE))
+  det <- data.frame(scientific_name = c("Sp A", "Sp A", "Sp A", "Sp B", "Sp Z"),
+                    confidence = c(0.4, 0.7, 0.95, 0.8, 0.8))
+  out <- pam_calibrated_probability(cal, det)
+  expect_equal(nrow(out), 5L)
+  expect_true(all(c("p_correct", "p_model") %in% names(out)))
+  expect_equal(out$p_model[1:3], rep("logistic", 3))
+  expect_true(all(diff(out$p_correct[1:3]) > 0))                                # rises with the score
+  m <- cal$models[scientific_name == "Sp A"]
+  expect_equal(out$p_correct[2], stats::plogis(m$intercept + m$slope * stats::qlogis(0.7)))
+  expect_equal(out$p_model[4], "pooled")                                         # Sp B: no own model
+  mp <- cal$models[scientific_name == "ALL"]
+  expect_equal(out$p_correct[4], stats::plogis(mp$intercept + mp$slope * stats::qlogis(0.8)))
+  expect_equal(out$p_model[5], "none")                                           # unknown species: no model
+  # without the pooled fallback they have no model, so no probability
+  cal0 <- suppressMessages(pam_calibrate(mock_cfg()))
+  out0 <- pam_calibrated_probability(cal0, det)
+  expect_true(all(is.na(out0$p_correct[4:5])))
+  expect_equal(out0$p_model[4:5], c("none", "none"))
+  # below the lowest reviewed score there is no extrapolation
+  low <- pam_calibrated_probability(cal0, data.frame(scientific_name = "Sp A", confidence = 0.05))
+  expect_true(is.na(low$p_correct))
+  expect_equal(nrow(pam_calibrated_probability(cal0, det[0, ])), 0L)
+  expect_error(pam_calibrated_probability(list(), det), "pam_calibrate")
+  expect_error(pam_calibrated_probability(cal0, data.frame(a = 1)), "scientific_name")
+})
+
+test_that("write = TRUE saves one plot per fitted model; plots = FALSE and write = FALSE do not", {
+  inp <- mock_inputs()
+  testthat::local_mocked_bindings(pam_validation_import = function(...) inp$val,
+                                  pam_validation_pool = function(...) inp$pool)
+  cfg <- mock_cfg()
+  plot_dir <- file.path(cfg$paths$detections, "r1", "validation", "calibration_plots")
+  suppressMessages(pam_calibrate(cfg))
+  expect_false(dir.exists(plot_dir))
+  suppressMessages(pam_calibrate(cfg, write = TRUE, plots = FALSE))
+  expect_false(dir.exists(plot_dir))
+  suppressMessages(pam_calibrate(cfg, write = TRUE))
+  expect_setequal(list.files(plot_dir), c("ALL.png", "Sp_A.png"))
+  expect_gt(file.size(file.path(plot_dir, "Sp_A.png")), 1000)
+})
+
+test_that("the config checks own_max_p", {
+  expect_silent(pam_config_validate(list(calibration = list(own_max_p = 0.05))))
+  expect_error(pam_config_validate(list(calibration = list(own_max_p = 0))), "own_max_p")
+  expect_error(pam_config_validate(list(calibration = list(own_max_p = 2))), "own_max_p")
+})

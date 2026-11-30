@@ -11,6 +11,8 @@
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/index.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pamline-package.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_activity.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_activity_density.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_add_qc.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_add_site_covariates.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_annotate.html</loc></url>
@@ -31,6 +33,7 @@
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_repeat.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_checkpoint_add.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_checkpoint_read.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployments.html</loc></url>
@@ -67,6 +70,7 @@
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_pending_batches.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_plot_heatmap.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_read_audio.html</loc></url>
@@ -101,6 +105,7 @@
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_validate.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_validation_export.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_validation_import.html</loc></url>

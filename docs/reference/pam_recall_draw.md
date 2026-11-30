@@ -40,4 +40,9 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 # run_id = NULL: sample all recordings (a real run would restrict to the files it processed)
 new <- suppressMessages(pam_recall_draw(ex$cfg, n = 4, run_id = NULL))
 as.data.frame(new)[, c("segment_id", "rel", "seg_start", "seg_end")]
+#>   segment_id                             rel seg_start seg_end
+#> 1          1 G0059/G0059_20260405_183004.wav         0       1
+#> 2          2 G0059/G0059_20260405_183004.wav         1       2
+#> 3          3 G0110/G0110_20260406_060004.wav         0       1
+#> 4          4 G0110/G0110_20260406_060000.wav         1       2
 ```

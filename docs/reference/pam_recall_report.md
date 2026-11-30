@@ -59,4 +59,5 @@ truth <- data.frame(segment_id = segments$segment_id,
 utils::write.csv(truth, file.path(gt_dir, "recall_annotations.csv"), row.names = FALSE)
 rep <- suppressMessages(pam_recall_report(ex$cfg))
 rep$n_segments
+#> [1] 12
 ```

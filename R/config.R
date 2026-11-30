@@ -155,6 +155,11 @@ pam_config_validate <- function(cfg) {
             sprintf("calibration$%s must be a number >= 1", key))
       }
     }
+    if (!is.null(cc$own_max_p)) {
+      chk(is.numeric(cc$own_max_p) && length(cc$own_max_p) == 1L && cc$own_max_p > 0 &&
+            cc$own_max_p <= 1,
+          "calibration$own_max_p must be a number above 0 and up to 1")
+    }
     if (!is.null(cc$score_scale)) {
       chk(length(cc$score_scale) == 1L && cc$score_scale %in% c("logit", "raw"),
           "calibration$score_scale must be \"logit\" or \"raw\"")

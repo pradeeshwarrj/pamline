@@ -48,4 +48,5 @@ results <- data.frame(sample_id = new$sample_id,
 utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
 metrics <- suppressMessages(pam_validation_report(ex$cfg))
 list.files(val_dir, pattern = "^precision")
+#> [1] "precision_by_cell.csv"      "precision_by_threshold.csv"
 ```

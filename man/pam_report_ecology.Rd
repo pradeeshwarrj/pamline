@@ -16,6 +16,8 @@ pam_report_ecology(cfg, run_id, data)
 \value{
 A named list: \code{activity_hour} and \code{activity_week}
 (detections per recorded hour by hour of day and by week),
+\code{activity_density} (the smooth activity curves of
+\code{pam_activity_density}, with an "All species" curve),
 \code{richness_sites}, \code{richness_estimates},
 \code{richness_accumulation} (see \code{pam_richness}) and
 \code{thresholds} (the species thresholds saved by

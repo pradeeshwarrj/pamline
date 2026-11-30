@@ -16,7 +16,8 @@ pam_export_pamdp(
   title = NULL,
   description = NULL,
   license = cfg$export$license,
-  contributors = NULL
+  contributors = NULL,
+  validate = TRUE
 )
 }
 \arguments{
@@ -55,10 +56,14 @@ the project folder.}
 
 \item{contributors}{Optional list (or data frame with columns such as
 \code{title}, \code{role}, \code{path}) of people to list in \code{datapackage.json}.}
+
+\item{validate}{If \code{TRUE} (default), the written package is checked with
+\code{\link[=pam_validate_datapackage]{pam_validate_datapackage()}} and a warning lists any problems found.}
 }
 \value{
-Invisibly, a list with the paths of the four files and the number of
-rows written to each table.
+Invisibly, a list with the paths of the four files (\code{files}), the
+number of rows written to each table (\code{rows}) and \code{valid} (the result of the
+check, \code{NA} when \code{validate = FALSE}).
 }
 \description{
 Writes \code{deployments.csv}, \code{media.csv}, \code{observations.csv} and a
@@ -115,5 +120,5 @@ exchange and archiving of camera trap data. \emph{Remote Sensing in Ecology and
 Conservation}. \doi{10.1002/rse2.374}
 }
 \seealso{
-\code{\link[=pam_export_darwincore]{pam_export_darwincore()}}
+\code{\link[=pam_export_darwincore]{pam_export_darwincore()}}, \code{\link[=pam_validate_datapackage]{pam_validate_datapackage()}}
 }

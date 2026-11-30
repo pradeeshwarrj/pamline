@@ -30,5 +30,6 @@ ckpt <- tempfile(fileext = ".txt")
 pam_checkpoint_add("a.wav", ckpt)
 pam_checkpoint_add("b.wav", ckpt)
 pam_checkpoint_read(ckpt)
+#> [1] "a.wav" "b.wav"
 unlink(ckpt)
 ```

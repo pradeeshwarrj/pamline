@@ -505,6 +505,14 @@ test_that("pam_report_data adds activity and richness tables when stages 1 and 4
   expect_equal(sum(data$activity_hour$n_detections), nrow(r$proc$clean))
   expect_false(is.null(data$activity_week))
   expect_equal(sum(data$activity_week$n_detections), nrow(r$proc$clean))
+  # the smooth activity curves, with one for all species together
+  expect_false(is.null(data$activity_density))
+  expect_true("All species" %in% data$activity_density$species)
+  expect_equal(unique(data$activity_density[species == "All species", n_detections]), nrow(r$proc$clean))
+  expect_true(all(setdiff(unique(data$activity_density$species), "All species") %in%
+                    data$activity_hour$species))
+  expect_equal(sum(data$activity_density[species == "All species", density], na.rm = TRUE) * 0.1, 1,
+               tolerance = 1e-9)
   expect_equal(sort(data$richness_sites$site_id), c("G0059", "G0110"))
   expect_equal(data$richness_estimates$n_sites, 2L)
   expect_equal(data$richness_accumulation$n_sites, 1:2)
@@ -516,7 +524,7 @@ test_that("pam_report_data leaves the ecological sections empty when inputs are 
                            validation = withr::local_tempdir(), occupancy = withr::local_tempdir(),
                            logs = withr::local_tempdir()))
   result <- suppressWarnings(pamline:::pam_report_data(cfg, "none"))
-  for (field in c("activity_hour", "activity_week", "richness_sites", "richness_estimates",
+  for (field in c("activity_hour", "activity_density", "activity_week", "richness_sites", "richness_estimates",
                   "richness_accumulation", "thresholds")) {
     expect_true(field %in% names(result))
     expect_null(result[[field]])
@@ -534,6 +542,20 @@ test_that("a failure in an ecological section is logged and does not stop the re
   expect_false(is.null(data$activity_hour))
   log_txt <- paste(readLines(file.path(r$ex$cfg$paths$logs, "08_report.log")), collapse = "\n")
   expect_match(log_txt, "Richness not added to the report: richness broke")
+})
+
+test_that("a failure in the activity density is logged and leaves the hourly table in place", {
+  r <- make_report_example()
+  testthat::local_mocked_bindings(
+    pam_activity_density = function(...) stop("density broke"),
+    .package = "pamline"
+  )
+  data <- suppressMessages(pam_report_data(r$ex$cfg, "run01"))
+  expect_null(data$activity_density)
+  expect_false(is.null(data$activity_hour))
+  expect_false(is.null(data$richness_sites))
+  log_txt <- paste(readLines(file.path(r$ex$cfg$paths$logs, "08_report.log")), collapse = "\n")
+  expect_match(log_txt, "Activity density not added to the report: density broke")
 })
 
 test_that("saved species thresholds are picked up by the report data", {
@@ -559,15 +581,17 @@ test_that("the Excel report has a sheet for each ecological table that exists", 
   pamline:::pam_report_excel(data, path)
   sheets <- openxlsx::getSheetNames(path)
   expect_true(all(c("Richness_Sites", "Richness_Estimates", "Species_Accumulation",
-                    "Activity_Hour", "Activity_Week", "Species_Thresholds") %in% sheets))
+                    "Activity_Hour", "Activity_Density", "Activity_Week", "Species_Thresholds") %in% sheets))
   without <- data
   without$richness_sites <- NULL
+  without$activity_density <- NULL
   without$thresholds <- data.table::data.table()
   path2 <- withr::local_tempfile(fileext = ".xlsx")
   pamline:::pam_report_excel(without, path2)
   sheets2 <- openxlsx::getSheetNames(path2)
   expect_false("Richness_Sites" %in% sheets2)
   expect_false("Species_Thresholds" %in% sheets2)
+  expect_false("Activity_Density" %in% sheets2)
   expect_true("Activity_Hour" %in% sheets2)
 })
 
@@ -586,4 +610,5 @@ test_that("the HTML report renders the richness and activity sections", {
   expect_match(html, "Species Richness and Diversity", fixed = TRUE)
   expect_match(html, "Activity Patterns", fixed = TRUE)
   expect_match(html, "Chao2 estimate", fixed = TRUE)
+  expect_match(html, "circular kernel density", fixed = TRUE)
 })

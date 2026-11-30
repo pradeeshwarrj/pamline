@@ -4,7 +4,7 @@
 # correct (Wood & Kahl 2024; Navine et al. 2024).
 
 utils::globalVariables(c("score", "p", "lower", "upper", "correct", "species_label",
-                         "threshold_line", "target_line", "n_events_kept"))
+                         "threshold_line", "target_line", "n_events_kept", "p_correct", "p_model"))
 
 #' Transform scores for the calibration model (internal)
 #'
@@ -33,20 +33,25 @@ pam_calib_score <- function(x, scale = c("logit", "raw")) {
 #' @param d Table with `x` (model-scale score) and `y` (1 = correct, 0 = incorrect).
 #' @param min_judged,min_per_class Minimum judged samples, and minimum samples
 #'   of each outcome, needed before a model is fitted.
-#' @return A one-row list with the coefficients and diagnostics. `status` is
-#'   "ok", "too_few", "one_outcome", "no_score_range", "separation",
-#'   "no_convergence" or "no_slope" (a slope that is not positive).
+#' @param max_p Largest p-value of the slope for which the model is accepted
+#'   (`Inf` accepts any slope).
+#' @return A one-row list with the coefficients and diagnostics, including the
+#'   area under the ROC curve `auc`. `status` is "ok", "too_few",
+#'   "one_outcome", "no_score_range", "separation", "no_convergence",
+#'   "no_slope" (a slope that is not positive) or "weak_slope" (a positive slope
+#'   that is not significant at `max_p`).
 #' @keywords internal
 #' @noRd
-pam_calib_fit_one <- function(d, min_judged, min_per_class) {
+pam_calib_fit_one <- function(d, min_judged, min_per_class, max_p = Inf) {
   n <- nrow(d); nc <- sum(d$y == 1); ni <- sum(d$y == 0)
   out <- list(n_judged = n, n_correct = nc, n_incorrect = ni, intercept = NA_real_,
-              slope = NA_real_, slope_se = NA_real_, slope_p = NA_real_,
+              slope = NA_real_, slope_se = NA_real_, slope_p = NA_real_, auc = NA_real_,
               x_min = if (n) min(d$x) else NA_real_, x_max = if (n) max(d$x) else NA_real_,
               vcov = matrix(NA_real_, 2, 2), status = "ok")
   if (n < min_judged) { out$status <- "too_few"; return(out) }
   if (min(nc, ni) < min_per_class) { out$status <- "one_outcome"; return(out) }
   if (length(unique(d$x)) < 3L) { out$status <- "no_score_range"; return(out) }
+  out$auc <- pam_calib_auc(d$x, d$y)
   flags <- new.env(parent = emptyenv()); flags$sep <- FALSE
   fit <- withCallingHandlers(
     tryCatch(stats::glm(y ~ x, data = d, family = stats::binomial()), error = function(e) NULL),
@@ -69,8 +74,26 @@ pam_calib_fit_one <- function(d, min_judged, min_per_class) {
     out$status <- "separation"
   } else if (out$slope <= 0) {
     out$status <- "no_slope"
+  } else if (is.finite(max_p) && (!is.finite(out$slope_p) || out$slope_p > max_p)) {
+    out$status <- "weak_slope"
   }
   out
+}
+
+#' Area under the ROC curve (internal)
+#'
+#' The probability that a correct detection scores higher than an incorrect one
+#' (the Mann-Whitney statistic; ties count one half).
+#'
+#' @param x Scores.
+#' @param y 1 for correct, 0 for incorrect.
+#' @return A number from 0 to 1, or `NA` when one outcome is missing.
+#' @keywords internal
+#' @noRd
+pam_calib_auc <- function(x, y) {
+  nc <- sum(y == 1); ni <- sum(y == 0)
+  if (nc == 0L || ni == 0L) return(NA_real_)
+  (sum(rank(x)[y == 1]) - nc * (nc + 1) / 2) / (nc * ni)
 }
 
 #' Fit the calibration models, one per species and one pooled (internal)
@@ -83,6 +106,8 @@ pam_calib_fit_one <- function(d, min_judged, min_per_class) {
 #' @param score_scale `"logit"` (the default) or `"raw"`.
 #' @param min_judged Minimum judged samples for a model.
 #' @param min_per_class Minimum samples of each outcome for a model.
+#' @param own_max_p Largest p-value of a species' slope for its own model to be
+#'   accepted. The pooled model ("ALL") is not subject to it.
 #' @return A list with `models` (a data.table with one row per species and a
 #'   final "ALL" row: counts, coefficients, `slope_p`, the observed score range
 #'   `score_min` and `score_max`, and `status`) and `fits` (the matching list
@@ -90,21 +115,24 @@ pam_calib_fit_one <- function(d, min_judged, min_per_class) {
 #' @keywords internal
 #' @noRd
 pam_fit_calibration <- function(val, score_scale = c("logit", "raw"), min_judged = 30,
-                                min_per_class = 5) {
+                                min_per_class = 5, own_max_p = Inf) {
   score_scale <- match.arg(score_scale)
   v <- data.table::as.data.table(val)
   v <- v[tolower(trimws(verdict)) %in% c("correct", "incorrect") & !is.na(confidence)]
   v <- v[, .(scientific_name, x = pam_calib_x(confidence, score_scale),
              y = as.integer(tolower(trimws(verdict)) == "correct"))]
   groups <- c(split(v, v$scientific_name), list(ALL = v))
-  fits <- lapply(groups, pam_calib_fit_one, min_judged = min_judged,
-                 min_per_class = min_per_class)
+  fits <- lapply(names(groups), function(g) {
+    pam_calib_fit_one(groups[[g]], min_judged = min_judged, min_per_class = min_per_class,
+                      max_p = if (g == "ALL") Inf else own_max_p)
+  })
+  names(fits) <- names(groups)
   models <- data.table::rbindlist(lapply(names(fits), function(sp) {
     f <- fits[[sp]]
     data.table::data.table(
       scientific_name = sp, n_judged = f$n_judged, n_correct = f$n_correct,
       n_incorrect = f$n_incorrect, intercept = f$intercept, slope = f$slope,
-      slope_se = f$slope_se, slope_p = f$slope_p,
+      slope_se = f$slope_se, slope_p = f$slope_p, auc = f$auc,
       score_min = if (is.na(f$x_min)) NA_real_ else pam_calib_score(f$x_min, score_scale),
       score_max = if (is.na(f$x_max)) NA_real_ else pam_calib_score(f$x_max, score_scale),
       status = f$status)
@@ -170,6 +198,11 @@ pam_calib_solve <- function(fit, target, score_scale = "logit", conf = 0.95) {
 #'   needs for its own model. Defaults to `calibration$min_judged` (30).
 #' @param min_per_class Minimum number of correct and of incorrect samples a
 #'   species needs. Defaults to `calibration$min_per_class` (5).
+#' @param own_max_p Largest p-value of the slope for which a species' own model is
+#'   accepted (default 0.05, or `calibration$own_max_p`). A model whose slope is
+#'   not clearly different from zero cannot tell good detections from bad ones, so
+#'   its status is "weak_slope" and the species falls back like any other without a
+#'   model. Use `Inf` to accept any positive slope.
 #' @param conf Confidence level of the threshold interval.
 #' @param pooled_fallback If `TRUE`, a species without a usable model of its own
 #'   gets the threshold of the pooled model fitted on all species, provided
@@ -180,14 +213,22 @@ pam_calib_solve <- function(fit, target, score_scale = "logit", conf = 0.95) {
 #' @param write If `TRUE`, save `calibration_models.csv` and
 #'   `calibration_thresholds.csv` in `<detections>/<run_id>/validation/`.
 #'   Nothing is written by default.
+#' @param plots If `TRUE`, also save one calibration plot per species with a
+#'   fitted model, and one for the pooled model, as PNG files in
+#'   `<detections>/<run_id>/validation/calibration_plots/`. Defaults to `write`.
 #' @return A list:
 #'   * `thresholds`: one row per species with `scientific_name`, `threshold`,
 #'     `ci_low`, `ci_high`, `method` ("logistic", "pooled" or "default"),
 #'     `p_at_threshold` (fitted probability of being correct at the threshold),
 #'     `precision_est` (expected share of the kept events that are correct),
-#'     `n_events_kept`, `n_judged` and `reason`.
-#'   * `models`: the fitted coefficients and diagnostics per species and for
-#'     the pooled model ("ALL").
+#'     `n_events_kept`, `n_judged`, the reviewed counts `n_correct` and
+#'     `n_incorrect`, `model_status` (the status of the species' own model: "ok",
+#'     "too_few", "one_outcome", "no_score_range", "separation", "no_convergence",
+#'     "no_slope", "weak_slope", or "none" when the species was not reviewed),
+#'     `auc` (area under the ROC curve of the own model: how well the score
+#'     separates correct from incorrect detections, 0.5 = not at all) and `reason`.
+#'   * `models`: the fitted coefficients and diagnostics (including `auc`) per
+#'     species and for the pooled model ("ALL").
 #'   * `curve`: the fitted probability over the reviewed score range, with an
 #'     interval, for plotting.
 #'   * `data`: the judged samples used.
@@ -252,18 +293,22 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
                           score_scale = pam_or(cfg$calibration$score_scale, "logit"),
                           min_judged = pam_or(cfg$calibration$min_judged, 30),
                           min_per_class = pam_or(cfg$calibration$min_per_class, 5),
+                          own_max_p = pam_or(cfg$calibration$own_max_p, 0.05),
                           conf = 0.95, pooled_fallback = FALSE, pooled_max_p = 0.05,
-                          write = FALSE) {
+                          write = FALSE, plots = write) {
   stage <- "05c_calibration"; log_dir <- cfg$paths$logs
   if (!is.numeric(target) || length(target) != 1L || is.na(target) || target <= 0 || target >= 1) {
     rlang::abort("`target` must be a single number strictly between 0 and 1.")
   }
   score_scale <- match.arg(score_scale, c("logit", "raw"))
+  if (!is.numeric(own_max_p) || length(own_max_p) != 1L || is.na(own_max_p) || own_max_p <= 0) {
+    rlang::abort("`own_max_p` must be a single positive number (use Inf to accept any slope).")
+  }
   val <- pam_validation_import(cfg, run_id)
   pool <- pam_validation_pool(cfg, run_id)
   default <- pam_or(cfg$processing$min_confidence, 0.5)
 
-  fit <- pam_fit_calibration(val, score_scale, min_judged, min_per_class)
+  fit <- pam_fit_calibration(val, score_scale, min_judged, min_per_class, own_max_p)
   models <- fit$models
   pooled_fit <- fit$fits[["ALL"]]
   pooled_sol <- pam_calib_solve(pooled_fit, target, score_scale, conf)
@@ -319,7 +364,11 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
     data.table::data.table(
       scientific_name = sp, threshold = sol$threshold, ci_low = sol$ci_low,
       ci_high = sol$ci_high, method = method, p_at_threshold = p_at,
-      precision_est = prec, n_events_kept = nrow(ev), n_judged = nj, reason = reason)
+      precision_est = prec, n_events_kept = nrow(ev), n_judged = nj,
+      n_correct = if (is.null(own)) 0L else as.integer(own$n_correct),
+      n_incorrect = if (is.null(own)) 0L else as.integer(own$n_incorrect),
+      model_status = if (is.null(own)) "none" else own$status,
+      auc = if (is.null(own)) NA_real_ else own$auc, reason = reason)
   })
   thresholds <- data.table::rbindlist(rows)
   data.table::setorder(thresholds, scientific_name)
@@ -350,8 +399,77 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
     pam_write_csv_atomic(thresholds, file.path(out_dir, "calibration_thresholds.csv"))
     pam_log("INFO", sprintf("Calibration tables written to %s", out_dir), stage, log_dir)
   }
-  list(thresholds = thresholds[], models = models, curve = curve[], data = judged[],
-       target = target, score_scale = score_scale)
+  cal <- list(thresholds = thresholds[], models = models, curve = curve[], data = judged[],
+              target = target, score_scale = score_scale)
+  if (isTRUE(write) && isTRUE(plots) && nrow(cal$curve)) {
+    plot_dir <- file.path(cfg$paths$detections, run_id, "validation", "calibration_plots")
+    dir.create(plot_dir, recursive = TRUE, showWarnings = FALSE)
+    fitted_sp <- unique(cal$curve$scientific_name)
+    for (sp in fitted_sp) {
+      file <- file.path(plot_dir, paste0(gsub("[^A-Za-z0-9]+", "_", sp), ".png"))
+      ggplot2::ggsave(file, pam_plot_calibration(cal, species = sp), width = 5, height = 4,
+                      dpi = 100)
+    }
+    pam_log("INFO", sprintf("%d calibration plots written to %s", length(fitted_sp), plot_dir),
+            stage, log_dir)
+  }
+  cal
+}
+
+#' Calibrated probability that each detection is correct
+#'
+#' Applies the fitted calibration to detections, using for each species the
+#' model that [pam_calibrate()] used for its threshold: the species' own model,
+#' or the pooled model when the species fell back to it. Species that got only
+#' the default threshold have no model, so their probability is `NA`; so are
+#' scores below the lowest reviewed score of the model (the curve is not
+#' extrapolated downwards).
+#'
+#' @param cal The list returned by [pam_calibrate()].
+#' @param detections A data frame with `scientific_name` and `confidence` (for
+#'   example a table from [pam_validation_draw()]).
+#' @return `detections` as a data.table with two added columns: `p_correct` (the
+#'   fitted probability, `NA` where there is no model) and `p_model`
+#'   ("logistic", "pooled" or "none").
+#' @details The probability is the model's estimate for a single detection with
+#'   that score, so it is a calibrated score, not a guarantee. It is only as good
+#'   as the review sample behind the model (see `auc` and `n_judged` in
+#'   `cal$thresholds`).
+#' @examples
+#' ex <- pam_example_project()
+#' res <- suppressMessages(pam_scan_audio(ex$cfg))
+#' new <- suppressMessages(pam_validation_draw(ex$cfg, strategy = "random", n = 8))
+#' val_dir <- file.path(ex$cfg$paths$detections, "run01", "validation")
+#' results <- data.frame(sample_id = new$sample_id,
+#'                       verdict = rep_len(c("correct", "correct", "incorrect"), nrow(new)),
+#'                       true_species = NA_character_, note = "", reviewer = "example",
+#'                       reviewed_at = format(Sys.time()), stringsAsFactors = FALSE)
+#' utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
+#' cal <- suppressMessages(pam_calibrate(ex$cfg, min_judged = 3, min_per_class = 1,
+#'                                       own_max_p = Inf))
+#' p <- pam_calibrated_probability(cal, new)
+#' head(as.data.frame(p)[, c("scientific_name", "confidence", "p_correct")], 3)
+#' @seealso [pam_calibrate()]
+#' @export
+pam_calibrated_probability <- function(cal, detections) {
+  if (!is.list(cal) || !all(c("thresholds", "models", "score_scale") %in% names(cal))) {
+    rlang::abort("`cal` must be the list returned by pam_calibrate().")
+  }
+  if (!is.data.frame(detections) || !all(c("scientific_name", "confidence") %in% names(detections))) {
+    rlang::abort("`detections` must be a data frame with `scientific_name` and `confidence`.")
+  }
+  out <- data.table::copy(data.table::as.data.table(detections))
+  method <- cal$thresholds$method[match(out$scientific_name, cal$thresholds$scientific_name)]
+  method[is.na(method)] <- "default"
+  key <- ifelse(method == "pooled", "ALL",
+                ifelse(method == "logistic", out$scientific_name, NA_character_))
+  m <- cal$models[match(key, cal$models$scientific_name)]
+  eta <- m$intercept + m$slope * pam_calib_x(out$confidence, cal$score_scale)
+  p <- stats::plogis(eta)
+  p[is.na(key) | !(m$status %in% "ok") | out$confidence < m$score_min] <- NA_real_
+  out[, p_correct := p]
+  out[, p_model := ifelse(is.na(p), "none", method)]
+  out[]
 }
 
 #' Plot the calibration curves

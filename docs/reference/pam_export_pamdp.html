@@ -66,7 +66,8 @@ Frictionless Data Package specification.</p>
 <span>  title <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  license <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">export</span><span class="op">$</span><span class="va">license</span>,</span>
-<span>  contributors <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  contributors <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  validate <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -131,11 +132,17 @@ the project folder.</p></dd>
 <dd><p>Optional list (or data frame with columns such as
 <code>title</code>, <code>role</code>, <code>path</code>) of people to list in <code>datapackage.json</code>.</p></dd>
 
+
+<dt id="arg-validate">validate<a class="anchor" aria-label="anchor" href="#arg-validate"></a></dt>
+<dd><p>If <code>TRUE</code> (default), the written package is checked with
+<code><a href="pam_validate_datapackage.html">pam_validate_datapackage()</a></code> and a warning lists any problems found.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Invisibly, a list with the paths of the four files and the number of
-rows written to each table.</p>
+    <p>Invisibly, a list with the paths of the four files (<code>files</code>), the
+number of rows written to each table (<code>rows</code>) and <code>valid</code> (the result of the
+check, <code>NA</code> when <code>validate = FALSE</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -185,18 +192,22 @@ Conservation</em>. <a href="https://doi.org/10.1002/rse2.374" class="external-li
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="pam_export_darwincore.html">pam_export_darwincore()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="pam_export_darwincore.html">pam_export_darwincore()</a></code>, <code><a href="pam_validate_datapackage.html">pam_validate_datapackage()</a></code></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="pam_example_project.html">pam_example_project</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co"># the export reads the master table (Stage 1) and the cleaned events (Stage 4)</span></span>
-<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_scan_audio.html">pam_scan_audio</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">proc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_process_detections.html">pam_process_detections</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_export_pamdp</span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">root</span>, <span class="st">"pamdp"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">files</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">out</span><span class="op">$</span><span class="va">rows</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="pam_example_project.html">pam_example_project</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># the export reads the master table (Stage 1) and the cleaned events (Stage 4)</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_scan_audio.html">pam_scan_audio</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">proc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu"><a href="pam_process_detections.html">pam_process_detections</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_export_pamdp</span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">root</span>, <span class="st">"pamdp"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">files</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "deployments.csv"  "media.csv"        "observations.csv" "datapackage.json"</span>
+<span class="r-in"><span><span class="va">out</span><span class="op">$</span><span class="va">rows</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  deployments        media observations </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            2            6           10 </span>
+</code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

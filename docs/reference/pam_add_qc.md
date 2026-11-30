@@ -45,4 +45,11 @@ master <- pam_parse_filenames(ex$files, cfg$filenames$pattern, cfg$filenames$tim
 master <- merge(master, pam_audio_info(ex$files), by = "file_path")
 master <- pam_add_qc(master, cfg)
 as.data.frame(master)[, c("file_name", "gap_s", "qc_pass")]
+#>                   file_name gap_s qc_pass
+#> 1 G0059_20260405_183000.wav    NA    TRUE
+#> 2 G0059_20260405_183002.wav     0    TRUE
+#> 3 G0059_20260405_183004.wav     0    TRUE
+#> 4 G0110_20260406_060000.wav    NA    TRUE
+#> 5 G0110_20260406_060002.wav     0    TRUE
+#> 6 G0110_20260406_060004.wav     0    TRUE
 ```

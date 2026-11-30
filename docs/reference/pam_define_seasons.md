@@ -40,4 +40,9 @@ counts <- matrix(c(1, 0, 2, 0, 1, 1), nrow = 2, dimnames = list(c("a", "b"), NUL
 hist <- pam_as_count_history(
   counts, occasions = data.frame(occasion = 1:3, bin_start = dates, bin_end = dates))
 pam_define_seasons(hist, by = "month")
+#>    season      start        end
+#> 1 2025-12 2025-12-01 2025-12-31
+#> 2 2026-01 2026-01-01 2026-01-31
+#> 3 2026-02 2026-02-01 2026-02-28
+#> 4 2026-03 2026-03-01 2026-03-31
 ```

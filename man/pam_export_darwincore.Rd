@@ -13,7 +13,11 @@ pam_export_darwincore(
   file_public = pam_or(cfg$export$file_public, FALSE),
   media_url = cfg$export$media_url,
   classified_by = "BirdNET",
-  license = cfg$export$license
+  license = cfg$export$license,
+  archive = FALSE,
+  title = NULL,
+  description = NULL,
+  contributors = NULL
 )
 }
 \arguments{
@@ -44,9 +48,26 @@ classifications.}
 
 \item{license}{Optional license name, for example \code{"CC-BY-4.0"}. Defaults to
 \code{export$license} in the config. Nothing is assumed when it is not given.}
+
+\item{archive}{If \code{TRUE}, also write \code{meta.xml} and \code{eml.xml}, which together
+with \code{occurrence.csv} form a Darwin Core Archive that can be zipped and
+uploaded to GBIF. Needs \code{contributors} (see below).}
+
+\item{title, description}{Title and description of the dataset, used in
+\code{eml.xml}. \code{title} defaults to \code{export$title} in the config, then to a name
+made from the project folder; \code{description} defaults to a one-sentence
+summary of the exported data (sites, dates, number of occurrences).}
+
+\item{contributors}{For \code{archive = TRUE}: a data frame (or list of lists) of
+the people who made the dataset, with columns \code{title} (the person's name),
+and optionally \code{email}, \code{organization} and \code{path} (an ORCID address). Every
+row becomes a creator; the first row with an email is the contact and
+metadata provider.}
 }
 \value{
-Invisibly, a list with the path of the file and its number of rows.
+Invisibly, a list with the path of \code{occurrence.csv} (\code{file}), its
+number of rows (\code{rows}) and, for an archive, the paths of \code{meta} and \code{eml}
+(otherwise \code{NULL}).
 }
 \description{
 Writes \code{occurrence.csv}, one row per observation, with Darwin Core terms. It
@@ -64,9 +85,19 @@ the project's UTC offset), and the coordinates are those of the deployment.
 \code{file_public = TRUE}, because a private file path is not a useful reference.
 Fields pamline does not know, such as \code{recordedBy} or the coordinate
 uncertainty, are left out and not guessed.
+\subsection{Darwin Core Archive}{
 
-This is the occurrence table only. A Darwin Core Archive for GBIF also needs
-a \code{meta.xml} and metadata (\code{eml.xml}), which publishing tools create.
+With \code{archive = TRUE}, \code{meta.xml} describes the columns of \code{occurrence.csv}
+(the Darwin Core term of each) and \code{eml.xml} holds the dataset metadata in
+EML: title, creators, abstract, license, the bounding box of the recording
+locations and the recording period, all taken from your project or from the
+arguments. Nothing is invented: without a \code{license} the rights statement is
+left out (GBIF requires one, so set it before publishing). Zip the three files
+together to get the archive. The files are well formed and follow the
+structure GBIF reads, but they are not checked against GBIF's schema here, so
+run the archive through the GBIF data validator
+(\url{https://www.gbif.org/tools/data-validator}) before publishing.
+}
 }
 \examples{
 ex <- pam_example_project()
@@ -75,6 +106,13 @@ proc <- suppressMessages(pam_process_detections(ex$cfg))
 out <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "dwc")))
 out$rows
 head(data.table::fread(out$file)[, c("occurrenceID", "scientificName", "basisOfRecord")], 3)
+
+# a full archive also needs the people behind the dataset
+people <- data.frame(title = "Asha Nair", email = "asha@example.org")
+arc <- suppressMessages(pam_export_darwincore(ex$cfg, out_dir = file.path(ex$root, "dwca"),
+                                              archive = TRUE, contributors = people,
+                                              license = "CC-BY-4.0"))
+basename(c(arc$file, arc$meta, arc$eml))
 }
 \references{
 Wieczorek, J. et al. (2012). Darwin Core: an evolving community-developed

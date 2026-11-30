@@ -71,8 +71,11 @@ Timestamps are returned as local time strings.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_parse_datetime</span><span class="op">(</span><span class="st">"G0059_20260405_183000.wav"</span><span class="op">)</span></span>
-<span><span class="fu">pam_parse_datetime</span><span class="op">(</span><span class="st">"SM4_260405183000.wav"</span><span class="op">)</span>   <span class="co"># 12-digit stamp: yymmddhhmmss</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">pam_parse_datetime</span><span class="op">(</span><span class="st">"G0059_20260405_183000.wav"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "20260405_183000"</span>
+<span class="r-in"><span><span class="fu">pam_parse_datetime</span><span class="op">(</span><span class="st">"SM4_260405183000.wav"</span><span class="op">)</span>   <span class="co"># 12-digit stamp: yymmddhhmmss</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "20260405_183000"</span>
+</code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

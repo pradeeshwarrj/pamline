@@ -136,8 +136,15 @@ res <- suppressMessages(pam_scan_audio(ex$cfg))
 proc <- suppressMessages(pam_process_detections(ex$cfg))
 rich <- suppressMessages(pam_richness(ex$cfg))
 as.data.frame(rich$sites)[, c("site_id", "richness", "hill_q1", "hill_q2")]
+#>   site_id richness  hill_q1  hill_q2
+#> 1   G0059        2 1.960132 1.923077
+#> 2   G0110        3 2.871746 2.777778
 rich$estimates
+#>    n_sites observed singletons doubletons chao2 completeness
+#>      <int>    <int>      <int>      <int> <num>        <num>
+#> 1:       2        3          1          2 3.125         0.96
 # count a species only when it has at least two events in a bin
 strict <- suppressMessages(pam_richness(ex$cfg, min_events = 2))
 strict$sites$richness
+#> [1] 2 2
 ```

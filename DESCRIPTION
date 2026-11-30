@@ -54,7 +54,8 @@ Suggests:
     soundecology,
     tcltk,
     testthat (>= 3.2.0),
-    unmarked
+    unmarked,
+    xml2
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
 URL: https://pradeeshwarrj.github.io/pamline/, https://github.com/pradeeshwarrj/pamline

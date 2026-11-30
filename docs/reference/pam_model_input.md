@@ -181,8 +181,21 @@ hist <- pam_as_count_history(counts, site_covariates = data.frame(canopy = c(0.2
                              effort = matrix(24, 3, 4), species = "Example species")
 x <- pam_model_input(hist)
 x$y
+#>        1 2 3 4
+#> site_a 0 1 4 1
+#> site_b 2 0 0 1
+#> site_c 5 3 2 0
 x$siteCovs
+#>        canopy
+#> site_a    0.2
+#> site_b    0.5
+#> site_c    0.9
 names(x$obsCovs)
+#> [1] "effort" "day"   
 # detection / non-detection instead of counts, covariates standardized
 pam_model_input(hist, binary = TRUE, standardize = TRUE)$y
+#>        1 2 3 4
+#> site_a 0 1 1 1
+#> site_b 1 0 0 1
+#> site_c 1 1 1 0
 ```

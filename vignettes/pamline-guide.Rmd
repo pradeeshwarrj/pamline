@@ -588,6 +588,13 @@ all correct or all incorrect). `pam_calibrate(pooled_fallback = TRUE)` can
 instead give them the threshold of a pooled model fitted on all species, but
 that assumes every species shares one curve and is used only when its slope is
 significant.
+A species' own model is also accepted only when its slope is clearly above zero
+(p below 0.05, `own_max_p`); otherwise its status is `weak_slope` and it falls
+back like the others. `cal$thresholds` lists each species' model status, the
+reviewed counts and the AUC (how well the score separates correct from
+incorrect detections; 0.5 means not at all). `pam_calibrated_probability()`
+adds the fitted probability of being correct to each detection, and
+`pam_calibrate(write = TRUE)` also saves one plot per species.
 `pam_plot_calibration()` shows the fitted curves.
 
 ``` r
@@ -625,6 +632,42 @@ act <- pam_activity(cfg, by = "hour")                    # diel pattern
 act_week <- pam_activity(cfg, by = "week", by_site = TRUE)
 pam_plot_activity(act)
 pam_plot_activity(act, species = "Gracula indica", relative = TRUE)
+```
+
+For the hour of the day, `pam_plot_activity()` draws a smooth kernel density
+curve instead of bars: the hourly detections are smoothed with a circular
+kernel (so 23:00 and 01:00 are neighbors; Ridout and Linkie 2009), and the
+curve is corrected for the time recorded in each hour. Its area is 1, so species
+can be compared by when they are active. Hours with no recording nearby are left
+blank, and a dashed curve rests on fewer than 10 detections. Use `bw` to smooth
+more or less (the default is a standard deviation of 1 hour), `kind = "bars"` for
+the bars, and `pam_activity_density()` for the curve as a table. The report uses
+the same curves and the Excel report has an `Activity_Density` sheet.
+
+``` r
+pam_plot_activity(act, bw = 2)           # smoother
+pam_plot_activity(act, kind = "bars")    # one bar per hour
+dens <- pam_activity_density(act, all_species = TRUE)
+```
+
+**Heatmap by date and hour.** `pam_activity_grid()` gives the same rate for every
+date and hour together, and `pam_plot_heatmap()` draws it with the date on the
+horizontal axis and the hour of the day on the vertical axis, one panel per
+species. It is similar to `birdnet_heatmap()` in the birdnetTools package
+(Sunny Tseng, <https://birdnet-team.github.io/birdnetTools/>), with the
+recording effort added: the color is detections per recorded hour, hours that
+were recorded without a detection get the lightest color, and hours that were
+not recorded stay gray, so a quiet day and a day without recordings do not look
+alike. You can limit the dates (`min_date`, `max_date`), the hours (`hours`),
+the species, the confidence (`min_confidence`, or per-species `thresholds`),
+and use `value = "count"` for raw counts.
+
+``` r
+grid <- pam_activity_grid(cfg, species = "Gracula indica",
+                          min_date = "2026-04-01", max_date = "2026-04-30",
+                          hours = 4:8, min_confidence = 0.7)
+pam_plot_heatmap(grid)
+pam_plot_heatmap(grid, value = "count")
 ```
 
 The rate is an activity index: it depends on how often animals call, not only
@@ -697,9 +740,19 @@ are written as human-verified and events you judged incorrect are left out
 (`use_validation = FALSE` keeps every event as a machine classification).
 Fields pamline does not know, such as the recorder model, are left empty and
 nothing is made up. The tables are checked against the specification before
-they are written, and a problem stops the export with a list. A Darwin Core
-Archive for GBIF also needs a `meta.xml` and metadata, which publishing tools
-create from `occurrence.csv`.
+they are written, and a problem stops the export with a list. After writing,
+`pam_validate_datapackage()` checks `datapackage.json` and the CSV files against
+the Data Package and Table Schema rules (types, required, unique and allowed
+values, keys); `pam_export_pamdp()` runs it for you. For a Darwin Core Archive,
+add `archive = TRUE` and the people behind the dataset: `meta.xml` and
+`eml.xml` are written next to `occurrence.csv`, ready to zip and check with the
+GBIF data validator.
+
+``` r
+pam_export_darwincore(cfg, archive = TRUE, license = "CC-BY-4.0",
+                      contributors = data.frame(title = "Asha Nair", email = "asha@example.org"))
+pam_validate_datapackage(file.path(cfg$paths$outputs, "pamdp"))
+```
 
 ------------------------------------------------------------------------
 
@@ -767,7 +820,10 @@ many files are processed at the same time.
 | `pam_species_thresholds(cfg)`           | Eco   | One confidence threshold per species           |
 | `pam_detection_table(cfg)`              | Eco   | Detections and effort per site, bin, species   |
 | `pam_activity(cfg)`                     | Eco   | Detections per recorded hour, by period        |
-| `pam_plot_activity(act)`                | Eco   | Plot activity patterns                         |
+| `pam_plot_activity(act)`                | Eco   | Plot activity patterns (density curve by hour) |
+| `pam_activity_density(act)`             | Eco   | Smooth activity curves over the 24 hours       |
+| `pam_activity_grid(cfg)`                | Eco   | Detections per recorded hour by date and hour  |
+| `pam_plot_heatmap(grid)`                | Eco   | Heatmap of detections by date and hour         |
 | `pam_richness(cfg)`                     | Eco   | Richness, Hill numbers, accumulation, Chao2    |
 | `pam_plot_richness(rich)`               | Eco   | Plot richness                                  |
 | `pam_report(cfg)`                       | 8     | HTML, PDF and Excel reports                    |

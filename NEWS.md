@@ -1,5 +1,12 @@
 # pamline (development version)
 
+## Activity density
+* **The activity pattern by hour of day is now a smooth kernel density curve instead of bars**, in `pam_plot_activity()`, in the HTML and PDF report (Activity Patterns, and the all-species chart under Detections) and in a new `Activity_Density` sheet of the Excel report. The curve uses a circular kernel (23:00 and 01:00 are neighbors; Ridout and Linkie 2009), is corrected for the recording effort of each hour, has an area of 1 so species can be compared by timing, leaves hours without recordings blank and is dashed when it rests on fewer than 10 detections. `bw` sets the smoothing (default a standard deviation of 1 hour) and `kind = "bars"` brings back the bars.
+* **New `pam_activity_density()`** returns the curves as a table: smoothed detections per recorded hour, the density, the number of detections and whether the curve is reliable, with an optional "All species" curve.
+
+## Heatmap by date and hour
+* **New `pam_activity_grid()` and `pam_plot_heatmap()`** show detections by date (horizontal axis) and hour of the day (vertical axis), one panel per species, similar to `birdnet_heatmap()` in the birdnetTools package. The color is detections per recorded hour, so days with different recording effort can be compared; hours that were recorded without a detection get the lightest color and hours that were not recorded stay gray. You can limit the dates (`min_date`, `max_date`), the hours (`hours`), the species, and the confidence (`min_confidence`, or per-species `thresholds`), pick one site with `by_site = TRUE`, and plot raw counts (`value = "count"`) or each species' rate relative to its peak (`relative = TRUE`).
+
 ## Export (pamDP and Darwin Core)
 * **New `pam_export_pamdp()`** writes the results as `deployments.csv`, `media.csv` and `observations.csv`, using the field names of pamDP (the layout of the Python package pamflow, Betancourt et al. 2026, adapted from Camtrap DP), plus a Frictionless `datapackage.json` with table schemas, keys and the allowed values. Deployments come from the deployment sheet, media from the Stage 1 master table and observations from the Stage 4 events; times carry the project's UTC offset. Events you judged correct in Stage 5 are written as human-verified and incorrect ones are left out (`use_validation = FALSE` turns this off). The tables are checked (required fields, unique IDs, keys, ranges) before anything is written. Fields pamline does not know are left empty.
 * **New `pam_export_darwincore()`** writes a flat `occurrence.csv` with Darwin Core terms from the same observations, for GBIF publishing tools such as an IPT.
@@ -8,6 +15,12 @@
 ## Calibration (Stage 5c)
 * **New `pam_calibrate()`** relates the reviewed verdicts of Stage 5 (correct or incorrect) to the detector score with a logistic regression, one model per species, and solves each model for the score at which a detection has a chosen probability of being correct (default 0.9; Wood and Kahl 2024, Navine et al. 2024). It returns the thresholds with an interval, the fitted curves, and the expected precision of the events kept. Species without enough reviewed samples, with no positive slope, or with a perfectly separated fit get the default threshold, and `reason` says why (and flags a species whose reviewed samples were all correct or all incorrect). `pooled_fallback = TRUE` gives them the threshold of a pooled model fitted on all species instead, but only when that model's slope is significant; it is off by default because it assumes all species share one curve. New `pam_plot_calibration()` draws the curves, and a new `calibration` section in the config sets the defaults.
 * **`pam_species_thresholds(method = "logistic", target = )`** uses this calibration and returns the same table, so Stages 4 and 6 read the file as before. The default stays `method = "plateau"`.
+
+## Stage 5c and export follow-ups
+* **`pam_calibrate()`** now reports, per species, the status of its own model (`model_status`), the reviewed counts (`n_correct`, `n_incorrect`) and the AUC, and with `write = TRUE` saves one calibration plot per species in `calibration_plots/`. A species' own model must now have a significant slope (`own_max_p`, default 0.05, also `calibration: own_max_p` in the config); otherwise its status is `weak_slope` and it falls back to the default threshold (or the pooled model), as other species without a usable model do. Use `own_max_p = Inf` for the old behavior.
+* **New `pam_calibrated_probability()`** adds the fitted probability of being correct to each detection.
+* **New `pam_validate_datapackage()`** checks `datapackage.json` and its CSV files offline against the Data Package and Table Schema rules; `pam_export_pamdp()` runs it after writing (`validate = FALSE` turns it off) and warns about problems.
+* **`pam_export_darwincore(archive = TRUE)`** also writes `meta.xml` and `eml.xml` (title, creators, abstract, license, bounding box and recording period, all from your project or arguments), so the folder can be zipped into a Darwin Core Archive. `xml2` is now suggested (tests only).
 
 ## Examples
 * The example project, help-page examples, tests, README and vignette now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill, Southern Hill Myna) and coordinates in the Anamalai hills, instead of the Nicobar Islands.
@@ -73,6 +86,12 @@ pamline prepares the data; it does not fit the models and does not depend on any
 
 ## Audio history
 * **`pam_audio_history()`** shows what happened to each audio file across the workflow: standardization, scan and QC flags, filtering, detection, cleaning, validation, recall annotation and whether it went into the occupancy histories. It is built from the files the stages already write, so it works on existing projects and writes nothing unless you pass `write = TRUE` (which saves `metadata/audio_history.csv`). Use `file =` to look at one file and `wide = TRUE` for one row per file with a status column per stage.
+
+## Stage 5c and export follow-ups
+* **`pam_calibrate()`** now reports, per species, the status of its own model (`model_status`), the reviewed counts (`n_correct`, `n_incorrect`) and the AUC, and with `write = TRUE` saves one calibration plot per species in `calibration_plots/`. A species' own model must now have a significant slope (`own_max_p`, default 0.05, also `calibration: own_max_p` in the config); otherwise its status is `weak_slope` and it falls back to the default threshold (or the pooled model), as other species without a usable model do. Use `own_max_p = Inf` for the old behavior.
+* **New `pam_calibrated_probability()`** adds the fitted probability of being correct to each detection.
+* **New `pam_validate_datapackage()`** checks `datapackage.json` and its CSV files offline against the Data Package and Table Schema rules; `pam_export_pamdp()` runs it after writing (`validate = FALSE` turns it off) and warns about problems.
+* **`pam_export_darwincore(archive = TRUE)`** also writes `meta.xml` and `eml.xml` (title, creators, abstract, license, bounding box and recording period, all from your project or arguments), so the folder can be zipped into a Darwin Core Archive. `xml2` is now suggested (tests only).
 
 ## Examples
 * **`pam_example_project()`** builds a tiny synthetic project (six short WAV files from two grids, a deployment sheet and a config) in a temporary folder. It needs no FFmpeg, Python or internet, so help-page examples and tests can run anywhere.

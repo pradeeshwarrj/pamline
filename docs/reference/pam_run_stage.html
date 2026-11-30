@@ -73,14 +73,18 @@ into a logged failure instead of terminating the whole workflow.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="pam_example_project.html">pam_example_project</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_run_stage</span><span class="op">(</span><span class="st">"demo"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cfg</span>, <span class="va">x</span><span class="op">)</span> <span class="va">x</span> <span class="op">*</span> <span class="fl">2</span>, <span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, x <span class="op">=</span> <span class="fl">21</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">res</span><span class="op">$</span><span class="va">status</span></span>
-<span><span class="va">res</span><span class="op">$</span><span class="va">result</span></span>
-<span></span>
-<span><span class="co"># an error is logged and returned as a failed status; it does not stop your script</span></span>
-<span><span class="va">bad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_run_stage</span><span class="op">(</span><span class="st">"demo_fail"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop</a></span><span class="op">(</span><span class="st">"boom"</span><span class="op">)</span>, <span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">bad</span><span class="op">$</span><span class="va">status</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu"><a href="pam_example_project.html">pam_example_project</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_run_stage</span><span class="op">(</span><span class="st">"demo"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cfg</span>, <span class="va">x</span><span class="op">)</span> <span class="va">x</span> <span class="op">*</span> <span class="fl">2</span>, <span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, x <span class="op">=</span> <span class="fl">21</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">status</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "ok"</span>
+<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">result</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 42</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># an error is logged and returned as a failed status; it does not stop your script</span></span></span>
+<span class="r-in"><span><span class="va">bad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_run_stage</span><span class="op">(</span><span class="st">"demo_fail"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop</a></span><span class="op">(</span><span class="st">"boom"</span><span class="op">)</span>, <span class="va">ex</span><span class="op">$</span><span class="va">cfg</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">bad</span><span class="op">$</span><span class="va">status</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "failed"</span>
+</code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

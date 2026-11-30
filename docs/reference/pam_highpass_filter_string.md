@@ -30,4 +30,5 @@ A single character string for `ffmpeg -af`.
 
 ``` r
 pam_highpass_filter_string(250, 8)
+#> [1] "highpass=f=250:p=2:t=q:w=0.509796:r=f64,highpass=f=250:p=2:t=q:w=0.601345:r=f64,highpass=f=250:p=2:t=q:w=0.899976:r=f64,highpass=f=250:p=2:t=q:w=2.562915:r=f64"
 ```
