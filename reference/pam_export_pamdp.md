@@ -22,7 +22,8 @@ pam_export_pamdp(
   title = NULL,
   description = NULL,
   license = cfg$export$license,
-  contributors = NULL
+  contributors = NULL,
+  validate = TRUE
 )
 ```
 
@@ -86,10 +87,17 @@ pam_export_pamdp(
   Optional list (or data frame with columns such as `title`, `role`,
   `path`) of people to list in `datapackage.json`.
 
+- validate:
+
+  If `TRUE` (default), the written package is checked with
+  [`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)
+  and a warning lists any problems found.
+
 ## Value
 
-Invisibly, a list with the paths of the four files and the number of
-rows written to each table.
+Invisibly, a list with the paths of the four files (`files`), the number
+of rows written to each table (`rows`) and `valid` (the result of the
+check, `NA` when `validate = FALSE`).
 
 ## Details
 
@@ -132,7 +140,8 @@ and Conservation*.
 
 ## See also
 
-[`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)
+[`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md),
+[`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)
 
 ## Examples
 

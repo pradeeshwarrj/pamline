@@ -66,7 +66,8 @@ Frictionless Data Package specification.</p>
 <span>  title <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  license <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">export</span><span class="op">$</span><span class="va">license</span>,</span>
-<span>  contributors <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  contributors <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  validate <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -131,11 +132,17 @@ the project folder.</p></dd>
 <dd><p>Optional list (or data frame with columns such as
 <code>title</code>, <code>role</code>, <code>path</code>) of people to list in <code>datapackage.json</code>.</p></dd>
 
+
+<dt id="arg-validate">validate<a class="anchor" aria-label="anchor" href="#arg-validate"></a></dt>
+<dd><p>If <code>TRUE</code> (default), the written package is checked with
+<code><a href="pam_validate_datapackage.html">pam_validate_datapackage()</a></code> and a warning lists any problems found.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Invisibly, a list with the paths of the four files and the number of
-rows written to each table.</p>
+    <p>Invisibly, a list with the paths of the four files (<code>files</code>), the
+number of rows written to each table (<code>rows</code>) and <code>valid</code> (the result of the
+check, <code>NA</code> when <code>validate = FALSE</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -185,7 +192,7 @@ Conservation</em>. <a href="https://doi.org/10.1002/rse2.374" class="external-li
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="pam_export_darwincore.html">pam_export_darwincore()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="pam_export_darwincore.html">pam_export_darwincore()</a></code>, <code><a href="pam_validate_datapackage.html">pam_validate_datapackage()</a></code></p></div>
     </div>
 
     <div class="section level2">

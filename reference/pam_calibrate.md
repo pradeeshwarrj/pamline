@@ -16,10 +16,12 @@ pam_calibrate(
   score_scale = pam_or(cfg$calibration$score_scale, "logit"),
   min_judged = pam_or(cfg$calibration$min_judged, 30),
   min_per_class = pam_or(cfg$calibration$min_per_class, 5),
+  own_max_p = pam_or(cfg$calibration$own_max_p, 0.05),
   conf = 0.95,
   pooled_fallback = FALSE,
   pooled_max_p = 0.05,
-  write = FALSE
+  write = FALSE,
+  plots = write
 )
 ```
 
@@ -53,6 +55,15 @@ pam_calibrate(
   Minimum number of correct and of incorrect samples a species needs.
   Defaults to `calibration$min_per_class` (5).
 
+- own_max_p:
+
+  Largest p-value of the slope for which a species' own model is
+  accepted (default 0.05, or `calibration$own_max_p`). A model whose
+  slope is not clearly different from zero cannot tell good detections
+  from bad ones, so its status is "weak_slope" and the species falls
+  back like any other without a model. Use `Inf` to accept any positive
+  slope.
+
 - conf:
 
   Confidence level of the threshold interval.
@@ -75,6 +86,13 @@ pam_calibrate(
   `calibration_thresholds.csv` in `<detections>/<run_id>/validation/`.
   Nothing is written by default.
 
+- plots:
+
+  If `TRUE`, also save one calibration plot per species with a fitted
+  model, and one for the pooled model, as PNG files in
+  `<detections>/<run_id>/validation/calibration_plots/`. Defaults to
+  `write`.
+
 ## Value
 
 A list:
@@ -83,10 +101,16 @@ A list:
   `ci_low`, `ci_high`, `method` ("logistic", "pooled" or "default"),
   `p_at_threshold` (fitted probability of being correct at the
   threshold), `precision_est` (expected share of the kept events that
-  are correct), `n_events_kept`, `n_judged` and `reason`.
+  are correct), `n_events_kept`, `n_judged`, the reviewed counts
+  `n_correct` and `n_incorrect`, `model_status` (the status of the
+  species' own model: "ok", "too_few", "one_outcome", "no_score_range",
+  "separation", "no_convergence", "no_slope", "weak_slope", or "none"
+  when the species was not reviewed), `auc` (area under the ROC curve of
+  the own model: how well the score separates correct from incorrect
+  detections, 0.5 = not at all) and `reason`.
 
-- `models`: the fitted coefficients and diagnostics per species and for
-  the pooled model ("ALL").
+- `models`: the fitted coefficients and diagnostics (including `auc`)
+  per species and for the pooled model ("ALL").
 
 - `curve`: the fitted probability over the reviewed score range, with an
   interval, for plotting.

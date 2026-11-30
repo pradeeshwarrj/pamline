@@ -39,7 +39,7 @@ pam_parse_filenames(c(ex$files[1], "not_a_recording.wav"),
                     timezone = "Asia/Kolkata")
 #>                                                                                         file_path
 #>                                                                                            <char>
-#> 1: /tmp/RtmpAdMsSj/pamline_example_1c9a3b3450ec/data/standardized/G0059/G0059_20260405_183000.wav
+#> 1: /tmp/RtmpjJyWYP/pamline_example_1b47225167bb/data/standardized/G0059/G0059_20260405_183000.wav
 #> 2:                                                                            not_a_recording.wav
 #>                    file_name   grid          start_time valid_name
 #>                       <char> <char>              <POSc>     <lgcl>

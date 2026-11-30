@@ -28,7 +28,8 @@ pam_report_ecology(cfg, run_id, data)
 ## Value
 
 A named list: `activity_hour` and `activity_week` (detections per
-recorded hour by hour of day and by week), `richness_sites`,
-`richness_estimates`, `richness_accumulation` (see `pam_richness`) and
-`thresholds` (the species thresholds saved by `pam_species_thresholds`,
-when present).
+recorded hour by hour of day and by week), `activity_density` (the
+smooth activity curves of `pam_activity_density`, with an "All species"
+curve), `richness_sites`, `richness_estimates`, `richness_accumulation`
+(see `pam_richness`) and `thresholds` (the species thresholds saved by
+`pam_species_thresholds`, when present).

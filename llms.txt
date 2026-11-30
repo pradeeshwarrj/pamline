@@ -268,8 +268,9 @@ pam_validation_metrics(val, pool, bands = c(0.5, 0.6, 0.7, 0.8, 0.9))
 # Stage 5c (optional): logistic regression of correct/incorrect on the score;
 # the score at which a detection is correct with probability 0.9, per species
 cal <- pam_calibrate(cfg, target = 0.9)
-cal$thresholds
+cal$thresholds                          # includes model status, AUC and review counts
 pam_plot_calibration(cal)
+pam_calibrated_probability(cal, detections)   # probability each detection is correct
 
 # Stage 5b (optional): ground-truth segments to estimate recall
 # pam_recall_draw(cfg); pam_recall_export(cfg)
@@ -286,7 +287,8 @@ pam_report(cfg)
 
 # Share the results: pamDP tables + datapackage.json, and a Darwin Core occurrence table
 pam_export_pamdp(cfg, license = "CC-BY-4.0")
-pam_export_darwincore(cfg)
+pam_export_darwincore(cfg, archive = TRUE, contributors = data.frame(title = "Asha Nair", email = "asha@example.org"))
+pam_validate_datapackage(file.path(cfg$paths$outputs, "pamdp"))
 ```
 
 ## Workflow B: Soundscape Analysis Pipeline
@@ -324,7 +326,12 @@ thr <- pam_species_thresholds(cfg, method = "logistic", target = 0.9, write = TR
 
 # Activity: detections per recorded hour, by hour of day, day, week or month
 act <- pam_activity(cfg, by = "hour")
-pam_plot_activity(act)
+pam_plot_activity(act)                  # smooth kernel density curve over the 24 hours
+pam_activity_density(act)               # the curve as a table (also in the Excel report)
+
+# Heatmap of detections by date (x) and hour (y); gray = not recorded
+grid <- pam_activity_grid(cfg, hours = 0:23, min_date = "2026-04-01")
+pam_plot_heatmap(grid, species = "Gracula indica")
 
 # Richness, Hill numbers, species accumulation and the Chao2 estimate
 rich <- pam_richness(cfg)
@@ -364,7 +371,8 @@ for several species, several seasons and the details of each function.
 | A | 7 | [`pam_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md) / [`pam_count_histories()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_histories.md) | Counts of one or many species by site and occasion, with effort and covariates |
 | A | 7 | [`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md) / [`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamline/reference/pam_define_seasons.md) / [`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md) | Input for `unmarked`, `ubms` or `spOccupancy`, for one or many species and seasons, checked before fitting |
 | A | Eco | [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md) | One confidence threshold per species from the validation |
-| A | Eco | [`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md) / [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md) | Activity patterns and species richness and diversity from the detections |
+| A | Eco | [`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md) / [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md) | Activity patterns (hourly, with smooth kernel density curves) and species richness and diversity from the detections |
+| A | Eco | [`pam_activity_grid()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md) / [`pam_plot_heatmap()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_heatmap.md) | Detections per recorded hour by date and hour, drawn as a heatmap (similar to `birdnet_heatmap()` in birdnetTools) |
 | A | 8 | [`pam_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md) | Generates HTML, PDF and Excel reports, including richness and activity |
 | A | Export | [`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md) / [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md) | Writes the detections in the pamDP layout (deployments, media, observations and `datapackage.json`) and as a Darwin Core occurrence table, for sharing and for GBIF publishing tools |
 
@@ -649,6 +657,8 @@ the score with a chosen probability of being correct.
   : Calibrate detector scores with logistic regression (Stage 5c)
 - [`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
   : Plot the calibration curves
+- [`pam_calibrated_probability()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.md)
+  : Calibrated probability that each detection is correct
 
 ## Stage 5b — Recall
 
@@ -695,6 +705,12 @@ recording effort; activity patterns and richness.
   : Activity patterns: detections per recorded hour
 - [`pam_plot_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)
   : Plot activity patterns
+- [`pam_activity_density()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_density.md)
+  : Activity density: a smooth curve of activity over the 24 hours
+- [`pam_activity_grid()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md)
+  : Detections by date and hour
+- [`pam_plot_heatmap()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_heatmap.md)
+  : Heatmap of detections by date and hour
 - [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)
   : Species richness and diversity per site and occasion
 - [`pam_plot_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.md)
@@ -739,6 +755,8 @@ publishing tools.
   : Export results as a pamDP data package
 - [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)
   : Export detections as a Darwin Core occurrence table
+- [`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)
+  : Check a Data Package (datapackage.json and its CSV files)
 
 ## Standalone tool — BirdNET model training (not a workflow stage)
 

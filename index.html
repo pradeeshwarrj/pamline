@@ -297,8 +297,9 @@
 <span><span class="co"># Stage 5c (optional): logistic regression of correct/incorrect on the score;</span></span>
 <span><span class="co"># the score at which a detection is correct with probability 0.9, per species</span></span>
 <span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_calibrate.html">pam_calibrate</a></span><span class="op">(</span><span class="va">cfg</span>, target <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
-<span><span class="va">cal</span><span class="op">$</span><span class="va">thresholds</span></span>
+<span><span class="va">cal</span><span class="op">$</span><span class="va">thresholds</span>                          <span class="co"># includes model status, AUC and review counts</span></span>
 <span><span class="fu"><a href="reference/pam_plot_calibration.html">pam_plot_calibration</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/pam_calibrated_probability.html">pam_calibrated_probability</a></span><span class="op">(</span><span class="va">cal</span>, <span class="va">detections</span><span class="op">)</span>   <span class="co"># probability each detection is correct</span></span>
 <span></span>
 <span><span class="co"># Stage 5b (optional): ground-truth segments to estimate recall</span></span>
 <span><span class="co"># pam_recall_draw(cfg); pam_recall_export(cfg)</span></span>
@@ -315,7 +316,8 @@
 <span></span>
 <span><span class="co"># Share the results: pamDP tables + datapackage.json, and a Darwin Core occurrence table</span></span>
 <span><span class="fu"><a href="reference/pam_export_pamdp.html">pam_export_pamdp</a></span><span class="op">(</span><span class="va">cfg</span>, license <span class="op">=</span> <span class="st">"CC-BY-4.0"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/pam_export_darwincore.html">pam_export_darwincore</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/pam_export_darwincore.html">pam_export_darwincore</a></span><span class="op">(</span><span class="va">cfg</span>, archive <span class="op">=</span> <span class="cn">TRUE</span>, contributors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Asha Nair"</span>, email <span class="op">=</span> <span class="st">"asha@example.org"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/pam_validate_datapackage.html">pam_validate_datapackage</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">paths</span><span class="op">$</span><span class="va">outputs</span>, <span class="st">"pamdp"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="workflow-b-soundscape-analysis-pipeline">Workflow B: Soundscape Analysis Pipeline<a class="anchor" aria-label="anchor" href="#workflow-b-soundscape-analysis-pipeline"></a>
@@ -348,7 +350,12 @@
 <span></span>
 <span><span class="co"># Activity: detections per recorded hour, by hour of day, day, week or month</span></span>
 <span><span class="va">act</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">cfg</span>, by <span class="op">=</span> <span class="st">"hour"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span><span class="op">)</span>                  <span class="co"># smooth kernel density curve over the 24 hours</span></span>
+<span><span class="fu"><a href="reference/pam_activity_density.html">pam_activity_density</a></span><span class="op">(</span><span class="va">act</span><span class="op">)</span>               <span class="co"># the curve as a table (also in the Excel report)</span></span>
+<span></span>
+<span><span class="co"># Heatmap of detections by date (x) and hour (y); gray = not recorded</span></span>
+<span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_activity_grid.html">pam_activity_grid</a></span><span class="op">(</span><span class="va">cfg</span>, hours <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">23</span>, min_date <span class="op">=</span> <span class="st">"2026-04-01"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/pam_plot_heatmap.html">pam_plot_heatmap</a></span><span class="op">(</span><span class="va">grid</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Richness, Hill numbers, species accumulation and the Chao2 estimate</span></span>
 <span><span class="va">rich</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pam_richness.html">pam_richness</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
@@ -497,7 +504,15 @@
 <td>
 <code><a href="reference/pam_activity.html">pam_activity()</a></code> / <code><a href="reference/pam_richness.html">pam_richness()</a></code>
 </td>
-<td>Activity patterns and species richness and diversity from the detections</td>
+<td>Activity patterns (hourly, with smooth kernel density curves) and species richness and diversity from the detections</td>
+</tr>
+<tr>
+<td>A</td>
+<td>Eco</td>
+<td>
+<code><a href="reference/pam_activity_grid.html">pam_activity_grid()</a></code> / <code><a href="reference/pam_plot_heatmap.html">pam_plot_heatmap()</a></code>
+</td>
+<td>Detections per recorded hour by date and hour, drawn as a heatmap (similar to <code>birdnet_heatmap()</code> in birdnetTools)</td>
 </tr>
 <tr>
 <td>A</td>

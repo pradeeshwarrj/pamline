@@ -58,10 +58,12 @@ Wood and Kahl (2024) and Navine et al. (2024).</p>
 <span>  score_scale <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">score_scale</span>, <span class="st">"logit"</span><span class="op">)</span>,</span>
 <span>  min_judged <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">min_judged</span>, <span class="fl">30</span><span class="op">)</span>,</span>
 <span>  min_per_class <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">min_per_class</span>, <span class="fl">5</span><span class="op">)</span>,</span>
+<span>  own_max_p <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">own_max_p</span>, <span class="fl">0.05</span><span class="op">)</span>,</span>
 <span>  conf <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  pooled_fallback <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  pooled_max_p <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  write <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  write <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  plots <span class="op">=</span> <span class="va">write</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -97,6 +99,14 @@ needs for its own model. Defaults to <code>calibration$min_judged</code> (30).</
 species needs. Defaults to <code>calibration$min_per_class</code> (5).</p></dd>
 
 
+<dt id="arg-own-max-p">own_max_p<a class="anchor" aria-label="anchor" href="#arg-own-max-p"></a></dt>
+<dd><p>Largest p-value of the slope for which a species' own model is
+accepted (default 0.05, or <code>calibration$own_max_p</code>). A model whose slope is
+not clearly different from zero cannot tell good detections from bad ones, so
+its status is "weak_slope" and the species falls back like any other without a
+model. Use <code>Inf</code> to accept any positive slope.</p></dd>
+
+
 <dt id="arg-conf">conf<a class="anchor" aria-label="anchor" href="#arg-conf"></a></dt>
 <dd><p>Confidence level of the threshold interval.</p></dd>
 
@@ -118,6 +128,12 @@ may be used as a fallback (default 0.05).</p></dd>
 <code>calibration_thresholds.csv</code> in <code>&lt;detections&gt;/&lt;run_id&gt;/validation/</code>.
 Nothing is written by default.</p></dd>
 
+
+<dt id="arg-plots">plots<a class="anchor" aria-label="anchor" href="#arg-plots"></a></dt>
+<dd><p>If <code>TRUE</code>, also save one calibration plot per species with a
+fitted model, and one for the pooled model, as PNG files in
+<code>&lt;detections&gt;/&lt;run_id&gt;/validation/calibration_plots/</code>. Defaults to <code>write</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -125,9 +141,14 @@ Nothing is written by default.</p></dd>
 <code>ci_low</code>, <code>ci_high</code>, <code>method</code> ("logistic", "pooled" or "default"),
 <code>p_at_threshold</code> (fitted probability of being correct at the threshold),
 <code>precision_est</code> (expected share of the kept events that are correct),
-<code>n_events_kept</code>, <code>n_judged</code> and <code>reason</code>.</p></li>
-<li><p><code>models</code>: the fitted coefficients and diagnostics per species and for
-the pooled model ("ALL").</p></li>
+<code>n_events_kept</code>, <code>n_judged</code>, the reviewed counts <code>n_correct</code> and
+<code>n_incorrect</code>, <code>model_status</code> (the status of the species' own model: "ok",
+"too_few", "one_outcome", "no_score_range", "separation", "no_convergence",
+"no_slope", "weak_slope", or "none" when the species was not reviewed),
+<code>auc</code> (area under the ROC curve of the own model: how well the score
+separates correct from incorrect detections, 0.5 = not at all) and <code>reason</code>.</p></li>
+<li><p><code>models</code>: the fitted coefficients and diagnostics (including <code>auc</code>) per
+species and for the pooled model ("ALL").</p></li>
 <li><p><code>curve</code>: the fitted probability over the reviewed score range, with an
 interval, for plotting.</p></li>
 <li><p><code>data</code>: the judged samples used.</p></li>

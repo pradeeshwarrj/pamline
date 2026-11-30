@@ -676,8 +676,17 @@ flags a species whose reviewed samples were all correct or all
 incorrect). <code>pam_calibrate(pooled_fallback = TRUE)</code> can
 instead give them the threshold of a pooled model fitted on all species,
 but that assumes every species shares one curve and is used only when
-its slope is significant. <code><a href="../reference/pam_plot_calibration.html">pam_plot_calibration()</a></code> shows the
-fitted curves.</p>
+its slope is significant. A species’ own model is also accepted only
+when its slope is clearly above zero (p below 0.05,
+<code>own_max_p</code>); otherwise its status is <code>weak_slope</code>
+and it falls back like the others. <code>cal$thresholds</code> lists
+each species’ model status, the reviewed counts and the AUC (how well
+the score separates correct from incorrect detections; 0.5 means not at
+all). <code><a href="../reference/pam_calibrated_probability.html">pam_calibrated_probability()</a></code> adds the fitted
+probability of being correct to each detection, and
+<code>pam_calibrate(write = TRUE)</code> also saves one plot per
+species. <code><a href="../reference/pam_plot_calibration.html">pam_plot_calibration()</a></code> shows the fitted
+curves.</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>                       <span class="co"># one row per species</span></span>
 <span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, manual <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -710,6 +719,43 @@ split over the hours it covers.</p>
 <span><span class="va">act_week</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">cfg</span>, by <span class="op">=</span> <span class="st">"week"</span>, by_site <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span>, relative <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>For the hour of the day, <code><a href="../reference/pam_plot_activity.html">pam_plot_activity()</a></code> draws a
+smooth kernel density curve instead of bars: the hourly detections are
+smoothed with a circular kernel (so 23:00 and 01:00 are neighbors;
+Ridout and Linkie 2009), and the curve is corrected for the time
+recorded in each hour. Its area is 1, so species can be compared by when
+they are active. Hours with no recording nearby are left blank, and a
+dashed curve rests on fewer than 10 detections. Use <code>bw</code> to
+smooth more or less (the default is a standard deviation of 1 hour),
+<code>kind = "bars"</code> for the bars, and
+<code><a href="../reference/pam_activity_density.html">pam_activity_density()</a></code> for the curve as a table. The report
+uses the same curves and the Excel report has an
+<code>Activity_Density</code> sheet.</p>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span>, bw <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>           <span class="co"># smoother</span></span>
+<span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span>, kind <span class="op">=</span> <span class="st">"bars"</span><span class="op">)</span>    <span class="co"># one bar per hour</span></span>
+<span><span class="va">dens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity_density.html">pam_activity_density</a></span><span class="op">(</span><span class="va">act</span>, all_species <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Heatmap by date and hour.</strong>
+<code><a href="../reference/pam_activity_grid.html">pam_activity_grid()</a></code> gives the same rate for every date and
+hour together, and <code><a href="../reference/pam_plot_heatmap.html">pam_plot_heatmap()</a></code> draws it with the
+date on the horizontal axis and the hour of the day on the vertical
+axis, one panel per species. It is similar to
+<code>birdnet_heatmap()</code> in the birdnetTools package (Sunny Tseng,
+<a href="https://birdnet-team.github.io/birdnetTools/" class="external-link uri">https://birdnet-team.github.io/birdnetTools/</a>), with the
+recording effort added: the color is detections per recorded hour, hours
+that were recorded without a detection get the lightest color, and hours
+that were not recorded stay gray, so a quiet day and a day without
+recordings do not look alike. You can limit the dates
+(<code>min_date</code>, <code>max_date</code>), the hours
+(<code>hours</code>), the species, the confidence
+(<code>min_confidence</code>, or per-species <code>thresholds</code>),
+and use <code>value = "count"</code> for raw counts.</p>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity_grid.html">pam_activity_grid</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span>,</span>
+<span>                          min_date <span class="op">=</span> <span class="st">"2026-04-01"</span>, max_date <span class="op">=</span> <span class="st">"2026-04-30"</span>,</span>
+<span>                          hours <span class="op">=</span> <span class="fl">4</span><span class="op">:</span><span class="fl">8</span>, min_confidence <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pam_plot_heatmap.html">pam_plot_heatmap</a></span><span class="op">(</span><span class="va">grid</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pam_plot_heatmap.html">pam_plot_heatmap</a></span><span class="op">(</span><span class="va">grid</span>, value <span class="op">=</span> <span class="st">"count"</span><span class="op">)</span></span></code></pre></div>
 <p>The rate is an activity index: it depends on how often animals call,
 not only on how many there are, so compare it between periods and sites
 for the same species rather than between species.</p>
@@ -719,7 +765,7 @@ for every site over the whole survey, the expected species accumulation
 over sites, and the Chao2 estimate of how many species were missed. The
 site table can be joined to habitat covariates by
 <code>site_id</code>.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rich</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_richness.html">pam_richness</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span><span class="va">rich</span><span class="op">$</span><span class="va">sites</span>                  <span class="co"># richness and Hill numbers per site</span></span>
 <span><span class="va">rich</span><span class="op">$</span><span class="va">estimates</span>              <span class="co"># observed richness, Chao2 estimate, completeness</span></span>
@@ -746,7 +792,7 @@ species thresholds, when saved) and occupancy summaries. A section is
 left out when its inputs are not there. The formats come from
 <code>report.formats</code> in the config (PDF needs a LaTeX
 installation).</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_report.html">pam_report</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span><span class="va">files</span></span>
 <span></span>
@@ -764,7 +810,7 @@ al. 2026, adapted from Camtrap DP): <code>deployments.csv</code>,
 Data Package standard. <code><a href="../reference/pam_export_darwincore.html">pam_export_darwincore()</a></code> writes
 <code>occurrence.csv</code>, a flat table with Darwin Core terms that
 publishing tools for GBIF map from.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_export_pamdp.html">pam_export_pamdp</a></span><span class="op">(</span><span class="va">cfg</span>, license <span class="op">=</span> <span class="st">"CC-BY-4.0"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_export_darwincore.html">pam_export_darwincore</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span></span>
@@ -778,9 +824,19 @@ judged incorrect are left out (<code>use_validation = FALSE</code> keeps
 every event as a machine classification). Fields pamline does not know,
 such as the recorder model, are left empty and nothing is made up. The
 tables are checked against the specification before they are written,
-and a problem stops the export with a list. A Darwin Core Archive for
-GBIF also needs a <code>meta.xml</code> and metadata, which publishing
-tools create from <code>occurrence.csv</code>.</p>
+and a problem stops the export with a list. After writing,
+<code><a href="../reference/pam_validate_datapackage.html">pam_validate_datapackage()</a></code> checks
+<code>datapackage.json</code> and the CSV files against the Data Package
+and Table Schema rules (types, required, unique and allowed values,
+keys); <code><a href="../reference/pam_export_pamdp.html">pam_export_pamdp()</a></code> runs it for you. For a Darwin
+Core Archive, add <code>archive = TRUE</code> and the people behind the
+dataset: <code>meta.xml</code> and <code>eml.xml</code> are written next
+to <code>occurrence.csv</code>, ready to zip and check with the GBIF
+data validator.</p>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_export_darwincore.html">pam_export_darwincore</a></span><span class="op">(</span><span class="va">cfg</span>, archive <span class="op">=</span> <span class="cn">TRUE</span>, license <span class="op">=</span> <span class="st">"CC-BY-4.0"</span>,</span>
+<span>                      contributors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Asha Nair"</span>, email <span class="op">=</span> <span class="st">"asha@example.org"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pam_validate_datapackage.html">pam_validate_datapackage</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">paths</span><span class="op">$</span><span class="va">outputs</span>, <span class="st">"pamdp"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 </div>
@@ -791,7 +847,7 @@ tools create from <code>occurrence.csv</code>.</p>
 1, it computes acoustic indices for each window of each recording, then
 summarizes them by hour of day and by day and night, and draws the
 plots.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_soundscape_run.html">pam_soundscape_run</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>            <span class="co"># Stage 2b: indices per 10-minute window</span></span>
 <span><span class="va">vis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_soundscape_run_vis.html">pam_soundscape_run_vis</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>       <span class="co"># Stage 2c: diel plots, day/night comparison, HTML report</span></span></code></pre></div>
 <p>The settings are in the <code>soundscape</code> section of the
@@ -998,35 +1054,50 @@ standalone HTML report.</p>
 <tr class="odd">
 <td><code>pam_plot_activity(act)</code></td>
 <td>Eco</td>
-<td>Plot activity patterns</td>
+<td>Plot activity patterns (density curve by hour)</td>
 </tr>
 <tr class="even">
+<td><code>pam_activity_density(act)</code></td>
+<td>Eco</td>
+<td>Smooth activity curves over the 24 hours</td>
+</tr>
+<tr class="odd">
+<td><code>pam_activity_grid(cfg)</code></td>
+<td>Eco</td>
+<td>Detections per recorded hour by date and hour</td>
+</tr>
+<tr class="even">
+<td><code>pam_plot_heatmap(grid)</code></td>
+<td>Eco</td>
+<td>Heatmap of detections by date and hour</td>
+</tr>
+<tr class="odd">
 <td><code>pam_richness(cfg)</code></td>
 <td>Eco</td>
 <td>Richness, Hill numbers, accumulation, Chao2</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_plot_richness(rich)</code></td>
 <td>Eco</td>
 <td>Plot richness</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pam_report(cfg)</code></td>
 <td>8</td>
 <td>HTML, PDF and Excel reports</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_export_pamdp(cfg)</code></td>
 <td>Export</td>
 <td>Deployments, media, observations and <code>datapackage.json</code>
 in the pamDP layout</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pam_export_darwincore(cfg)</code></td>
 <td>Export</td>
 <td>Darwin Core occurrence table for GBIF tools</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_audio_history(cfg)</code></td>
 <td>Any</td>
 <td>Follow audio files across the stages</td>
@@ -1040,7 +1111,7 @@ in the pamDP layout</td>
 <div class="section level2">
 <h2 id="typical-workflow">9. Typical Workflow<a class="anchor" aria-label="anchor" href="#typical-workflow"></a>
 </h2>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/my_pam_project/config/config.yml"</span><span class="op">)</span></span>
 <span></span>
@@ -1124,7 +1195,7 @@ optional)<a class="anchor" aria-label="anchor" href="#appendix-training-a-custom
 <p>Training is <strong>not part of the workflow</strong>. No stage calls
 it and the workflow does not need it; it only produces the model files
 that Stage 3 uses.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Once: create the training environment (downloads BirdNET-Analyzer and TensorFlow)</span></span>
 <span><span class="fu"><a href="../reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"training"</span><span class="op">)</span></span>
 <span></span>
@@ -1141,9 +1212,9 @@ scores come from clips held out of the training folder and are
 optimistic. <code><a href="../reference/pam_birdnet_train_repeat.html">pam_birdnet_train_repeat()</a></code> trains the same
 classifier several times to show how much the scores vary.</p>
 <p>To use the trained model, point the config at it:</p>
-<div class="sourceCode" id="cb33"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
-<span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/models"</span></span>
-<span id="cb33-3"><a href="#cb33-3" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"MyModel"</span></span></code></pre></div>
+<div class="sourceCode" id="cb36"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb36-1"><a href="#cb36-1" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
+<span id="cb36-2"><a href="#cb36-2" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/models"</span></span>
+<span id="cb36-3"><a href="#cb36-3" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"MyModel"</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="39%">

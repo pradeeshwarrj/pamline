@@ -155,6 +155,8 @@ the score with a chosen probability of being correct.
   : Calibrate detector scores with logistic regression (Stage 5c)
 - [`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
   : Plot the calibration curves
+- [`pam_calibrated_probability()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.md)
+  : Calibrated probability that each detection is correct
 
 ## Stage 5b — Recall
 
@@ -201,6 +203,12 @@ recording effort; activity patterns and richness.
   : Activity patterns: detections per recorded hour
 - [`pam_plot_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)
   : Plot activity patterns
+- [`pam_activity_density()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_density.md)
+  : Activity density: a smooth curve of activity over the 24 hours
+- [`pam_activity_grid()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md)
+  : Detections by date and hour
+- [`pam_plot_heatmap()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_heatmap.md)
+  : Heatmap of detections by date and hour
 - [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)
   : Species richness and diversity per site and occasion
 - [`pam_plot_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.md)
@@ -245,6 +253,8 @@ publishing tools.
   : Export results as a pamDP data package
 - [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)
   : Export detections as a Darwin Core occurrence table
+- [`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)
+  : Check a Data Package (datapackage.json and its CSV files)
 
 ## Standalone tool — BirdNET model training (not a workflow stage)
 
