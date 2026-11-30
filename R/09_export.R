@@ -642,7 +642,8 @@ pam_dwca_meta <- function(cols, file = "occurrence.csv") {
            "rowType=\"http://rs.tdwg.org/dwc/terms/Occurrence\">"),
     sprintf("    <files><location>%s</location></files>", pam_xml_escape(file)),
     "    <id index=\"0\"/>",
-    sprintf("    <field index=\"%d\" term=\"%s\"/>", seq_along(cols)[-1] - 1L, terms[-1]),
+    # every column is a field, the id column too: GBIF reads occurrenceID from its field line
+    sprintf("    <field index=\"%d\" term=\"%s\"/>", seq_along(cols) - 1L, terms),
     "  </core>", "</archive>")
 }
 

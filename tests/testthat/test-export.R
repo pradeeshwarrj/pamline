@@ -390,14 +390,14 @@ test_that("archive = TRUE writes a meta.xml that matches occurrence.csv", {
   expect_equal(xml2::xml_attr(core, "linesTerminatedBy"), "\\n")
   expect_equal(xml2::xml_text(xml2::xml_find_first(doc, "//core/files/location")), "occurrence.csv")
   expect_equal(xml2::xml_attr(xml2::xml_find_first(doc, "//core/id"), "index"), "0")
-  expect_equal(header[1], "occurrenceID")
+  expect_equal(header[1], "occurrenceID")                        # GBIF needs it mapped as a field as well as the id`n  expect_equal(term[idx == 0L], "http://rs.tdwg.org/dwc/terms/occurrenceID")
   fields <- xml2::xml_find_all(doc, "//core/field")
   idx <- as.integer(xml2::xml_attr(fields, "index"))
   term <- xml2::xml_attr(fields, "term")
-  expect_equal(idx, seq_along(header)[-1] - 1L)                  # every column but the id, in order
-  expect_equal(basename(term), header[-1])                       # the term names the column
+  expect_equal(idx, seq_along(header) - 1L)                      # every column, the id column too, in order
+  expect_equal(basename(term), header)                           # the term names the column
   expect_true(all(startsWith(term, "http://")))
-  expect_equal(term[header[-1] == "license"], "http://purl.org/dc/terms/license")
+  expect_equal(term[header == "license"], "http://purl.org/dc/terms/license")
   # lines end with \n so the declaration is true on every system
   raw <- readBin(out$file, "raw", file.size(out$file))
   expect_false(as.raw(13) %in% raw)
