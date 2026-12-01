@@ -140,8 +140,9 @@ test_that("dest comes from the config when cfg is given", {
   cfg <- list(paths = list(project_root = root),
               birdnet = list(model_dir = "models/x"))
   plan <- suppressMessages(pam_birdnet_download("birdnet_v3.0", cfg = cfg, dry_run = TRUE))
-  expect_equal(normalizePath(plan$dest, winslash = "/", mustWork = FALSE),
-               normalizePath(file.path(root, "models/x"), winslash = "/", mustWork = FALSE))
+  # fs::path_norm collapses the double slash some temp folders have (macOS)
+  expect_equal(as.character(fs::path_norm(plan$dest)),
+               as.character(fs::path_norm(file.path(root, "models/x"))))
 })
 
 test_that("labels CSV is converted to a labels text file in model order", {
