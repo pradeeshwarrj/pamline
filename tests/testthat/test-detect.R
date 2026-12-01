@@ -585,3 +585,26 @@ test_that("pam_assemble_detections: POSIXct-style master start_time is also acce
   res <- pamline:::pam_assemble_detections(cfg, "run01")
   expect_equal(format(res$recording_start, "%H:%M"), "06:00")
 })
+
+# ── stock model ──────────────────────────────────────────────────────────────
+
+test_that("pam_detect_settings() runs the stock v2.4 model without classifier files", {
+  dir <- withr::local_tempdir()
+  cfg <- make_detect_cfg(file.path(dir, "models"), classifier_name = "ignored")
+  cfg$birdnet$model <- "birdnet_v2.4"
+  cfg$birdnet$precision <- "fp16"
+  s <- pam_detect_settings(cfg)
+  expect_equal(s$model_kind, "stock")
+  expect_equal(s$precision, "fp16")
+  expect_equal(s$lang, "en_us")
+  expect_true(is.na(s$model_file))
+  expect_equal(s$model_version, "2.4")
+})
+
+test_that("a custom classifier is the default and a missing file points to the download", {
+  dir <- withr::local_tempdir()
+  cfg <- make_detect_cfg(dir, classifier_name = "NotThere")
+  expect_error(pam_detect_settings(cfg), "pam_birdnet_download")
+  s <- pam_detect_settings(make_detect_cfg(make_model_dir("MyBird")))
+  expect_equal(s$model_kind, "custom")
+})

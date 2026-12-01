@@ -1,5 +1,10 @@
 # pamline (development version)
 
+## BirdNET model download
+* **New `pam_birdnet_download()`** fetches a BirdNET model into the folder of your project (`birdnet$model_dir`, or `dest`). `"birdnet_v3.0"` downloads BirdNET+ V3.0 preview 3.1 (global, 11K species; model precision `fp16_pruned`, `fp16` or `fp32`) and its labels from Zenodo, verifies the checksum, and writes the labels file Stage 3 expects; it runs as a custom classifier. `"birdnet_v2.4"` downloads the stock BirdNET v2.4 model (`fp32`, `fp16` or `int8`) through the Python `birdnet` package. `dry_run = TRUE` shows the plan and the size first, and in an interactive session you are asked to confirm. **New `pam_birdnet_models()`** lists the choices.
+* **Stage 3 can run the stock v2.4 model** without a custom classifier: set `birdnet: model: "birdnet_v2.4"` (plus `precision` and `lang`). The default `model: "custom"` is unchanged, and the settings are recorded in `run_settings_*.yml`.
+* `pam_birdnet_doctor(cfg = )` also checks that the configured model is in place.
+
 ## Activity density
 * **The activity pattern by hour of day is now a smooth kernel density curve instead of bars**, in `pam_plot_activity()`, in the HTML and PDF report (Activity Patterns, and the all-species chart under Detections) and in a new `Activity_Density` sheet of the Excel report. The curve uses a circular kernel (23:00 and 01:00 are neighbors; Ridout and Linkie 2009), is corrected for the recording effort of each hour, has an area of 1 so species can be compared by timing, leaves hours without recordings blank and is dashed when it rests on fewer than 10 detections. `bw` sets the smoothing (default a standard deviation of 1 hour) and `kind = "bars"` brings back the bars.
 * **New `pam_activity_density()`** returns the curves as a table: smoothed detections per recorded hour, the density, the number of detections and whether the curve is reliable, with an optional "All species" curve.

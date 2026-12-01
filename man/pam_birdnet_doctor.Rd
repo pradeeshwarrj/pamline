@@ -7,7 +7,8 @@
 pam_birdnet_doctor(
   envs = list(inference = pam_birdnet_env_dir("inference"), training =
     pam_birdnet_env_dir("training"), soundscape = pam_birdnet_env_dir("soundscape")),
-  quiet = FALSE
+  quiet = FALSE,
+  cfg = NULL
 )
 }
 \arguments{
@@ -17,6 +18,10 @@ missing soundscape environment is only a warning: it is needed just for
 \code{soundscape$engine: maad}.}
 
 \item{quiet}{If TRUE, return the table without printing it.}
+
+\item{cfg}{Optional \code{pam_config} object. When given, the doctor also checks that
+the configured BirdNET model is in place and points to
+\code{pam_birdnet_download()} when it is not.}
 }
 \value{
 Invisibly, a data.frame with columns \code{check}, \code{status}

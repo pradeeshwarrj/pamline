@@ -186,6 +186,8 @@ reference:
     contents:
       - pam_birdnet_setup
       - pam_birdnet_doctor
+      - pam_birdnet_download
+      - pam_birdnet_models
       - pam_birdnet_cleanup
       - pam_birdnet_benchmark
 

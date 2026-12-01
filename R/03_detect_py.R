@@ -70,8 +70,13 @@ pam_fmt_num <- function(x) format(x, scientific = FALSE, trim = TRUE, digits = 1
 #' @noRd
 pam_birdnet_py_args <- function(s, files_file = NULL, out_file = NULL, status_file = NULL,
                                 check = FALSE) {
-  base <- c(s$script, "--model", s$model_file, "--labels", s$labels_file,
-            "--version", s$model_version)
+  base <- if (identical(s$model_kind, "stock")) {
+    c(s$script, "--stock", "--version", s$model_version,
+      "--precision", s$precision, "--lang", s$lang, "--app-data", s$model_dir)
+  } else {
+    c(s$script, "--model", s$model_file, "--labels", s$labels_file,
+      "--version", s$model_version)
+  }
   if (check) return(c(base, "--check"))
   fmin <- if (isTRUE(s$use_bandpass)) s$bandpass_fmin else 0L
   fmax <- if (isTRUE(s$use_bandpass)) s$bandpass_fmax else 15000L

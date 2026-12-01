@@ -48,21 +48,36 @@ pam_detect_settings <- function(cfg) {
     if (is.null(p) || is.na(p)) return(NULL)
     if (fs::is_absolute_path(p)) as.character(p) else as.character(fs::path(root, p))
   }
+  model <- pam_or(bc$model, "custom")
+  stock <- identical(model, "birdnet_v2.4")
   model_dir <- resolve(bc$model_dir)
-  if (is.null(model_dir) || !dir.exists(model_dir)) {
-    rlang::abort(sprintf("Custom classifier folder not found: %s",
-                         paste(model_dir, collapse = "")))
-  }
-  # accept "Name" or "Name.tflite"
-  name <- sub("\\.tflite$", "", bc$classifier_name, ignore.case = TRUE)
-  model_file <- file.path(model_dir, paste0(name, ".tflite"))
-  labels_file <- if (is.null(bc$labels_file)) {
-    file.path(model_dir, paste0(name, "_Labels.txt"))
-  } else resolve(bc$labels_file)
-  need <- c(model_file, labels_file)
-  if (any(!file.exists(need))) {
-    rlang::abort(c("Custom classifier files not found:",
-                   stats::setNames(need[!file.exists(need)], rep("x", sum(!file.exists(need))))))
+  if (stock) {
+    # the stock model is downloaded by the birdnet package into model_dir (created
+    # here; pam_birdnet_download() fetches it beforehand)
+    if (is.null(model_dir)) {
+      rlang::abort("birdnet$model_dir is needed: the stock model is stored there.")
+    }
+    dir.create(model_dir, recursive = TRUE, showWarnings = FALSE)
+    name <- model
+    model_file <- NA_character_
+    labels_file <- NA_character_
+  } else {
+    if (is.null(model_dir) || !dir.exists(model_dir)) {
+      rlang::abort(sprintf("Custom classifier folder not found: %s",
+                           paste(model_dir, collapse = "")))
+    }
+    # accept "Name" or "Name.tflite"
+    name <- sub("\\.tflite$", "", bc$classifier_name, ignore.case = TRUE)
+    model_file <- file.path(model_dir, paste0(name, ".tflite"))
+    labels_file <- if (is.null(bc$labels_file)) {
+      file.path(model_dir, paste0(name, "_Labels.txt"))
+    } else resolve(bc$labels_file)
+    need <- c(model_file, labels_file)
+    if (any(!file.exists(need))) {
+      rlang::abort(c("Custom classifier files not found:",
+                     stats::setNames(need[!file.exists(need)], rep("x", sum(!file.exists(need)))),
+                     i = "pam_birdnet_download() can fetch BirdNET models."))
+    }
   }
   # the birdnetR engine was removed; only the Python `birdnet` engine remains
   backend <- if (is.null(bc$backend)) "birdnet" else bc$backend
@@ -72,7 +87,9 @@ pam_detect_settings <- function(cfg) {
   }
   env_dir <- if (is.null(bc$python_env)) pam_birdnet_env_dir("inference") else resolve(bc$python_env)
   w <- pam_birdnet_resolve_workers(bc$workers)
-  s <- list(model_dir = model_dir, classifier_name = name,
+  s <- list(model_kind = if (stock) "stock" else "custom",
+            precision = pam_or(bc$precision, "fp32"), lang = pam_or(bc$lang, "en_us"),
+            model_dir = model_dir, classifier_name = name,
             model_file = model_file, labels_file = labels_file,
             min_confidence = bc$min_confidence, overlap_s = bc$overlap_s,
             use_bandpass = bc$use_bandpass,

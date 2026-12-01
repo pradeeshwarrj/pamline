@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a custom BirdNET classifier on one batch of audio files for pamline.
+"""Run a BirdNET classifier on one batch of audio files for pamline.
 
 Uses the `birdnet` Python package (tested against 0.2.16, API < 0.3). pamline
 starts this script in a separate process, once per batch of files, so a crash
@@ -8,6 +8,9 @@ or a corrupt file cannot take down the R session.
 Inputs
     --files   text file, one audio path per line (UTF-8)
     --model   custom classifier (.tflite)      --labels  its labels file
+    --stock   use the stock BirdNET model of --version instead (--precision,
+              --lang); the package downloads it on first use, into --app-data
+              when given. --download only fetches it and exits.
 Outputs
     --out     CSV of detections: input, start_time, end_time, species_name,
               confidence (times in seconds from the start of the file)
@@ -21,6 +24,7 @@ directory; the labels file has one species per line, in model output order.
 """
 import argparse
 import csv
+import os
 import sys
 import time
 import traceback
@@ -96,8 +100,18 @@ def kill_children_with_me():
 
 def build_parser():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--model", required=True, help="custom classifier .tflite")
-    p.add_argument("--labels", required=True, help="labels file for the classifier")
+    p.add_argument("--model", help="custom classifier .tflite (not with --stock)")
+    p.add_argument("--labels", help="labels file for the classifier (not with --stock)")
+    p.add_argument("--stock", action="store_true",
+                   help="use the stock BirdNET model of --version (downloaded by the package)")
+    p.add_argument("--precision", default="fp32", choices=["int8", "fp16", "fp32"],
+                   help="stock model precision (default fp32)")
+    p.add_argument("--lang", default="en_us", help="stock model label language (default en_us)")
+    p.add_argument("--app-data",
+                   help="folder where the package keeps downloaded stock models "
+                        "(sets BIRDNET_APP_DATA; default: the package's own folder)")
+    p.add_argument("--download", action="store_true",
+                   help="only download the stock model (needs --stock), then exit")
     p.add_argument("--files", help="text file with one audio path per line")
     p.add_argument("--out", help="detections CSV to write")
     p.add_argument("--status", help="per-file status CSV to write")
@@ -135,6 +149,9 @@ def is_audio_file(path):
 
 def load_model(args):
     import birdnet
+    if args.stock:
+        return birdnet.load("acoustic", args.version, "tf",
+                            precision=args.precision, lang=args.lang)
     return birdnet.load_custom(
         "acoustic", args.version, "tf", args.model, args.labels,
         check_validity=not args.skip_validity_check)
@@ -211,8 +228,24 @@ def run_batch(args):
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if args.app_data:
+        # must be set before `birdnet` is imported: the package reads it at import
+        os.environ["BIRDNET_APP_DATA"] = args.app_data
+    if args.download and not args.stock:
+        print("error: --download needs --stock", file=sys.stderr)
+        return EXIT_FATAL
+    if not args.stock and not (args.model and args.labels):
+        print("error: --model and --labels are required unless --stock is given",
+              file=sys.stderr)
+        return EXIT_FATAL
     kill_children_with_me()
     try:
+        if args.download:
+            load_model(args)       # the package downloads the model on first use
+            from birdnet.utils.local_data import get_model_path
+            path = get_model_path("acoustic", args.version, "tf", args.precision)
+            print(f"PAMDOWNLOAD model={path}")
+            return EXIT_OK
         if args.check:
             from importlib import metadata
             load_model(args)

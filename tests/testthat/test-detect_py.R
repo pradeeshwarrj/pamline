@@ -329,3 +329,23 @@ test_that("pam_detect stops early when the Python model check fails", {
   expect_error(suppressMessages(pam_detect(cfg, master = data.table::data.table(file_path = f, qc_pass = TRUE))),
                "could not load the model")
 })
+
+# --- stock model arguments --------------------------------------------------------
+
+test_that("a stock model passes --stock, precision, language and the model folder", {
+  s <- settings_py(model_kind = "stock", precision = "fp16", lang = "en_us", model_dir = "D:/models")
+  a <- pam_birdnet_py_args(s, "f", "o", "s")
+  expect_true("--stock" %in% a)
+  expect_false("--model" %in% a)
+  expect_equal(arg_after(a, "--precision"), "fp16")
+  expect_equal(arg_after(a, "--lang"), "en_us")
+  expect_equal(arg_after(a, "--app-data"), "D:/models")
+  expect_true("--check" %in% pam_birdnet_py_args(s, check = TRUE))
+})
+
+test_that("the config accepts only the known birdnet models and precisions", {
+  expect_silent(pam_config_validate(list(birdnet = list(model = "custom", precision = "fp16"))))
+  expect_silent(pam_config_validate(list(birdnet = list(model = "birdnet_v2.4"))))
+  expect_error(pam_config_validate(list(birdnet = list(model = "birdnet_v3.0"))), "birdnet\\$model")
+  expect_error(pam_config_validate(list(birdnet = list(precision = "fp8"))), "precision")
+})

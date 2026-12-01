@@ -178,6 +178,9 @@ pam_doctor_row <- function(check, status, detail) {
 #'   missing soundscape environment is only a warning: it is needed just for
 #'   `soundscape$engine: maad`.
 #' @param quiet If TRUE, return the table without printing it.
+#' @param cfg Optional `pam_config` object. When given, the doctor also checks that
+#'   the configured BirdNET model is in place and points to
+#'   `pam_birdnet_download()` when it is not.
 #' @return Invisibly, a data.frame with columns `check`, `status`
 #'   (`ok`/`warn`/`fail`/`info`) and `detail`. Class `pam_birdnet_doctor`.
 #' @details Assumptions: on native Windows, TensorFlow has no GPU support, so
@@ -192,7 +195,7 @@ pam_doctor_row <- function(check, status, detail) {
 pam_birdnet_doctor <- function(envs = list(inference = pam_birdnet_env_dir("inference"),
                                            training = pam_birdnet_env_dir("training"),
                                            soundscape = pam_birdnet_env_dir("soundscape")),
-                               quiet = FALSE) {
+                               quiet = FALSE, cfg = NULL) {
   acc <- new.env(parent = emptyenv())   # local accumulator (no `<<-`)
   acc$rows <- list()
   add <- function(...) acc$rows[[length(acc$rows) + 1L]] <- pam_doctor_row(...)
@@ -253,6 +256,24 @@ pam_birdnet_doctor <- function(envs = list(inference = pam_birdnet_env_dir("infe
     if (!is.null(pr$tf_gpus)) {
       add(paste0(comp, ":tf_gpus"), "info",
           sprintf("TensorFlow sees %s GPU(s)", pr$tf_gpus))
+    }
+  }
+
+  # the configured model
+  if (!is.null(cfg)) {
+    s <- tryCatch(pam_detect_settings(cfg), error = function(e) e)
+    if (inherits(s, "error")) {
+      add("model", "fail", paste(gsub("\\s*\n\\s*", " ", conditionMessage(s)),
+                                 "See pam_birdnet_download()."))
+    } else if (identical(s$model_kind, "stock")) {
+      f <- file.path(s$model_dir, "acoustic-models", "v2.4", "tf",
+                     sprintf("model-%s.tflite", s$precision))
+      add("model", if (file.exists(f)) "ok" else "warn",
+          if (file.exists(f)) sprintf("BirdNET v2.4 (%s) at %s", s$precision, f) else
+            sprintf("BirdNET v2.4 (%s) not downloaded yet: run pam_birdnet_download(\"birdnet_v2.4\", cfg = cfg)",
+                    s$precision))
+    } else {
+      add("model", "ok", sprintf("%s (%s)", s$classifier_name, s$model_dir))
     }
   }
 
@@ -396,5 +417,271 @@ pam_birdnet_setup <- function(component = c("inference", "training", "soundscape
     rlang::abort(sprintf("Environment was created but %s is missing", plan$python))
   }
   cli::cli_alert_success("Done. Run pam_birdnet_doctor() to verify.")
+  invisible(plan)
+}
+
+#' BirdNET models that pamline can download
+#'
+#' Lists the models `pam_birdnet_download()` can fetch. BirdNET v2.4 is the
+#' stock model of the Python `birdnet` package, which downloads it itself (from
+#' Zenodo record 15050749). BirdNET+ V3.0 (preview 3.1, global, 11K species) is
+#' downloaded from Zenodo record 20703646 and runs as a custom classifier.
+#'
+#' @return A data.frame with columns `model`, `precision`, `size_mb` (approximate
+#'   download), `url` (NA when the Python package downloads it), `md5` (NA when
+#'   unknown), `classifier_name` (the name to use in the config; `NA` for the stock
+#'   model) and `needs_python` (needs the environment of `pam_birdnet_setup()`).
+#' @examples
+#' pam_birdnet_models()
+#' @export
+pam_birdnet_models <- function() {
+  zen <- "https://zenodo.org/records/20703646/files/"
+  v3 <- "BirdNET+_V3.0-preview3.1_Global_11K_"
+  data.frame(
+    model = c("birdnet_v3.0", "birdnet_v3.0", "birdnet_v3.0",
+              "birdnet_v2.4", "birdnet_v2.4", "birdnet_v2.4"),
+    precision = c("fp16_pruned", "fp16", "fp32", "int8", "fp16", "fp32"),
+    size_mb = c(70.5, 270.5, 540.5, 46, 53, 77),
+    url = c(paste0(zen, v3, "FP16_pruned.tflite?download=1"),
+            paste0(zen, v3, "FP16.tflite?download=1"),
+            paste0(zen, v3, "FP32.tflite?download=1"),
+            NA_character_, NA_character_, NA_character_),
+    md5 = c("8bf01e90e2ddf043fc3c161bb0fbbb9e",
+            "f44dcd9b86294f0a0300098f348cf1b2",
+            "d7fe09a7d7ffd786e470e655c55b95f6",
+            NA_character_, NA_character_, NA_character_),
+    classifier_name = c(paste0(v3, "FP16_pruned"), paste0(v3, "FP16"), paste0(v3, "FP32"),
+                        NA_character_, NA_character_, NA_character_),
+    needs_python = c(FALSE, FALSE, FALSE, TRUE, TRUE, TRUE),
+    stringsAsFactors = FALSE)
+}
+
+#' Labels file of BirdNET+ V3.0 (internal)
+#'
+#' @return A list with the Zenodo `url` and `md5` of the labels CSV.
+#' @keywords internal
+#' @noRd
+pam_birdnet_v3_labels <- function() {
+  list(url = paste0("https://zenodo.org/records/20703646/files/",
+                    "BirdNET+_V3.0-preview3.1_Global_11K_Labels.csv?download=1"),
+       md5 = "21ccf9e984a955bfc2d5c52faab6a6ea")
+}
+
+#' Download one file and check its checksum (internal)
+#'
+#' Downloads to a temporary file next to `dest` and moves it into place only when
+#' the checksum matches, so a failed or corrupt download never leaves a file that
+#' looks complete.
+#'
+#' @param url Source address (`file://` works too).
+#' @param dest Final path.
+#' @param md5 Expected md5 sum, or NA to skip the check.
+#' @return `dest`, invisibly. Aborts when the download fails or the sum differs.
+#' @keywords internal
+#' @noRd
+pam_download_file <- function(url, dest, md5 = NA_character_, quiet = TRUE) {
+  dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
+  part <- paste0(dest, ".part")
+  on.exit(unlink(part), add = TRUE)
+  old <- options(timeout = max(3600, getOption("timeout")))
+  on.exit(options(old), add = TRUE)
+  status <- tryCatch(
+    utils::download.file(url, part, mode = "wb", quiet = quiet),
+    error = function(e) {
+      rlang::abort(c(sprintf("Download failed: %s", basename(dest)),
+                     x = conditionMessage(e), i = url))
+    })
+  if (!identical(as.integer(status), 0L) || !file.exists(part)) {
+    rlang::abort(c(sprintf("Download failed: %s", basename(dest)), i = url))
+  }
+  if (!is.na(md5)) {
+    got <- unname(tools::md5sum(part))
+    if (!identical(tolower(got), tolower(md5))) {
+      rlang::abort(c(sprintf("Checksum mismatch for %s (the file was not kept).", basename(dest)),
+                     x = sprintf("expected %s, got %s", md5, got),
+                     i = "Download it again; if it keeps failing the source file may have changed."))
+    }
+  }
+  if (file.exists(dest)) unlink(dest)
+  if (!file.rename(part, dest)) {
+    file.copy(part, dest)
+  }
+  invisible(dest)
+}
+
+#' Convert the BirdNET+ V3.0 labels CSV to a labels text file (internal)
+#'
+#' The CSV (`;` separated, columns `idx`, `id`, `sci_name`, `com_name`, ...) is
+#' written as one `Scientific name_Common name` line per class, in model output
+#' order, which is the labels format of the `birdnet` package.
+#'
+#' @param csv_file Path of the labels CSV.
+#' @param txt_file Labels file to write.
+#' @return `txt_file`, invisibly.
+#' @keywords internal
+#' @noRd
+pam_birdnet_labels_csv_to_txt <- function(csv_file, txt_file) {
+  lab <- data.table::fread(csv_file, sep = ";", encoding = "UTF-8", data.table = FALSE)
+  need <- c("sci_name", "com_name")
+  if (!all(need %in% names(lab))) {
+    rlang::abort(sprintf("Labels CSV has columns %s; expected %s",
+                         paste(names(lab), collapse = ", "), paste(need, collapse = ", ")))
+  }
+  if ("idx" %in% names(lab)) lab <- lab[order(lab$idx), , drop = FALSE]
+  con <- file(txt_file, open = "wb")
+  on.exit(close(con), add = TRUE)
+  writeBin(charToRaw(enc2utf8(paste0(paste0(lab$sci_name, "_", lab$com_name), "\n", collapse = ""))), con)
+  invisible(txt_file)
+}
+
+#' Download a BirdNET model
+#'
+#' Fetches a BirdNET model into a folder of your choice so Stage 3 can use it.
+#' Two models are offered (see `pam_birdnet_models()`):
+#' \itemize{
+#'   \item `"birdnet_v3.0"`: BirdNET+ V3.0 preview 3.1, global, 11K species. The
+#'     model and its labels are downloaded from Zenodo (record 20703646), the
+#'     checksum is verified, and the labels CSV is converted to the
+#'     `<name>_Labels.txt` file Stage 3 expects. Use it as a custom classifier:
+#'     `birdnet$model: custom`, `birdnet$model_dir` and `birdnet$classifier_name`
+#'     (the name this function returns).
+#'   \item `"birdnet_v2.4"`: the stock BirdNET v2.4 model. The Python `birdnet`
+#'     package downloads it (Zenodo record 15050749) into `<dest>`, so it needs
+#'     the environment of `pam_birdnet_setup("inference")`. Use it with
+#'     `birdnet$model: birdnet_v2.4` and the same `birdnet$model_dir`.
+#' }
+#' Nothing is written outside `dest`.
+#'
+#' @param model `"birdnet_v3.0"` or `"birdnet_v2.4"`.
+#' @param precision Model precision. v3.0: `"fp16_pruned"` (70 MB, default),
+#'   `"fp16"` or `"fp32"`. v2.4: `"fp32"` (default), `"fp16"` or `"int8"`.
+#' @param dest Folder to download into (created if needed). Defaults to
+#'   `cfg$birdnet$model_dir`; there is no other default.
+#' @param cfg Optional `pam_config` object, used only for `dest`.
+#' @param overwrite If TRUE, replace files that already exist.
+#' @param dry_run If TRUE, only show what would be downloaded.
+#' @param labels_lang Label language of the v2.4 model (default `"en_us"`).
+#' @return Invisibly, a list: `model`, `precision`, `dest`, `files`,
+#'   `classifier_name` (v3.0; `NA` for v2.4) and `config` (the `birdnet` settings to
+#'   use). In an interactive session you are asked to confirm before anything is
+#'   downloaded.
+#' @details BirdNET+ V3.0 is a developer preview; its files are hosted by the
+#'   BirdNET team on Zenodo and may change. A changed file fails the checksum and
+#'   is not installed.
+#' @examples
+#' pam_birdnet_models()
+#' \dontrun{
+#' # plan only
+#' pam_birdnet_download("birdnet_v3.0", dest = "D:/my_project/models", dry_run = TRUE)
+#'
+#' cfg <- pam_config_read("D:/my_project/config/config.yml")
+#' pam_birdnet_download("birdnet_v3.0", cfg = cfg)
+#' pam_birdnet_download("birdnet_v2.4", cfg = cfg)
+#' }
+#' @export
+pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4"),
+                                 precision = NULL, dest = NULL, cfg = NULL,
+                                 overwrite = FALSE, dry_run = FALSE,
+                                 labels_lang = "en_us") {
+  model <- match.arg(model)
+  cat_models <- pam_birdnet_models()
+  cat_models <- cat_models[cat_models$model == model, , drop = FALSE]
+  if (is.null(precision)) {
+    precision <- if (identical(model, "birdnet_v2.4")) "fp32" else cat_models$precision[1L]
+  }
+  if (length(precision) != 1L || !precision %in% cat_models$precision) {
+    rlang::abort(sprintf("precision for %s must be one of: %s", model,
+                         paste(cat_models$precision, collapse = ", ")))
+  }
+  row <- cat_models[cat_models$precision == precision, , drop = FALSE]
+
+  if (is.null(dest) && !is.null(cfg) && !is.null(cfg$birdnet$model_dir)) {
+    dest <- cfg$birdnet$model_dir
+    if (!fs::is_absolute_path(dest)) dest <- as.character(fs::path(pam_project_root(cfg), dest))
+  }
+  if (is.null(dest) || length(dest) != 1L || is.na(dest) || !nzchar(dest)) {
+    rlang::abort(c("`dest` is needed: the folder to download the model into.",
+                   i = "For example: pam_birdnet_download(\"birdnet_v3.0\", dest = \"D:/my_project/models\"), or pass `cfg`."))
+  }
+
+  v3 <- identical(model, "birdnet_v3.0")
+  size_mb <- row$size_mb + if (v3) 1 else 0
+  plan <- list(model = model, precision = precision, dest = dest,
+               files = if (v3) c(paste0(row$classifier_name, ".tflite"),
+                                 paste0(row$classifier_name, "_Labels.txt")) else
+                                   "acoustic-models/v2.4/tf (downloaded by the birdnet package)",
+               classifier_name = if (v3) row$classifier_name else NA_character_,
+               config = if (v3) {
+                 list(model = "custom", model_dir = dest, classifier_name = row$classifier_name)
+               } else {
+                 list(model = "birdnet_v2.4", model_dir = dest, precision = precision, lang = labels_lang)
+               })
+  cli::cli_alert_info("{model} ({precision}): about {round(size_mb)} MB into {dest}")
+  if (dry_run) {
+    for (f in plan$files) cli::cli_alert_info("would download: {f}")
+    return(invisible(plan))
+  }
+  if (interactive()) {
+    answer <- utils::askYesNo(sprintf("Download %s (about %d MB) into %s?", model,
+                                      round(size_mb), dest), default = FALSE)
+    if (!isTRUE(answer)) {
+      rlang::inform("Nothing was downloaded.")
+      return(invisible(plan))
+    }
+  }
+  dir.create(dest, recursive = TRUE, showWarnings = FALSE)
+
+  if (v3) {
+    model_file <- file.path(dest, plan$files[1L])
+    labels_file <- file.path(dest, plan$files[2L])
+    have <- file.exists(model_file) &&
+      identical(tolower(unname(tools::md5sum(model_file))), row$md5)
+    if (file.exists(model_file) && !have && !overwrite) {
+      rlang::abort(c(sprintf("%s exists but its checksum differs.", plan$files[1L]),
+                     i = "Use overwrite = TRUE to replace it."))
+    }
+    if (have && !overwrite) {
+      cli::cli_alert_success("already downloaded: {plan$files[1L]}")
+    } else {
+      cli::cli_alert_info("downloading {plan$files[1L]}")
+      pam_download_file(row$url, model_file, row$md5, quiet = !interactive())
+    }
+    if (file.exists(labels_file) && !overwrite) {
+      cli::cli_alert_success("already present: {plan$files[2L]}")
+    } else {
+      lab <- pam_birdnet_v3_labels()
+      csv <- tempfile(fileext = ".csv")
+      on.exit(unlink(csv), add = TRUE)
+      pam_download_file(lab$url, csv, lab$md5, quiet = TRUE)
+      pam_birdnet_labels_csv_to_txt(csv, labels_file)
+      cli::cli_alert_success("wrote {plan$files[2L]}")
+    }
+  } else {
+    py <- pam_birdnet_python_path(pam_birdnet_env_dir("inference"))
+    script <- pam_birdnet_py_script()
+    if (!file.exists(py)) {
+      rlang::abort(c("The BirdNET Python environment was not found.",
+                     i = "Run pam_birdnet_setup('inference') first, then try again."))
+    }
+    if (!nzchar(script) || !file.exists(script)) {
+      rlang::abort("pam_birdnet_predict.py was not found in the pamline installation.")
+    }
+    log_file <- tempfile(fileext = ".log")
+    on.exit(unlink(log_file), add = TRUE)
+    status <- pam_run_command(py, c(script, "--stock", "--download", "--version", "2.4",
+                                    "--precision", precision, "--lang", labels_lang,
+                                    "--app-data", dest), log_file)
+    out <- if (file.exists(log_file)) readLines(log_file, warn = FALSE) else character()
+    hit <- grep("^PAMDOWNLOAD ", out, value = TRUE)
+    if (!identical(status, 0L) || !length(hit)) {
+      rlang::abort(c("BirdNET v2.4 could not be downloaded.",
+                     i = paste(utils::tail(out, 12L), collapse = "\n")))
+    }
+    plan$files <- sub("^PAMDOWNLOAD model=", "", hit[1L])
+    cli::cli_alert_success("downloaded {plan$files}")
+  }
+
+  cli::cli_alert_info("Set in config.yml (birdnet section):")
+  for (k in names(plan$config)) cat(sprintf("  %s: \"%s\"\n", k, plan$config[[k]]))
   invisible(plan)
 }

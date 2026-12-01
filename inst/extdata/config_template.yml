@@ -62,8 +62,13 @@ filter:
 birdnet:
   run_id: "run01"
   input: "standardized"                     # "standardized" or "filtered"
+  model: "custom"                         # "custom" = your classifier below (also BirdNET+ V3.0 files);
+                                          # "birdnet_v2.4" = the stock BirdNET v2.4 model, downloaded into model_dir
   model_dir: "models/custom_classifier"   # relative paths are resolved against project_root
   classifier_name: "CustomClassifier"     # files: <name>.tflite and <name>_Labels.txt
+                                          # pam_birdnet_download() fetches BirdNET v2.4 and v3.0 files
+  precision: "fp32"                       # stock model only: "int8", "fp16" or "fp32"
+  lang: "en_us"                           # stock model only: language of the species names
   labels_file: null         # set only if your labels file has a different name
   min_confidence: 0.3
   overlap_s: 0              # 0 to 3 seconds

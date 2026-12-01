@@ -119,6 +119,14 @@ pam_config_validate <- function(cfg) {
       chk(identical(cfg$birdnet$backend, "birdnet"),
           "birdnet$backend must be \"birdnet\" (the birdnetR engine was removed); delete the line to use the default")
     }
+    if (!is.null(cfg$birdnet$model)) {
+      chk(length(cfg$birdnet$model) == 1L && cfg$birdnet$model %in% c("custom", "birdnet_v2.4"),
+          "birdnet$model must be \"custom\" or \"birdnet_v2.4\" (BirdNET+ v3.0 is a custom classifier: see pam_birdnet_download())")
+    }
+    if (!is.null(cfg$birdnet$precision)) {
+      chk(length(cfg$birdnet$precision) == 1L && cfg$birdnet$precision %in% c("int8", "fp16", "fp32"),
+          "birdnet$precision must be \"int8\", \"fp16\" or \"fp32\"")
+    }
     if (!is.null(cfg$birdnet$top_k)) {
       chk(is.numeric(cfg$birdnet$top_k) && length(cfg$birdnet$top_k) == 1L &&
             cfg$birdnet$top_k >= 1 && cfg$birdnet$top_k == round(cfg$birdnet$top_k),
