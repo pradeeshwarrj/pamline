@@ -1,4 +1,4 @@
-# pamline (development version)
+# pamline 1.0.0
 
 ## FFmpeg checks
 * **New `pam_ffmpeg_available()`** returns TRUE only when FFmpeg is found, runs and can run the Stage 2 filter chain. Examples and tests now use it instead of `Sys.which("ffmpeg")`, so they are skipped, not failed, when the `ffmpeg` on the PATH is missing, a stub or a build that cannot filter.
