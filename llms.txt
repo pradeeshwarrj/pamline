@@ -787,6 +787,10 @@ by pointing the `birdnet:` section of the config at it.
   : Create a private Python environment for BirdNET
 - [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)
   : Check the machine and Python environments needed for BirdNET
+- [`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)
+  : Download a BirdNET model
+- [`pam_birdnet_models()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md)
+  : BirdNET models that pamline can download
 - [`pam_birdnet_cleanup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_cleanup.md)
   : Stop BirdNET worker processes that were left behind
 - [`pam_birdnet_benchmark()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_benchmark.md)

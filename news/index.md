@@ -2,6 +2,28 @@
 
 ## pamline (development version)
 
+### BirdNET model download
+
+- **New
+  [`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)**
+  fetches a BirdNET model into the folder of your project
+  (`birdnet$model_dir`, or `dest`). `"birdnet_v3.0"` downloads BirdNET+
+  V3.0 preview 3.1 (global, 11K species; model precision `fp16_pruned`,
+  `fp16` or `fp32`) and its labels from Zenodo, verifies the checksum,
+  and writes the labels file Stage 3 expects; it runs as a custom
+  classifier. `"birdnet_v2.4"` downloads the stock BirdNET v2.4 model
+  (`fp32`, `fp16` or `int8`) through the Python `birdnet` package.
+  `dry_run = TRUE` shows the plan and the size first, and in an
+  interactive session you are asked to confirm. **New
+  [`pam_birdnet_models()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md)**
+  lists the choices.
+- **Stage 3 can run the stock v2.4 model** without a custom classifier:
+  set `birdnet: model: "birdnet_v2.4"` (plus `precision` and `lang`).
+  The default `model: "custom"` is unchanged, and the settings are
+  recorded in `run_settings_*.yml`.
+- `pam_birdnet_doctor(cfg = )` also checks that the configured model is
+  in place.
+
 ### Activity density
 
 - **The activity pattern by hour of day is now a smooth kernel density

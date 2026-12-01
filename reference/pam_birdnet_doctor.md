@@ -12,7 +12,8 @@ session.
 pam_birdnet_doctor(
   envs = list(inference = pam_birdnet_env_dir("inference"), training =
     pam_birdnet_env_dir("training"), soundscape = pam_birdnet_env_dir("soundscape")),
-  quiet = FALSE
+  quiet = FALSE,
+  cfg = NULL
 )
 ```
 
@@ -28,6 +29,13 @@ pam_birdnet_doctor(
 - quiet:
 
   If TRUE, return the table without printing it.
+
+- cfg:
+
+  Optional `pam_config` object. When given, the doctor also checks that
+  the configured BirdNET model is in place and points to
+  [`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)
+  when it is not.
 
 ## Value
 

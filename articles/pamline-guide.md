@@ -308,6 +308,34 @@ worker processes. Resumable: if it crashes or you press Esc, rerunning
 picks up where it stopped. BirdNET runs on the CPU in pamline’s own
 Python environment (created once with `pam_birdnet_setup("inference")`).
 
+**Getting a model.**
+[`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)
+fetches a BirdNET model into `birdnet.model_dir` (or any folder you give
+as `dest`). `dry_run = TRUE` shows the plan and the size first, and
+[`pam_birdnet_models()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md)
+lists the choices.
+
+``` r
+pam_birdnet_models()                       # what can be downloaded
+
+# BirdNET+ V3.0 preview 3.1 (global, 11K species): a custom classifier.
+# Downloads the model and labels from Zenodo and checks the checksum.
+pam_birdnet_download("birdnet_v3.0", cfg = cfg)        # "fp16_pruned" (70 MB)
+# then, in config.yml:  birdnet: classifier_name: "<the name it prints>"
+
+# BirdNET v2.4 (global, stock model): downloaded by the birdnet Python package
+pam_birdnet_download("birdnet_v2.4", cfg = cfg)        # "fp32"
+# then, in config.yml:  birdnet: model: "birdnet_v2.4"
+```
+
+With `birdnet.model: "custom"` (the default) Stage 3 uses
+`classifier_name` in `model_dir`, which is also how a classifier you
+trained yourself or BirdNET+ V3.0 is used. With
+`birdnet.model: "birdnet_v2.4"` it uses the stock v2.4 model, with
+`birdnet.precision` (`fp32`, `fp16` or `int8`) and `birdnet.lang` for
+the species names. `pam_birdnet_doctor(cfg = cfg)` checks that the
+configured model is in place.
+
 ``` r
 pam_detect(cfg)
 
@@ -814,6 +842,8 @@ sets how many files are processed at the same time.
 | [`pam_example_project()`](https://pradeeshwarrj.github.io/pamline/reference/pam_example_project.md) | Setup | Build a small sample project to try |
 | `pam_birdnet_setup(component)` | Setup | Create the BirdNET Python environment |
 | [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md) | Setup | Check the machine and environments |
+| `pam_birdnet_download(model)` | Setup | Download BirdNET v2.4 or BirdNET+ V3.0 |
+| [`pam_birdnet_models()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md) | Setup | List the downloadable BirdNET models |
 | [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md) | 0 | Standardization and triage app |
 | `pam_standardize(cfg)` | 0 | Standardize raw recordings |
 | `pam_scan_audio(cfg)` | 1 | Scan, QC, deployment matching |
