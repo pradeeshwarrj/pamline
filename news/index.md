@@ -2,6 +2,31 @@
 
 ## pamline (development version)
 
+### Deployment sheet checkpoint
+
+- **New
+  [`pam_check_deployment_sheet()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md)**
+  compares `deployments.csv` with the config, the config template and
+  the audio file names, and reports what should change: misordered,
+  missing, extra or renamed headers (with the `deployments$columns` line
+  to use), grids that `filenames$pattern` cannot match (with a suggested
+  pattern built from your grids and file names), date and time formats
+  that differ from the config, coordinates, duplicate ids and
+  overlapping deployments. `fix = TRUE` writes a corrected copy
+  (`*_fixed.csv`) and a log of every changed cell; the original is never
+  touched.
+- [`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)
+  runs the check first and writes `outputs/deployment_check.csv`; set
+  `deployments: strict_check: true` to stop on errors.
+- **Grids that are not bare numbers are now read as written** (only
+  spaces are trimmed), so any naming convention works (`G0059`,
+  `TAMIN001`, `SITE-A12`); before, anything but a number became `NA`.
+  Bare numbers are still padded and prefixed (`59` becomes `G0059`)
+  while `deployments$grid_prefix` is set, which the template keeps at
+  `"G"` so existing projects are unchanged. Set `grid_prefix: null` to
+  use every grid exactly as written. The example project sheet now uses
+  `G0059` and `G0110`.
+
 ### BirdNET model download
 
 - **New

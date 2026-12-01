@@ -188,10 +188,11 @@
 <h3 id="id_2-create-metadatadeploymentscsv">2. Create <code>metadata/deployments.csv</code>
 <a class="anchor" aria-label="anchor" href="#id_2-create-metadatadeploymentscsv"></a>
 </h3>
-<p>One row per deployment. Columns are read by position, so keep this order (dates as <code>dd-mm-yyyy</code>, times as <code>hh:mm</code>; give the grid as a number, for example <code>59</code> for <code>G0059</code>):</p>
+<p>One row per deployment. Columns are read by position, so keep this order (dates as <code>dd-mm-yyyy</code>, times as <code>hh:mm</code>; write the grid exactly as it appears in your audio file names, for example <code>G0059</code> or <code>TAMIN001</code>):</p>
 <pre class="csv"><code>deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00</code></pre>
+13,SW010,G0059,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
+7,SW012,G0110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00</code></pre>
+<p>Any grid naming convention works, as long as <code>filenames$pattern</code> in the config captures the same grid from the file names. Before Stage 1, run <code>pam_check_deployment_sheet(cfg)</code>: it reports misordered, missing or extra headers, grids that the pattern cannot match (and suggests a pattern for your naming), date and time formats that differ from the config, and other differences from the config template. <code>fix = TRUE</code> writes a corrected copy.</p>
 </div>
 <div class="section level3">
 <h3 id="id_3-create-configconfigyml">3. Create <code>config/config.yml</code>
@@ -272,6 +273,9 @@
 <span><span class="co"># Stage 00: Standardize raw recorder dumps (if not done via Shiny app)</span></span>
 <span><span class="fu"><a href="reference/pam_standardize.html">pam_standardize</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># Before Stage 1: check the deployment sheet against the config and file names</span></span>
+<span><span class="fu"><a href="reference/pam_check_deployment_sheet.html">pam_check_deployment_sheet</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># Stage 1: Scan audio and check deployments</span></span>
 <span><span class="fu"><a href="reference/pam_scan_audio.html">pam_scan_audio</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span></span>
@@ -328,6 +332,9 @@
 <span></span>
 <span><span class="co"># Stage 00: Standardize raw recorder dumps</span></span>
 <span><span class="fu"><a href="reference/pam_standardize.html">pam_standardize</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Before Stage 1: check the deployment sheet against the config and file names</span></span>
+<span><span class="fu"><a href="reference/pam_check_deployment_sheet.html">pam_check_deployment_sheet</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Stage 1: Scan audio and check deployments</span></span>
 <span><span class="fu"><a href="reference/pam_scan_audio.html">pam_scan_audio</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
@@ -397,8 +404,14 @@
 <tr>
 <td>Both</td>
 <td>1</td>
+<td><code><a href="reference/pam_check_deployment_sheet.html">pam_check_deployment_sheet()</a></code></td>
+<td>Checks <code>deployments.csv</code> against the config, the template and the audio file names: header order, missing or extra columns, grid names the filename pattern cannot match (with a suggested pattern), date/time formats, coordinates, duplicates and overlaps; <code>fix = TRUE</code> writes a corrected copy</td>
+</tr>
+<tr>
+<td>Both</td>
+<td>1</td>
 <td><code><a href="reference/pam_scan_audio.html">pam_scan_audio()</a></code></td>
-<td>Inventories audio files, matches to deployments, flags QC issues</td>
+<td>Inventories audio files, runs the deployment sheet check, matches to deployments, flags QC issues</td>
 </tr>
 <tr>
 <td>Both</td>
@@ -587,10 +600,11 @@
 <span id="cb14-30"><a href="#cb14-30" tabindex="-1"></a>│   ├── audio_headers.csv</span>
 <span id="cb14-31"><a href="#cb14-31" tabindex="-1"></a>│   └── audio_master.csv             <span class="co"># Every recording with deployment match and QC flags</span></span>
 <span id="cb14-32"><a href="#cb14-32" tabindex="-1"></a>├── outputs<span class="sc">/</span></span>
-<span id="cb14-33"><a href="#cb14-33" tabindex="-1"></a>│   ├── deployment_issues.csv</span>
-<span id="cb14-34"><a href="#cb14-34" tabindex="-1"></a>│   └── audio_summary_per_grid.csv</span>
-<span id="cb14-35"><a href="#cb14-35" tabindex="-1"></a>├── reports<span class="sc">/</span></span>
-<span id="cb14-36"><a href="#cb14-36" tabindex="-1"></a>└── logs<span class="sc">/</span></span></code></pre></div>
+<span id="cb14-33"><a href="#cb14-33" tabindex="-1"></a>│   ├── deployment_check.csv         <span class="co"># Deployment sheet checkpoint (pam_check_deployment_sheet)</span></span>
+<span id="cb14-34"><a href="#cb14-34" tabindex="-1"></a>│   ├── deployment_issues.csv</span>
+<span id="cb14-35"><a href="#cb14-35" tabindex="-1"></a>│   └── audio_summary_per_grid.csv</span>
+<span id="cb14-36"><a href="#cb14-36" tabindex="-1"></a>├── reports<span class="sc">/</span></span>
+<span id="cb14-37"><a href="#cb14-37" tabindex="-1"></a>└── logs<span class="sc">/</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="configuration-reference">Configuration Reference<a class="anchor" aria-label="anchor" href="#configuration-reference"></a>
@@ -615,6 +629,27 @@
 <td><code>timezone</code></td>
 <td><code>"Asia/Kolkata"</code></td>
 <td>Timezone for filename date-times and deployment dates</td>
+</tr>
+<tr>
+<td><code>filenames</code></td>
+<td><code>pattern</code></td>
+<td>
+<code>G</code> + 4 digits, <code>_YYYYMMDD_HHMMSS</code>
+</td>
+<td>Regex with named groups <code>grid</code>, <code>date</code>, <code>time</code>; the <code>grid</code> group must match every grid in the deployment sheet</td>
+</tr>
+<tr>
+<td><code>deployments</code></td>
+<td><code>grid_prefix</code></td>
+<td><code>"G"</code></td>
+<td>Bare numbers in the sheet are padded and prefixed (<code>59</code> becomes <code>G0059</code>); other grids (<code>TAMIN001</code>, <code>SITE-A12</code>) are used as written. <code>null</code> uses every grid as written</td>
+</tr>
+<tr>
+<td><code>deployments</code></td>
+<td><code>strict_check</code></td>
+<td><code>false</code></td>
+<td>
+<code>true</code> stops <code><a href="reference/pam_scan_audio.html">pam_scan_audio()</a></code> when the deployment sheet check finds errors</td>
 </tr>
 <tr>
 <td><code>standardization</code></td>

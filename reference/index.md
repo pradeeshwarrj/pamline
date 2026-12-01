@@ -64,6 +64,9 @@ examples in this reference.
   : Attach recorder and coordinates by matching grid and time window
 - [`pam_check_deployments()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployments.md)
   : List problems in the deployment table
+- [`pam_check_deployment_sheet()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md)
+  : Check the deployment sheet against the config and the audio file
+  names
 - [`pam_add_qc()`](https://pradeeshwarrj.github.io/pamline/reference/pam_add_qc.md)
   : Add QC flags to a master audio table
 

@@ -19,7 +19,9 @@ pam_read_deployments(cfg)
 
 A data.table with the configured columns plus `deploy_start`,
 `retrieve_end` (POSIXct, local time) and `recovery_time_missing`. `grid`
-is converted to the filename format (0059 -\> "G0059").
+is kept exactly as written in the sheet (only surrounding spaces are
+trimmed), so any naming convention works as long as it matches the grid
+captured by `filenames$pattern`.
 
 ## Details
 
@@ -31,6 +33,17 @@ seconds are dropped, a blank recovery time becomes
 (e.g. 15-04-0206) is replaced by the deployment year. Rows that still
 can't be parsed get NA and are listed by
 [`pam_check_deployments()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployments.md).
+
+Legacy mode: when `deployments$grid_prefix` is set (for example `"G"`),
+purely numeric grids are padded to four digits and prefixed (`59`
+becomes `"G0059"`); grids that are not purely numeric are left as they
+are. Leave `grid_prefix` unset (`null`) to use grids as written.
+
+Run
+[`pam_check_deployment_sheet()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md)
+first to find misordered or missing headers, grid names that cannot
+match the audio file names, and date or time formats that differ from
+the config.
 
 ## Examples
 

@@ -134,14 +134,22 @@ stages run.
 ### 2. Create `metadata/deployments.csv`
 
 One row per deployment. Columns are read by position, so keep this order
-(dates as `dd-mm-yyyy`, times as `hh:mm`; give the grid as a number, for
-example `59` for `G0059`):
+(dates as `dd-mm-yyyy`, times as `hh:mm`; write the grid exactly as it
+appears in your audio file names, for example `G0059` or `TAMIN001`):
 
 ``` csv
 deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00
+13,SW010,G0059,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
+7,SW012,G0110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00
 ```
+
+Any grid naming convention works, as long as `filenames$pattern` in the
+config captures the same grid from the file names. Before Stage 1, run
+`pam_check_deployment_sheet(cfg)`: it reports misordered, missing or
+extra headers, grids that the pattern cannot match (and suggests a
+pattern for your naming), date and time formats that differ from the
+config, and other differences from the config template. `fix = TRUE`
+writes a corrected copy.
 
 ### 3. Create `config/config.yml`
 
@@ -243,6 +251,9 @@ cfg <- pam_config_read("E:/MyProject/config/config.yml")
 # Stage 00: Standardize raw recorder dumps (if not done via Shiny app)
 pam_standardize(cfg)
 
+# Before Stage 1: check the deployment sheet against the config and file names
+pam_check_deployment_sheet(cfg)
+
 # Stage 1: Scan audio and check deployments
 pam_scan_audio(cfg)
 
@@ -300,6 +311,9 @@ cfg <- pam_config_read("E:/MyProject/config/config.yml")
 # Stage 00: Standardize raw recorder dumps
 pam_standardize(cfg)
 
+# Before Stage 1: check the deployment sheet against the config and file names
+pam_check_deployment_sheet(cfg)
+
 # Stage 1: Scan audio and check deployments
 pam_scan_audio(cfg)
 
@@ -355,7 +369,8 @@ for several species, several seasons and the details of each function.
 | Workflow | Stage | Function | What it does |
 |----|----|----|----|
 | Both | 00 | [`pam_standardize()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md) / [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md) | Raven Compass-style triage: metadata extraction, memo isolation (\<60s), non-audio log separation, FLAC/WAV standardization |
-| Both | 1 | [`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md) | Inventories audio files, matches to deployments, flags QC issues |
+| Both | 1 | [`pam_check_deployment_sheet()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md) | Checks `deployments.csv` against the config, the template and the audio file names: header order, missing or extra columns, grid names the filename pattern cannot match (with a suggested pattern), date/time formats, coordinates, duplicates and overlaps; `fix = TRUE` writes a corrected copy |
+| Both | 1 | [`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md) | Inventories audio files, runs the deployment sheet check, matches to deployments, flags QC issues |
 | Both | 2 | [`pam_filter_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_filter_audio.md) | High-pass filter on the QC checked files; can be customized |
 | B | 2b | [`pam_soundscape_run()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run.md) | Computes soundscape indices per 10-min window with 500Hz high-pass filter |
 | B | 2c | [`pam_soundscape_run_vis()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run_vis.md) | Plots 24-hour diel profiles, Day/Night comparisons, and generates HTML report |
@@ -443,6 +458,7 @@ MyProject/
 │   ├── audio_headers.csv
 │   └── audio_master.csv             # Every recording with deployment match and QC flags
 ├── outputs/
+│   ├── deployment_check.csv         # Deployment sheet checkpoint (pam_check_deployment_sheet)
 │   ├── deployment_issues.csv
 │   └── audio_summary_per_grid.csv
 ├── reports/
@@ -457,6 +473,9 @@ template, see step 3 above).
 | Section | Key | Default | Description |
 |----|----|----|----|
 | `filenames` | `timezone` | `"Asia/Kolkata"` | Timezone for filename date-times and deployment dates |
+| `filenames` | `pattern` | `G` + 4 digits, `_YYYYMMDD_HHMMSS` | Regex with named groups `grid`, `date`, `time`; the `grid` group must match every grid in the deployment sheet |
+| `deployments` | `grid_prefix` | `"G"` | Bare numbers in the sheet are padded and prefixed (`59` becomes `G0059`); other grids (`TAMIN001`, `SITE-A12`) are used as written. `null` uses every grid as written |
+| `deployments` | `strict_check` | `false` | `true` stops [`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md) when the deployment sheet check finds errors |
 | `standardization` | `min_duration_s` | 60 | Files shorter than this are isolated as memos |
 | `standardization` | `target_format` | `"flac"` | Output audio format (`flac` or `wav`) |
 | `birdnet` | `run_id` | `"run01"` | Name of this detection run |
