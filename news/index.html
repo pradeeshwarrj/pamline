@@ -34,24 +34,52 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0.0" id="pamline-100">pamline 1.0.0<a class="anchor" aria-label="anchor" href="#pamline-100"></a></h2>
+<p>It covers a passive acoustic monitoring project from raw field recordings to data ready for ecological analysis, driven by one YAML configuration file, with 100 exported functions, help-page examples that run on a built-in example project, and a full test suite. From this version on, the configuration keys, function arguments and output files described below are treated as stable: changes that break existing projects will be announced here and kept to major versions.</p>
 <div class="section level3">
-<h3 id="ffmpeg-checks-1-0-0">FFmpeg checks<a class="anchor" aria-label="anchor" href="#ffmpeg-checks-1-0-0"></a></h3>
+<h3 id="the-workflow-1-0-0">The workflow<a class="anchor" aria-label="anchor" href="#the-workflow-1-0-0"></a></h3>
+<p>Every stage reads the same configuration (<code><a href="../reference/pam_config_read.html">pam_config_read()</a></code>), logs what it does and saves its progress, so an interrupted run resumes where it stopped. Original recordings are never modified.</p>
 <ul><li>
-<strong>New <code><a href="../reference/pam_ffmpeg_available.html">pam_ffmpeg_available()</a></code></strong> returns TRUE only when FFmpeg is found, runs and can run the Stage 2 filter chain. Examples and tests now use it instead of <code>Sys.which("ffmpeg")</code>, so they are skipped, not failed, when the <code>ffmpeg</code> on the PATH is missing, a stub or a build that cannot filter.</li>
+<strong>Stage 0, standardization.</strong> <code><a href="../reference/pam_standardize.html">pam_standardize()</a></code> and the <code><a href="../reference/pam_standardization_app.html">pam_standardization_app()</a></code> Shiny app turn raw recorder output into one consistently named set of FLAC or WAV files (<code>&lt;grid&gt;_YYYYMMDD_HHMMSS</code>), set aside voice memos, non-audio and corrupt files, and keep a log. A dry run shows the plan first.</li>
 <li>
-<code><a href="../reference/pam_check_ffmpeg.html">pam_check_ffmpeg()</a></code> errors now name the executable that was run and show FFmpeg’s own error text, instead of always advising an FFmpeg update.</li>
+<strong>Stage 1, deployment checkpoint and scan.</strong> <code><a href="../reference/pam_check_deployment_sheet.html">pam_check_deployment_sheet()</a></code> checks the deployment sheet against the configuration and the audio file names before anything is processed. <code><a href="../reference/pam_scan_audio.html">pam_scan_audio()</a></code> then lists the recordings, reads their headers, flags unreadable, truncated, short and duplicate files and gaps, and matches each recording to its deployment by grid and time window.</li>
+<li>
+<strong>Stage 2, high-pass filter (optional).</strong> <code><a href="../reference/pam_filter_audio.html">pam_filter_audio()</a></code> applies a Butterworth high-pass through FFmpeg in parallel and checks every output file.</li>
+<li>
+<strong>Workflow B, soundscape indices.</strong> <code><a href="../reference/pam_soundscape_run.html">pam_soundscape_run()</a></code> computes ACI, ADI, AEve, Bio, H, M and NDSI per window (Bradfer-Lawrence et al. 2019) in R or, with <code>soundscape$engine: "maad"</code>, in ‘Python’; <code><a href="../reference/pam_soundscape_run_vis.html">pam_soundscape_run_vis()</a></code> and <code><a href="../reference/pam_soundscape_report.html">pam_soundscape_report()</a></code> give 24-hour diel profiles, day-night comparisons and an HTML report.</li>
+<li>
+<strong>Stage 3, BirdNET detection.</strong> <code><a href="../reference/pam_detect.html">pam_detect()</a></code> runs ‘BirdNET’ (Kahl et al. 2021) through its ‘Python’ package in parallel batches, with the stock v2.4 model or a custom classifier. <code><a href="../reference/pam_birdnet_setup.html">pam_birdnet_setup()</a></code>, <code><a href="../reference/pam_birdnet_doctor.html">pam_birdnet_doctor()</a></code>, <code><a href="../reference/pam_birdnet_download.html">pam_birdnet_download()</a></code> and <code><a href="../reference/pam_birdnet_benchmark.html">pam_birdnet_benchmark()</a></code> set up the environment, check it, fetch the model and time the run.</li>
+<li>
+<strong>Stage 4, processing.</strong> <code><a href="../reference/pam_process_detections.html">pam_process_detections()</a></code> removes invalid rows and detections outside deployment windows, applies confidence thresholds (global or per species), species lists, date ranges and seasons, merges consecutive windows into events, and keeps every removed detection with its reason.</li>
+<li>
+<strong>Stage 5, validation.</strong> <code><a href="../reference/pam_validation_draw.html">pam_validation_draw()</a></code> samples events (stratified, random or rare species), <code><a href="../reference/pam_validation_export.html">pam_validation_export()</a></code> cuts clips and spectrograms, <code><a href="../reference/pam_validate.html">pam_validate()</a></code> is the review app, and <code><a href="../reference/pam_validation_metrics.html">pam_validation_metrics()</a></code> and <code><a href="../reference/pam_validation_report.html">pam_validation_report()</a></code> give precision by species and confidence band. Stage 5b (<code><a href="../reference/pam_recall_draw.html">pam_recall_draw()</a></code>, <code><a href="../reference/pam_annotate.html">pam_annotate()</a></code>, <code><a href="../reference/pam_recall_report.html">pam_recall_report()</a></code>) estimates recall from blind annotation, and Stage 5c (<code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code>, <code><a href="../reference/pam_species_thresholds.html">pam_species_thresholds()</a></code>) turns the verdicts into one threshold per species.</li>
+<li>
+<strong>Stage 6, occupancy histories.</strong> <code><a href="../reference/pam_build_occupancy.html">pam_build_occupancy()</a></code> writes one detection history per species (1 detected, 0 not detected, NA not surveyed) with recording effort and site covariates.</li>
+<li>
+<strong>Stage 7, model input.</strong> <code><a href="../reference/pam_count_history.html">pam_count_history()</a></code>, <code><a href="../reference/pam_count_histories.html">pam_count_histories()</a></code>, <code><a href="../reference/pam_model_input.html">pam_model_input()</a></code>, <code><a href="../reference/pam_define_seasons.html">pam_define_seasons()</a></code> and <code><a href="../reference/pam_check_model_input.html">pam_check_model_input()</a></code> prepare single- and multi-species, single- and multi-season input for <code>unmarked</code>, <code>ubms</code> and <code>spOccupancy</code>. pamline prepares the data and does not fit models.</li>
+<li>
+<strong>Ecological summaries.</strong> <code><a href="../reference/pam_detection_table.html">pam_detection_table()</a></code>, <code><a href="../reference/pam_activity.html">pam_activity()</a></code>, <code><a href="../reference/pam_activity_density.html">pam_activity_density()</a></code>, <code><a href="../reference/pam_activity_grid.html">pam_activity_grid()</a></code> and <code><a href="../reference/pam_richness.html">pam_richness()</a></code>, with their plots, give effort-corrected activity patterns, date-by-hour heatmaps, species richness, Hill numbers and species accumulation.</li>
+<li>
+<strong>Stage 8, reports.</strong> <code><a href="../reference/pam_report.html">pam_report()</a></code> writes HTML, PDF and Excel reports of effort, detections, validation, richness and activity.</li>
+<li>
+<strong>Export.</strong> <code><a href="../reference/pam_export_pamdp.html">pam_export_pamdp()</a></code> writes the results as a pamDP data package (a Frictionless <code>datapackage.json</code>, checked by <code><a href="../reference/pam_validate_datapackage.html">pam_validate_datapackage()</a></code>), and <code><a href="../reference/pam_export_darwincore.html">pam_export_darwincore()</a></code> writes Darwin Core occurrences, optionally as an archive for GBIF.</li>
+<li>
+<strong>Custom classifiers (standalone tool).</strong> <code><a href="../reference/pam_birdnet_train_prepare.html">pam_birdnet_train_prepare()</a></code>, <code><a href="../reference/pam_birdnet_train.html">pam_birdnet_train()</a></code>, <code><a href="../reference/pam_birdnet_train_metrics.html">pam_birdnet_train_metrics()</a></code>, <code><a href="../reference/pam_birdnet_train_repeat.html">pam_birdnet_train_repeat()</a></code> and the <code><a href="../reference/pam_train_app.html">pam_train_app()</a></code> Shiny app train and compare custom ‘BirdNET’ classifiers with BirdNET-Analyzer’s own trainer. No workflow stage calls them.</li>
+<li>
+<strong>Audit trail.</strong> <code><a href="../reference/pam_audio_history.html">pam_audio_history()</a></code> shows what happened to each recording at every stage.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="deployment-sheet-checkpoint-1-0-0">Deployment sheet checkpoint<a class="anchor" aria-label="anchor" href="#deployment-sheet-checkpoint-1-0-0"></a></h3>
+<h3 id="new-since-1-0-0">New since 0.6.1<a class="anchor" aria-label="anchor" href="#new-since-1-0-0"></a></h3>
+<div class="section level4">
+<h4 id="deployment-sheet-checkpoint-1-0-0">Deployment sheet checkpoint<a class="anchor" aria-label="anchor" href="#deployment-sheet-checkpoint-1-0-0"></a></h4>
 <ul><li>
 <strong>New <code><a href="../reference/pam_check_deployment_sheet.html">pam_check_deployment_sheet()</a></code></strong> compares <code>deployments.csv</code> with the config, the config template and the audio file names, and reports what should change: misordered, missing, extra or renamed headers (with the <code>deployments$columns</code> line to use), grids that <code>filenames$pattern</code> cannot match (with a suggested pattern built from your grids and file names), date and time formats that differ from the config, coordinates, duplicate ids and overlapping deployments. <code>fix = TRUE</code> writes a corrected copy (<code>*_fixed.csv</code>) and a log of every changed cell; the original is never touched.</li>
 <li>
 <code><a href="../reference/pam_scan_audio.html">pam_scan_audio()</a></code> runs the check first and writes <code>outputs/deployment_check.csv</code>; set <code>deployments: strict_check: true</code> to stop on errors.</li>
 <li>
-<strong>Grids that are not bare numbers are now read as written</strong> (only spaces are trimmed), so any naming convention works (<code>G0059</code>, <code>TAMIN001</code>, <code>SITE-A12</code>); before, anything but a number became <code>NA</code>. Bare numbers are still padded and prefixed (<code>59</code> becomes <code>G0059</code>) while <code>deployments$grid_prefix</code> is set, which the template keeps at <code>"G"</code> so existing projects are unchanged. Set <code>grid_prefix: null</code> to use every grid exactly as written. The example project sheet now uses <code>G0059</code> and <code>G0110</code>.</li>
+<strong>Grids that are not bare numbers are now read as written</strong> (only spaces are trimmed), so any naming convention works (<code>G0059</code>, <code>TAMIN001</code>, <code>SITE-A12</code>); before, anything but a number became <code>NA</code>. Bare numbers are still padded and prefixed (<code>59</code> becomes <code>G0059</code>) while <code>deployments$grid_prefix</code> is set, which the template keeps at <code>"G"</code>. Set <code>grid_prefix: null</code> to use every grid exactly as written. The example project sheet now uses <code>G0059</code> and <code>G0110</code>.</li>
 </ul></div>
-<div class="section level3">
-<h3 id="birdnet-model-download-1-0-0">BirdNET model download<a class="anchor" aria-label="anchor" href="#birdnet-model-download-1-0-0"></a></h3>
+<div class="section level4">
+<h4 id="birdnet-models-1-0-0">BirdNET models<a class="anchor" aria-label="anchor" href="#birdnet-models-1-0-0"></a></h4>
 <ul><li>
 <strong>New <code><a href="../reference/pam_birdnet_download.html">pam_birdnet_download()</a></code></strong> fetches a BirdNET model into the folder of your project (<code>birdnet$model_dir</code>, or <code>dest</code>). <code>"birdnet_v3.0"</code> downloads BirdNET+ V3.0 preview 3.1 (global, 11K species; model precision <code>fp16_pruned</code>, <code>fp16</code> or <code>fp32</code>) and its labels from Zenodo, verifies the checksum, and writes the labels file Stage 3 expects; it runs as a custom classifier. <code>"birdnet_v2.4"</code> downloads the stock BirdNET v2.4 model (<code>fp32</code>, <code>fp16</code> or <code>int8</code>) through the Python <code>birdnet</code> package. <code>dry_run = TRUE</code> shows the plan and the size first, and in an interactive session you are asked to confirm. <strong>New <code><a href="../reference/pam_birdnet_models.html">pam_birdnet_models()</a></code></strong> lists the choices.</li>
 <li>
@@ -59,63 +87,80 @@
 <li>
 <code>pam_birdnet_doctor(cfg = )</code> also checks that the configured model is in place.</li>
 </ul></div>
-<div class="section level3">
-<h3 id="activity-density-1-0-0">Activity density<a class="anchor" aria-label="anchor" href="#activity-density-1-0-0"></a></h3>
+<div class="section level4">
+<h4 id="activity-patterns-1-0-0">Activity patterns<a class="anchor" aria-label="anchor" href="#activity-patterns-1-0-0"></a></h4>
 <ul><li>
 <strong>The activity pattern by hour of day is now a smooth kernel density curve instead of bars</strong>, in <code><a href="../reference/pam_plot_activity.html">pam_plot_activity()</a></code>, in the HTML and PDF report (Activity Patterns, and the all-species chart under Detections) and in a new <code>Activity_Density</code> sheet of the Excel report. The curve uses a circular kernel (23:00 and 01:00 are neighbors; Ridout and Linkie 2009), is corrected for the recording effort of each hour, has an area of 1 so species can be compared by timing, leaves hours without recordings blank and is dashed when it rests on fewer than 10 detections. <code>bw</code> sets the smoothing (default a standard deviation of 1 hour) and <code>kind = "bars"</code> brings back the bars.</li>
 <li>
 <strong>New <code><a href="../reference/pam_activity_density.html">pam_activity_density()</a></code></strong> returns the curves as a table: smoothed detections per recorded hour, the density, the number of detections and whether the curve is reliable, with an optional “All species” curve.</li>
+<li>
+<strong>New <code><a href="../reference/pam_activity_grid.html">pam_activity_grid()</a></code> and <code><a href="../reference/pam_plot_heatmap.html">pam_plot_heatmap()</a></code></strong> show detections by date (horizontal axis) and hour of the day (vertical axis), one panel per species, similar to <code>birdnet_heatmap()</code> in the birdnetTools package. The color is detections per recorded hour, so days with different recording effort can be compared; hours that were recorded without a detection get the lightest color and hours that were not recorded stay gray. You can limit the dates (<code>min_date</code>, <code>max_date</code>), the hours (<code>hours</code>), the species and the confidence (<code>min_confidence</code>, or per-species <code>thresholds</code>), pick one site with <code>by_site = TRUE</code>, and plot raw counts (<code>value = "count"</code>) or each species’ rate relative to its peak (<code>relative = TRUE</code>).</li>
 </ul></div>
-<div class="section level3">
-<h3 id="heatmap-by-date-and-hour-1-0-0">Heatmap by date and hour<a class="anchor" aria-label="anchor" href="#heatmap-by-date-and-hour-1-0-0"></a></h3>
-<ul><li>
-<strong>New <code><a href="../reference/pam_activity_grid.html">pam_activity_grid()</a></code> and <code><a href="../reference/pam_plot_heatmap.html">pam_plot_heatmap()</a></code></strong> show detections by date (horizontal axis) and hour of the day (vertical axis), one panel per species, similar to <code>birdnet_heatmap()</code> in the birdnetTools package. The color is detections per recorded hour, so days with different recording effort can be compared; hours that were recorded without a detection get the lightest color and hours that were not recorded stay gray. You can limit the dates (<code>min_date</code>, <code>max_date</code>), the hours (<code>hours</code>), the species, and the confidence (<code>min_confidence</code>, or per-species <code>thresholds</code>), pick one site with <code>by_site = TRUE</code>, and plot raw counts (<code>value = "count"</code>) or each species’ rate relative to its peak (<code>relative = TRUE</code>).</li>
-</ul></div>
-<div class="section level3">
-<h3 id="export-pamdp-and-darwin-core-1-0-0">Export (pamDP and Darwin Core)<a class="anchor" aria-label="anchor" href="#export-pamdp-and-darwin-core-1-0-0"></a></h3>
+<div class="section level4">
+<h4 id="export-pamdp-and-darwin-core-1-0-0">Export (pamDP and Darwin Core)<a class="anchor" aria-label="anchor" href="#export-pamdp-and-darwin-core-1-0-0"></a></h4>
 <ul><li>
 <strong>New <code><a href="../reference/pam_export_pamdp.html">pam_export_pamdp()</a></code></strong> writes the results as <code>deployments.csv</code>, <code>media.csv</code> and <code>observations.csv</code>, using the field names of pamDP (the layout of the Python package pamflow, Betancourt et al. 2026, adapted from Camtrap DP), plus a Frictionless <code>datapackage.json</code> with table schemas, keys and the allowed values. Deployments come from the deployment sheet, media from the Stage 1 master table and observations from the Stage 4 events; times carry the project’s UTC offset. Events you judged correct in Stage 5 are written as human-verified and incorrect ones are left out (<code>use_validation = FALSE</code> turns this off). The tables are checked (required fields, unique IDs, keys, ranges) before anything is written. Fields pamline does not know are left empty.</li>
 <li>
-<strong>New <code><a href="../reference/pam_export_darwincore.html">pam_export_darwincore()</a></code></strong> writes a flat <code>occurrence.csv</code> with Darwin Core terms from the same observations, for GBIF publishing tools such as an IPT.</li>
-<li>New <code>export</code> section in the config (<code>license</code>, <code>file_public</code>, <code>media_url</code>, <code>title</code>). New dependency: <code>jsonlite</code>.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="calibration-stagec-1-0-0">Calibration (Stage 5c)<a class="anchor" aria-label="anchor" href="#calibration-stagec-1-0-0"></a></h3>
-<ul><li>
-<strong>New <code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code></strong> relates the reviewed verdicts of Stage 5 (correct or incorrect) to the detector score with a logistic regression, one model per species, and solves each model for the score at which a detection has a chosen probability of being correct (default 0.9; Wood and Kahl 2024, Navine et al. 2024). It returns the thresholds with an interval, the fitted curves, and the expected precision of the events kept. Species without enough reviewed samples, with no positive slope, or with a perfectly separated fit get the default threshold, and <code>reason</code> says why (and flags a species whose reviewed samples were all correct or all incorrect). <code>pooled_fallback = TRUE</code> gives them the threshold of a pooled model fitted on all species instead, but only when that model’s slope is significant; it is off by default because it assumes all species share one curve. New <code><a href="../reference/pam_plot_calibration.html">pam_plot_calibration()</a></code> draws the curves, and a new <code>calibration</code> section in the config sets the defaults.</li>
+<strong>New <code><a href="../reference/pam_validate_datapackage.html">pam_validate_datapackage()</a></code></strong> checks <code>datapackage.json</code> and its CSV files offline against the Data Package and Table Schema rules; <code><a href="../reference/pam_export_pamdp.html">pam_export_pamdp()</a></code> runs it after writing (<code>validate = FALSE</code> turns it off) and warns about problems.</li>
 <li>
-<strong><code>pam_species_thresholds(method = "logistic", target = )</code></strong> uses this calibration and returns the same table, so Stages 4 and 6 read the file as before. The default stays <code>method = "plateau"</code>.</li>
+<strong>New <code><a href="../reference/pam_export_darwincore.html">pam_export_darwincore()</a></code></strong> writes a flat <code>occurrence.csv</code> with Darwin Core terms from the same observations, for GBIF publishing tools such as an IPT. With <code>archive = TRUE</code> it also writes <code>meta.xml</code> and <code>eml.xml</code> (title, creators, abstract, license, bounding box and recording period, all from your project or arguments), so the folder can be zipped into a Darwin Core Archive.</li>
+<li>New <code>export</code> section in the config (<code>license</code>, <code>file_public</code>, <code>media_url</code>, <code>title</code>).</li>
 </ul></div>
-<div class="section level3">
-<h3 id="stagec-and-export-follow-ups-1-0-0">Stage 5c and export follow-ups<a class="anchor" aria-label="anchor" href="#stagec-and-export-follow-ups-1-0-0"></a></h3>
+<div class="section level4">
+<h4 id="calibration-stagec-1-0-0">Calibration (Stage 5c)<a class="anchor" aria-label="anchor" href="#calibration-stagec-1-0-0"></a></h4>
 <ul><li>
-<strong><code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code></strong> now reports, per species, the status of its own model (<code>model_status</code>), the reviewed counts (<code>n_correct</code>, <code>n_incorrect</code>) and the AUC, and with <code>write = TRUE</code> saves one calibration plot per species in <code>calibration_plots/</code>. A species’ own model must now have a significant slope (<code>own_max_p</code>, default 0.05, also <code>calibration: own_max_p</code> in the config); otherwise its status is <code>weak_slope</code> and it falls back to the default threshold (or the pooled model), as other species without a usable model do. Use <code>own_max_p = Inf</code> for the old behavior.</li>
+<strong>New <code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code></strong> relates the reviewed verdicts of Stage 5 (correct or incorrect) to the detector score with a logistic regression, one model per species, and solves each model for the score at which a detection has a chosen probability of being correct (default 0.9; Wood and Kahl 2024, Navine et al. 2024). It returns the thresholds with an interval, the fitted curves, the expected precision of the events kept and, per species, the status of its own model (<code>model_status</code>), the reviewed counts and the AUC; <code>write = TRUE</code> also saves one calibration plot per species. A species’ own model must have a significant slope (<code>own_max_p</code>, default 0.05); species without a usable model get the default threshold, and <code>reason</code> says why. <code>pooled_fallback = TRUE</code> gives them the threshold of a pooled model instead, but only when that model’s slope is significant. New <code><a href="../reference/pam_plot_calibration.html">pam_plot_calibration()</a></code> draws the curves, and a new <code>calibration</code> section in the config sets the defaults.</li>
 <li>
 <strong>New <code><a href="../reference/pam_calibrated_probability.html">pam_calibrated_probability()</a></code></strong> adds the fitted probability of being correct to each detection.</li>
 <li>
-<strong>New <code><a href="../reference/pam_validate_datapackage.html">pam_validate_datapackage()</a></code></strong> checks <code>datapackage.json</code> and its CSV files offline against the Data Package and Table Schema rules; <code><a href="../reference/pam_export_pamdp.html">pam_export_pamdp()</a></code> runs it after writing (<code>validate = FALSE</code> turns it off) and warns about problems.</li>
-<li>
-<strong><code>pam_export_darwincore(archive = TRUE)</code></strong> also writes <code>meta.xml</code> and <code>eml.xml</code> (title, creators, abstract, license, bounding box and recording period, all from your project or arguments), so the folder can be zipped into a Darwin Core Archive. <code>xml2</code> is now suggested (tests only).</li>
+<strong><code>pam_species_thresholds(method = "logistic", target = )</code></strong> uses this calibration and returns the same table, so Stages 4 and 6 read the file as before. The default stays <code>method = "plateau"</code>.</li>
 </ul></div>
-<div class="section level3">
-<h3 id="examples-1-0-0">Examples<a class="anchor" aria-label="anchor" href="#examples-1-0-0"></a></h3>
+<div class="section level4">
+<h4 id="soundscape-indices-stageb-1-0-0">Soundscape indices (Stage 2b)<a class="anchor" aria-label="anchor" href="#soundscape-indices-stageb-1-0-0"></a></h4>
+<ul><li>
+<strong>Faster.</strong> The indices are now computed with a few whole-window FFTs instead of <code>seewave</code>/<code>soundecology</code> calls that each rebuilt their own spectrogram. ACI, ADI, AEve, Bio and NDSI equal the <code>soundecology</code> values on the same audio; about 3x faster per file in R.</li>
+<li>
+<strong>New <code>soundscape$engine: "maad"</code></strong> computes the same indices in ‘Python’, with the same values as the R engine (checked on 1094 windows of real recordings; differences only in the last digits). ACI comes from scikit-maad (Ulloa et al. 2021); ADI, AEve, Bio, NDSI, H and M are ports of the <code>soundecology</code> and <code>seewave</code> formulas, because scikit-maad defines them differently. Set it up once with <code>pam_birdnet_setup("soundscape")</code>. The default stays <code>"r"</code>, which needs no ‘Python’. New <code>soundscape$batch_size</code> sets how many files are processed between checkpoints. On a pilot of 1-hour 48 kHz recordings the old code managed about 70 files per hour, the new R engine about 300 and the maad engine about 500 (8 workers).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="ffmpeg-checks-1-0-0">FFmpeg checks<a class="anchor" aria-label="anchor" href="#ffmpeg-checks-1-0-0"></a></h4>
+<ul><li>
+<strong>New <code><a href="../reference/pam_ffmpeg_available.html">pam_ffmpeg_available()</a></code></strong> returns TRUE only when FFmpeg is found, runs and can run the Stage 2 filter chain. Examples and tests now use it instead of <code>Sys.which("ffmpeg")</code>, so they are skipped, not failed, when the <code>ffmpeg</code> on the PATH is missing, a stub or a build that cannot filter.</li>
+<li>
+<code><a href="../reference/pam_check_ffmpeg.html">pam_check_ffmpeg()</a></code> errors now name the executable that was run and show FFmpeg’s own error text, instead of always advising an FFmpeg update.</li>
+</ul></div>
+<div class="section level4">
+<h4 id="examples-1-0-0">Examples<a class="anchor" aria-label="anchor" href="#examples-1-0-0"></a></h4>
 <ul><li>The example project, help-page examples, tests, README and vignette now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill, Southern Hill Myna) and coordinates in the Anamalai hills, instead of the Nicobar Islands.</li>
 </ul></div>
+</div>
 <div class="section level3">
-<h3 id="soundscape-indices-stageb-1-0-0">Soundscape indices (Stage 2b)<a class="anchor" aria-label="anchor" href="#soundscape-indices-stageb-1-0-0"></a></h3>
+<h3 id="bug-fixes-1-0-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-0-0"></a></h3>
 <ul><li>
-<strong>Faster.</strong> The indices are now computed with a few whole-window FFTs instead of <code>seewave</code>/<code>soundecology</code> calls that each rebuilt their own spectrogram, filtered with a 1024-point STFT and looped in R. ACI, ADI, AEve, Bio and NDSI equal the <code>soundecology</code> values on the same audio; about 3x faster per file in R.</li>
+<strong>Soundscape: H was always missing.</strong> The acoustic entropy H was computed with a wrong call and came out as <code>NaN</code>; it is now spectral entropy times temporal entropy, as <code><a href="https://rdrr.io/pkg/seewave/man/H.html" class="external-link">seewave::H()</a></code>.</li>
 <li>
-<strong>New <code>soundscape$engine: "maad"</code></strong> computes the same indices in ‘Python’, with the same values as the R engine (checked on 1094 windows of real recordings; differences only in the last digits). ACI comes from scikit-maad (Ulloa et al. 2021); ADI, AEve, Bio, NDSI, H and M are ports of the <code>soundecology</code> and <code>seewave</code> formulas, because scikit-maad defines them differently. It reads each 10-minute window in one go, takes every second sample for 48 to 24 kHz, and keeps one math thread per worker. Set it up once with <code>pam_birdnet_setup("soundscape")</code>; <code><a href="../reference/pam_birdnet_doctor.html">pam_birdnet_doctor()</a></code> reports it. The default stays <code>"r"</code>, which needs no ‘Python’. New <code>soundscape$batch_size</code> sets how many files are processed between checkpoints; keep it at least as large as <code>workers</code>. On a pilot of 1-hour 48 kHz recordings the old code managed about 70 files per hour, the new R engine about 300 and the maad engine about 500 (8 workers). Beyond about 8 workers the gain is small, because the computer’s memory bandwidth, not the processor count, sets the limit.</li>
+<strong>Soundscape: M was about 1000 times too small.</strong> The high-pass filter returned the signal divided by its window length (1024), which only M (median amplitude envelope) depends on. M is now on the scale of <code><a href="https://rdrr.io/pkg/seewave/man/M.html" class="external-link">seewave::M()</a></code> (a fraction of full scale).</li>
 <li>
-<strong>No more tiny last windows.</strong> A file whose length ends in a sliver (for example 40 minutes and 0.26 s) used to get a last window of a fraction of a second, with missing ACI and NDSI and meaningless values for the other indices. A last window shorter than 5 s is now left out (both engines); a file that is shorter than 5 s as a whole keeps its one window. Re-run Stage 2b to drop the slivers from older results. The maad engine also reports a file whose header claims an impossible length (more than a week) as corrupt instead of trying to allocate terabytes.</li>
+<strong>Soundscape: no more tiny last windows.</strong> A file whose length ends in a sliver (for example 40 minutes and 0.26 s) used to get a last window of a fraction of a second, with missing ACI and NDSI and meaningless values for the other indices. A last window shorter than 5 s is now left out (both engines); a file shorter than 5 s as a whole keeps its one window. The maad engine also reports a file whose header claims an impossible length as corrupt.</li>
 <li>
-<strong>Indices listed without settings were dropped.</strong> In <code>soundscape$acoustic_indices</code>, an index written as <code>ACI:</code> (no settings) was removed when the config was merged with the template, and template indices you had not listed were added. The list in your config is now taken as it is.</li>
+<strong>Soundscape: unfiltered windows.</strong> The high-pass now keeps the full length of every window; before, a window whose length was not a multiple of 256 samples was silently left unfiltered. Values of the other indices change by less than 0.2%.</li>
 <li>
-<strong>H was always missing.</strong> The acoustic entropy H was computed with a wrong call and came out as <code>NaN</code>; it is now spectral entropy times temporal entropy, as <code><a href="https://rdrr.io/pkg/seewave/man/H.html" class="external-link">seewave::H()</a></code>.</li>
+<strong>Soundscape: index list.</strong> In <code>soundscape$acoustic_indices</code>, an index written without settings (<code>ACI:</code>) was dropped when the config was merged with the template, and template indices you had not listed were added. The list in your config is now taken as it is.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="upgrading-fromx-1-0-0">Upgrading from 0.6.x<a class="anchor" aria-label="anchor" href="#upgrading-fromx-1-0-0"></a></h3>
+<ul><li>
+<strong>Re-run Stage 2b</strong> for existing soundscape results rather than resuming an old run: H, M, the last windows and the filtering of short windows changed, so old and new windows should not be mixed.</li>
 <li>
-<strong>M was about 1000 times too small.</strong> The high-pass filter returned the signal divided by its window length (1024), which only M (median amplitude envelope) depends on. M is now on the scale of <code><a href="https://rdrr.io/pkg/seewave/man/M.html" class="external-link">seewave::M()</a></code> (a fraction of full scale).</li>
-<li>The high-pass now keeps the full length of every window; before, a window whose length was not a multiple of 256 samples (for example the last, shorter window of a file) was silently left unfiltered. Values of the other indices change by less than 0.2% because of the filter. Re-run Stage 2b for a project rather than resuming an old run, so all windows use the same method.</li>
+<strong>Deployment sheets:</strong> sheets with bare-number grids keep working while <code>deployments$grid_prefix</code> is set (the template default). If your file names use another convention, write the grids in the sheet as they appear in the file names and adapt <code>filenames$pattern</code>; <code>pam_check_deployment_sheet(cfg)</code> reports what to change.</li>
+<li>
+<strong>New dependency:</strong> <code>jsonlite</code> (export). <code>xml2</code> is suggested, for tests only.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="requirements-1-0-0">Requirements<a class="anchor" aria-label="anchor" href="#requirements-1-0-0"></a></h3>
+<ul><li>R 4.0.0 or later.</li>
+<li>FFmpeg for standardization, filtering and validation clips (<code><a href="../reference/pam_ffmpeg_available.html">pam_ffmpeg_available()</a></code> checks it).</li>
+<li>For BirdNET detection, the soundscape <code>maad</code> engine and classifier training: <code>uv</code>, which <code><a href="../reference/pam_birdnet_setup.html">pam_birdnet_setup()</a></code> uses to create pamline’s own ‘Python’ environments. The workflow from standardization to occupancy input can run without ‘Python’ if detections come from elsewhere.</li>
 </ul></div>
 </div>
     <div class="section level2">
