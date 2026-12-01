@@ -44,7 +44,7 @@ from source files. Run with
 
 ``` r
 # \donttest{
-if (nzchar(Sys.which("ffmpeg"))) {
+if (pam_ffmpeg_available()) {
   ex <- pam_example_project()
   # the later stages read the master table that the scan builds
   res <- suppressMessages(pam_scan_audio(ex$cfg))

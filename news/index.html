@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,9 +33,16 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="pamline-development-version">pamline (development version)<a class="anchor" aria-label="anchor" href="#pamline-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="1.0.0" id="pamline-100">pamline 1.0.0<a class="anchor" aria-label="anchor" href="#pamline-100"></a></h2>
 <div class="section level3">
-<h3 id="deployment-sheet-checkpoint-development-version">Deployment sheet checkpoint<a class="anchor" aria-label="anchor" href="#deployment-sheet-checkpoint-development-version"></a></h3>
+<h3 id="ffmpeg-checks-1-0-0">FFmpeg checks<a class="anchor" aria-label="anchor" href="#ffmpeg-checks-1-0-0"></a></h3>
+<ul><li>
+<strong>New <code><a href="../reference/pam_ffmpeg_available.html">pam_ffmpeg_available()</a></code></strong> returns TRUE only when FFmpeg is found, runs and can run the Stage 2 filter chain. Examples and tests now use it instead of <code>Sys.which("ffmpeg")</code>, so they are skipped, not failed, when the <code>ffmpeg</code> on the PATH is missing, a stub or a build that cannot filter.</li>
+<li>
+<code><a href="../reference/pam_check_ffmpeg.html">pam_check_ffmpeg()</a></code> errors now name the executable that was run and show FFmpeg’s own error text, instead of always advising an FFmpeg update.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="deployment-sheet-checkpoint-1-0-0">Deployment sheet checkpoint<a class="anchor" aria-label="anchor" href="#deployment-sheet-checkpoint-1-0-0"></a></h3>
 <ul><li>
 <strong>New <code><a href="../reference/pam_check_deployment_sheet.html">pam_check_deployment_sheet()</a></code></strong> compares <code>deployments.csv</code> with the config, the config template and the audio file names, and reports what should change: misordered, missing, extra or renamed headers (with the <code>deployments$columns</code> line to use), grids that <code>filenames$pattern</code> cannot match (with a suggested pattern built from your grids and file names), date and time formats that differ from the config, coordinates, duplicate ids and overlapping deployments. <code>fix = TRUE</code> writes a corrected copy (<code>*_fixed.csv</code>) and a log of every changed cell; the original is never touched.</li>
 <li>
@@ -44,7 +51,7 @@
 <strong>Grids that are not bare numbers are now read as written</strong> (only spaces are trimmed), so any naming convention works (<code>G0059</code>, <code>TAMIN001</code>, <code>SITE-A12</code>); before, anything but a number became <code>NA</code>. Bare numbers are still padded and prefixed (<code>59</code> becomes <code>G0059</code>) while <code>deployments$grid_prefix</code> is set, which the template keeps at <code>"G"</code> so existing projects are unchanged. Set <code>grid_prefix: null</code> to use every grid exactly as written. The example project sheet now uses <code>G0059</code> and <code>G0110</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="birdnet-model-download-development-version">BirdNET model download<a class="anchor" aria-label="anchor" href="#birdnet-model-download-development-version"></a></h3>
+<h3 id="birdnet-model-download-1-0-0">BirdNET model download<a class="anchor" aria-label="anchor" href="#birdnet-model-download-1-0-0"></a></h3>
 <ul><li>
 <strong>New <code><a href="../reference/pam_birdnet_download.html">pam_birdnet_download()</a></code></strong> fetches a BirdNET model into the folder of your project (<code>birdnet$model_dir</code>, or <code>dest</code>). <code>"birdnet_v3.0"</code> downloads BirdNET+ V3.0 preview 3.1 (global, 11K species; model precision <code>fp16_pruned</code>, <code>fp16</code> or <code>fp32</code>) and its labels from Zenodo, verifies the checksum, and writes the labels file Stage 3 expects; it runs as a custom classifier. <code>"birdnet_v2.4"</code> downloads the stock BirdNET v2.4 model (<code>fp32</code>, <code>fp16</code> or <code>int8</code>) through the Python <code>birdnet</code> package. <code>dry_run = TRUE</code> shows the plan and the size first, and in an interactive session you are asked to confirm. <strong>New <code><a href="../reference/pam_birdnet_models.html">pam_birdnet_models()</a></code></strong> lists the choices.</li>
 <li>
@@ -53,19 +60,19 @@
 <code>pam_birdnet_doctor(cfg = )</code> also checks that the configured model is in place.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="activity-density-development-version">Activity density<a class="anchor" aria-label="anchor" href="#activity-density-development-version"></a></h3>
+<h3 id="activity-density-1-0-0">Activity density<a class="anchor" aria-label="anchor" href="#activity-density-1-0-0"></a></h3>
 <ul><li>
 <strong>The activity pattern by hour of day is now a smooth kernel density curve instead of bars</strong>, in <code><a href="../reference/pam_plot_activity.html">pam_plot_activity()</a></code>, in the HTML and PDF report (Activity Patterns, and the all-species chart under Detections) and in a new <code>Activity_Density</code> sheet of the Excel report. The curve uses a circular kernel (23:00 and 01:00 are neighbors; Ridout and Linkie 2009), is corrected for the recording effort of each hour, has an area of 1 so species can be compared by timing, leaves hours without recordings blank and is dashed when it rests on fewer than 10 detections. <code>bw</code> sets the smoothing (default a standard deviation of 1 hour) and <code>kind = "bars"</code> brings back the bars.</li>
 <li>
 <strong>New <code><a href="../reference/pam_activity_density.html">pam_activity_density()</a></code></strong> returns the curves as a table: smoothed detections per recorded hour, the density, the number of detections and whether the curve is reliable, with an optional “All species” curve.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="heatmap-by-date-and-hour-development-version">Heatmap by date and hour<a class="anchor" aria-label="anchor" href="#heatmap-by-date-and-hour-development-version"></a></h3>
+<h3 id="heatmap-by-date-and-hour-1-0-0">Heatmap by date and hour<a class="anchor" aria-label="anchor" href="#heatmap-by-date-and-hour-1-0-0"></a></h3>
 <ul><li>
 <strong>New <code><a href="../reference/pam_activity_grid.html">pam_activity_grid()</a></code> and <code><a href="../reference/pam_plot_heatmap.html">pam_plot_heatmap()</a></code></strong> show detections by date (horizontal axis) and hour of the day (vertical axis), one panel per species, similar to <code>birdnet_heatmap()</code> in the birdnetTools package. The color is detections per recorded hour, so days with different recording effort can be compared; hours that were recorded without a detection get the lightest color and hours that were not recorded stay gray. You can limit the dates (<code>min_date</code>, <code>max_date</code>), the hours (<code>hours</code>), the species, and the confidence (<code>min_confidence</code>, or per-species <code>thresholds</code>), pick one site with <code>by_site = TRUE</code>, and plot raw counts (<code>value = "count"</code>) or each species’ rate relative to its peak (<code>relative = TRUE</code>).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="export-pamdp-and-darwin-core-development-version">Export (pamDP and Darwin Core)<a class="anchor" aria-label="anchor" href="#export-pamdp-and-darwin-core-development-version"></a></h3>
+<h3 id="export-pamdp-and-darwin-core-1-0-0">Export (pamDP and Darwin Core)<a class="anchor" aria-label="anchor" href="#export-pamdp-and-darwin-core-1-0-0"></a></h3>
 <ul><li>
 <strong>New <code><a href="../reference/pam_export_pamdp.html">pam_export_pamdp()</a></code></strong> writes the results as <code>deployments.csv</code>, <code>media.csv</code> and <code>observations.csv</code>, using the field names of pamDP (the layout of the Python package pamflow, Betancourt et al. 2026, adapted from Camtrap DP), plus a Frictionless <code>datapackage.json</code> with table schemas, keys and the allowed values. Deployments come from the deployment sheet, media from the Stage 1 master table and observations from the Stage 4 events; times carry the project’s UTC offset. Events you judged correct in Stage 5 are written as human-verified and incorrect ones are left out (<code>use_validation = FALSE</code> turns this off). The tables are checked (required fields, unique IDs, keys, ranges) before anything is written. Fields pamline does not know are left empty.</li>
 <li>
@@ -73,14 +80,14 @@
 <li>New <code>export</code> section in the config (<code>license</code>, <code>file_public</code>, <code>media_url</code>, <code>title</code>). New dependency: <code>jsonlite</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="calibration-stagec-development-version">Calibration (Stage 5c)<a class="anchor" aria-label="anchor" href="#calibration-stagec-development-version"></a></h3>
+<h3 id="calibration-stagec-1-0-0">Calibration (Stage 5c)<a class="anchor" aria-label="anchor" href="#calibration-stagec-1-0-0"></a></h3>
 <ul><li>
 <strong>New <code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code></strong> relates the reviewed verdicts of Stage 5 (correct or incorrect) to the detector score with a logistic regression, one model per species, and solves each model for the score at which a detection has a chosen probability of being correct (default 0.9; Wood and Kahl 2024, Navine et al. 2024). It returns the thresholds with an interval, the fitted curves, and the expected precision of the events kept. Species without enough reviewed samples, with no positive slope, or with a perfectly separated fit get the default threshold, and <code>reason</code> says why (and flags a species whose reviewed samples were all correct or all incorrect). <code>pooled_fallback = TRUE</code> gives them the threshold of a pooled model fitted on all species instead, but only when that model’s slope is significant; it is off by default because it assumes all species share one curve. New <code><a href="../reference/pam_plot_calibration.html">pam_plot_calibration()</a></code> draws the curves, and a new <code>calibration</code> section in the config sets the defaults.</li>
 <li>
 <strong><code>pam_species_thresholds(method = "logistic", target = )</code></strong> uses this calibration and returns the same table, so Stages 4 and 6 read the file as before. The default stays <code>method = "plateau"</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="stagec-and-export-follow-ups-development-version">Stage 5c and export follow-ups<a class="anchor" aria-label="anchor" href="#stagec-and-export-follow-ups-development-version"></a></h3>
+<h3 id="stagec-and-export-follow-ups-1-0-0">Stage 5c and export follow-ups<a class="anchor" aria-label="anchor" href="#stagec-and-export-follow-ups-1-0-0"></a></h3>
 <ul><li>
 <strong><code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code></strong> now reports, per species, the status of its own model (<code>model_status</code>), the reviewed counts (<code>n_correct</code>, <code>n_incorrect</code>) and the AUC, and with <code>write = TRUE</code> saves one calibration plot per species in <code>calibration_plots/</code>. A species’ own model must now have a significant slope (<code>own_max_p</code>, default 0.05, also <code>calibration: own_max_p</code> in the config); otherwise its status is <code>weak_slope</code> and it falls back to the default threshold (or the pooled model), as other species without a usable model do. Use <code>own_max_p = Inf</code> for the old behavior.</li>
 <li>
@@ -91,11 +98,11 @@
 <strong><code>pam_export_darwincore(archive = TRUE)</code></strong> also writes <code>meta.xml</code> and <code>eml.xml</code> (title, creators, abstract, license, bounding box and recording period, all from your project or arguments), so the folder can be zipped into a Darwin Core Archive. <code>xml2</code> is now suggested (tests only).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="examples-development-version">Examples<a class="anchor" aria-label="anchor" href="#examples-development-version"></a></h3>
+<h3 id="examples-1-0-0">Examples<a class="anchor" aria-label="anchor" href="#examples-1-0-0"></a></h3>
 <ul><li>The example project, help-page examples, tests, README and vignette now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill, Southern Hill Myna) and coordinates in the Anamalai hills, instead of the Nicobar Islands.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="soundscape-indices-stageb-development-version">Soundscape indices (Stage 2b)<a class="anchor" aria-label="anchor" href="#soundscape-indices-stageb-development-version"></a></h3>
+<h3 id="soundscape-indices-stageb-1-0-0">Soundscape indices (Stage 2b)<a class="anchor" aria-label="anchor" href="#soundscape-indices-stageb-1-0-0"></a></h3>
 <ul><li>
 <strong>Faster.</strong> The indices are now computed with a few whole-window FFTs instead of <code>seewave</code>/<code>soundecology</code> calls that each rebuilt their own spectrogram, filtered with a 1024-point STFT and looped in R. ACI, ADI, AEve, Bio and NDSI equal the <code>soundecology</code> values on the same audio; about 3x faster per file in R.</li>
 <li>

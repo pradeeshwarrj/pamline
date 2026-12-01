@@ -35,7 +35,7 @@ A list: `ok` (logical) and `message` (last FFmpeg error lines, or "").
 
 ``` r
 # \donttest{
-if (nzchar(Sys.which("ffmpeg"))) {
+if (pam_ffmpeg_available()) {
   ex <- pam_example_project()
   item <- list(input = ex$files[1], output = tempfile(fileext = ".wav"), bits = 16)
   res <- pam_filter_one(item, pam_highpass_filter_string(250, 8))

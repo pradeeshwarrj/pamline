@@ -35,7 +35,7 @@ Nothing; runs until the app is closed.
 ## Examples
 
 ``` r
-if (interactive() && nzchar(Sys.which("ffmpeg"))) {
+if (interactive() && pam_ffmpeg_available()) {
   ex <- pam_example_project()
   res <- suppressMessages(pam_scan_audio(ex$cfg))
   new <- suppressMessages(pam_recall_draw(ex$cfg, n = 5, run_id = NULL))
