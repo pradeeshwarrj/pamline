@@ -27,9 +27,12 @@ A list: `master`, `deployments`, `summary`.
 ## Details
 
 Writes `metadata/audio_headers.csv` (cache),
-`metadata/audio_master.csv`, `outputs/audio_summary_per_grid.csv` and
-`outputs/deployment_issues.csv`. Times in CSV files are written as UTC
-(ISO 8601) by
+`metadata/audio_master.csv`, `outputs/audio_summary_per_grid.csv`,
+`outputs/deployment_issues.csv` and `outputs/deployment_check.csv` (the
+sheet checkpoint, see
+[`pam_check_deployment_sheet()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md);
+set `deployments$strict_check: true` to stop on its errors). Times in
+CSV files are written as UTC (ISO 8601) by
 [`data.table::fwrite`](https://rdrr.io/pkg/data.table/man/fwrite.html).
 Run with `pam_run_stage("01_scan", pam_scan_audio, cfg)` for logging.
 

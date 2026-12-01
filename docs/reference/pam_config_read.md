@@ -37,5 +37,5 @@ cfg <- pam_config_read(ex$config)
 cfg$birdnet$run_id
 #> [1] "run01"
 cfg$paths$audio_standardized
-#> [1] "C:/Users/ADMIN/AppData/Local/Temp/RtmpYvFLEF/pamline_example_585c34561066/data/standardized"
+#> [1] "C:/Users/ADMIN/AppData/Local/Temp/RtmpcTz0lQ/pamline_example_565c2fd56fbb/data/standardized"
 ```

@@ -26,6 +26,8 @@
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_benchmark.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_cleanup.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_metrics.html</loc></url>
@@ -37,6 +39,7 @@
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_checkpoint_add.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_checkpoint_read.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployments.html</loc></url>
+<url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_check_ffmpeg.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.html</loc></url>
 <url><loc>https://pradeeshwarrj.github.io/pamline/reference/pam_clean_detections.html</loc></url>

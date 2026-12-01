@@ -55,7 +55,9 @@
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data.table with the configured columns plus <code>deploy_start</code>,
 <code>retrieve_end</code> (POSIXct, local time) and <code>recovery_time_missing</code>. <code>grid</code>
-is converted to the filename format (0059 -&gt; "G0059").</p>
+is kept exactly as written in the sheet (only surrounding spaces are
+trimmed), so any naming convention works as long as it matches the grid
+captured by <code>filenames$pattern</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -66,6 +68,13 @@ seconds are dropped, a blank recovery time becomes
 <code>deployments$default_recovery_time</code>, and a recovery year before 2000
 (e.g. 15-04-0206) is replaced by the deployment year. Rows that still
 can't be parsed get NA and are listed by <code><a href="pam_check_deployments.html">pam_check_deployments()</a></code>.</p>
+<p>Legacy mode: when <code>deployments$grid_prefix</code> is set (for example <code>"G"</code>),
+purely numeric grids are padded to four digits and prefixed (<code>59</code> becomes
+<code>"G0059"</code>); grids that are not purely numeric are left as they are. Leave
+<code>grid_prefix</code> unset (<code>null</code>) to use grids as written.</p>
+<p>Run <code><a href="pam_check_deployment_sheet.html">pam_check_deployment_sheet()</a></code> first to find misordered or missing
+headers, grid names that cannot match the audio file names, and date or
+time formats that differ from the config.</p>
     </div>
 
     <div class="section level2">

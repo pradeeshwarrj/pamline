@@ -64,6 +64,9 @@ examples in this reference.
   : Attach recorder and coordinates by matching grid and time window
 - [`pam_check_deployments()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployments.md)
   : List problems in the deployment table
+- [`pam_check_deployment_sheet()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md)
+  : Check the deployment sheet against the config and the audio file
+  names
 - [`pam_add_qc()`](https://pradeeshwarrj.github.io/pamline/reference/pam_add_qc.md)
   : Add QC flags to a master audio table
 
@@ -285,6 +288,10 @@ by pointing the `birdnet:` section of the config at it.
   : Create a private Python environment for BirdNET
 - [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)
   : Check the machine and Python environments needed for BirdNET
+- [`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)
+  : Download a BirdNET model
+- [`pam_birdnet_models()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md)
+  : BirdNET models that pamline can download
 - [`pam_birdnet_cleanup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_cleanup.md)
   : Stop BirdNET worker processes that were left behind
 - [`pam_birdnet_benchmark()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_benchmark.md)

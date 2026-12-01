@@ -67,7 +67,10 @@ QC flags, and writes the master table and summaries.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Writes <code>metadata/audio_headers.csv</code> (cache), <code>metadata/audio_master.csv</code>,
-<code>outputs/audio_summary_per_grid.csv</code> and <code>outputs/deployment_issues.csv</code>.
+<code>outputs/audio_summary_per_grid.csv</code>, <code>outputs/deployment_issues.csv</code> and
+<code>outputs/deployment_check.csv</code> (the sheet checkpoint, see
+<code><a href="pam_check_deployment_sheet.html">pam_check_deployment_sheet()</a></code>; set <code>deployments$strict_check: true</code> to
+stop on its errors).
 Times in CSV files are written as UTC (ISO 8601) by <code><a href="https://rdrr.io/pkg/data.table/man/fwrite.html" class="external-link">data.table::fwrite</a></code>.
 Run with <code>pam_run_stage("01_scan", pam_scan_audio, cfg)</code> for logging.</p>
 <p>Audio discovery uses <code><a href="pam_list_audio.html">pam_list_audio()</a></code> (WAV + FLAC). Header reading uses

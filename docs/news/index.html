@@ -35,6 +35,24 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="pamline-development-version">pamline (development version)<a class="anchor" aria-label="anchor" href="#pamline-development-version"></a></h2>
 <div class="section level3">
+<h3 id="deployment-sheet-checkpoint-development-version">Deployment sheet checkpoint<a class="anchor" aria-label="anchor" href="#deployment-sheet-checkpoint-development-version"></a></h3>
+<ul><li>
+<strong>New <code><a href="../reference/pam_check_deployment_sheet.html">pam_check_deployment_sheet()</a></code></strong> compares <code>deployments.csv</code> with the config, the config template and the audio file names, and reports what should change: misordered, missing, extra or renamed headers (with the <code>deployments$columns</code> line to use), grids that <code>filenames$pattern</code> cannot match (with a suggested pattern built from your grids and file names), date and time formats that differ from the config, coordinates, duplicate ids and overlapping deployments. <code>fix = TRUE</code> writes a corrected copy (<code>*_fixed.csv</code>) and a log of every changed cell; the original is never touched.</li>
+<li>
+<code><a href="../reference/pam_scan_audio.html">pam_scan_audio()</a></code> runs the check first and writes <code>outputs/deployment_check.csv</code>; set <code>deployments: strict_check: true</code> to stop on errors.</li>
+<li>
+<strong>Grids that are not bare numbers are now read as written</strong> (only spaces are trimmed), so any naming convention works (<code>G0059</code>, <code>TAMIN001</code>, <code>SITE-A12</code>); before, anything but a number became <code>NA</code>. Bare numbers are still padded and prefixed (<code>59</code> becomes <code>G0059</code>) while <code>deployments$grid_prefix</code> is set, which the template keeps at <code>"G"</code> so existing projects are unchanged. Set <code>grid_prefix: null</code> to use every grid exactly as written. The example project sheet now uses <code>G0059</code> and <code>G0110</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="birdnet-model-download-development-version">BirdNET model download<a class="anchor" aria-label="anchor" href="#birdnet-model-download-development-version"></a></h3>
+<ul><li>
+<strong>New <code><a href="../reference/pam_birdnet_download.html">pam_birdnet_download()</a></code></strong> fetches a BirdNET model into the folder of your project (<code>birdnet$model_dir</code>, or <code>dest</code>). <code>"birdnet_v3.0"</code> downloads BirdNET+ V3.0 preview 3.1 (global, 11K species; model precision <code>fp16_pruned</code>, <code>fp16</code> or <code>fp32</code>) and its labels from Zenodo, verifies the checksum, and writes the labels file Stage 3 expects; it runs as a custom classifier. <code>"birdnet_v2.4"</code> downloads the stock BirdNET v2.4 model (<code>fp32</code>, <code>fp16</code> or <code>int8</code>) through the Python <code>birdnet</code> package. <code>dry_run = TRUE</code> shows the plan and the size first, and in an interactive session you are asked to confirm. <strong>New <code><a href="../reference/pam_birdnet_models.html">pam_birdnet_models()</a></code></strong> lists the choices.</li>
+<li>
+<strong>Stage 3 can run the stock v2.4 model</strong> without a custom classifier: set <code>birdnet: model: "birdnet_v2.4"</code> (plus <code>precision</code> and <code>lang</code>). The default <code>model: "custom"</code> is unchanged, and the settings are recorded in <code>run_settings_*.yml</code>.</li>
+<li>
+<code>pam_birdnet_doctor(cfg = )</code> also checks that the configured model is in place.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="activity-density-development-version">Activity density<a class="anchor" aria-label="anchor" href="#activity-density-development-version"></a></h3>
 <ul><li>
 <strong>The activity pattern by hour of day is now a smooth kernel density curve instead of bars</strong>, in <code><a href="../reference/pam_plot_activity.html">pam_plot_activity()</a></code>, in the HTML and PDF report (Activity Patterns, and the all-species chart under Detections) and in a new <code>Activity_Density</code> sheet of the Excel report. The curve uses a circular kernel (23:00 and 01:00 are neighbors; Ridout and Linkie 2009), is corrected for the recording effort of each hour, has an area of 1 so species can be compared by timing, leaves hours without recordings blank and is dashed when it rests on fewer than 10 detections. <code>bw</code> sets the smoothing (default a standard deviation of 1 hour) and <code>kind = "bars"</code> brings back the bars.</li>
