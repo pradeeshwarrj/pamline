@@ -33,7 +33,7 @@ source files. Run with \code{pam_run_stage("02_filter", pam_filter_audio, cfg)}.
 }
 \examples{
 \donttest{
-if (nzchar(Sys.which("ffmpeg"))) {
+if (pam_ffmpeg_available()) {
   ex <- pam_example_project()
   # the later stages read the master table that the scan builds
   res <- suppressMessages(pam_scan_audio(ex$cfg))

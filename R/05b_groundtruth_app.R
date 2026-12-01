@@ -162,7 +162,7 @@ pam_annotation_app <- function(cfg, reviewer = "", lang = NULL) {
 #'   `pam_train_app()` does. Translations live in `inst/i18n/<code>.yml`.
 #' @return Nothing; runs until the app is closed.
 #' @examples
-#' if (interactive() && nzchar(Sys.which("ffmpeg"))) {
+#' if (interactive() && pam_ffmpeg_available()) {
 #'   ex <- pam_example_project()
 #'   res <- suppressMessages(pam_scan_audio(ex$cfg))
 #'   new <- suppressMessages(pam_recall_draw(ex$cfg, n = 5, run_id = NULL))

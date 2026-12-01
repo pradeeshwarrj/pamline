@@ -10,7 +10,7 @@ test_that("filter string has four sections for order 8 and rejects odd orders", 
 })
 
 test_that("ffmpeg removes low frequencies and keeps the passband", {
-  skip_if(!nzchar(unname(Sys.which("ffmpeg"))), "ffmpeg not installed")
+  skip_if_no_ffmpeg()
   sr <- 48000; n <- 2 * sr; t <- seq_len(n) / sr
   x <- 0.3 * sin(2 * pi * 60 * t) + 0.3 * sin(2 * pi * 1000 * t)
   inp <- tempfile(fileext = ".wav"); outp <- tempfile(fileext = ".wav")
@@ -28,7 +28,7 @@ test_that("ffmpeg removes low frequencies and keeps the passband", {
 })
 
 test_that("a missing input fails cleanly and leaves no partial file", {
-  skip_if(!nzchar(unname(Sys.which("ffmpeg"))), "ffmpeg not installed")
+  skip_if_no_ffmpeg()
   outp <- tempfile(fileext = ".wav")
   res <- pam_filter_one(list(input = "does_not_exist.wav", output = outp, bits = 16L),
                         pam_highpass_filter_string(250, 8), "ffmpeg")
@@ -94,7 +94,7 @@ test_that("pam_highpass_filter_string: non-numeric cutoff aborts", {
 # ── pam_filter_one: codec selection and partial-file cleanup (no ffmpeg) ──────
 
 test_that("pam_filter_one: .part file removed on failure (missing input)", {
-  skip_if(!nzchar(unname(Sys.which("ffmpeg"))), "ffmpeg not installed")
+  skip_if_no_ffmpeg()
   outp <- tempfile(fileext = ".wav")
   res <- pamline:::pam_filter_one(
     list(input = "no_such_file_xyz.wav", output = outp, bits = 16L),
@@ -108,7 +108,7 @@ test_that("pam_filter_one: .part file removed on failure (missing input)", {
 })
 
 test_that("pam_filter_one: FLAC output path does not produce a .wav", {
-  skip_if(!nzchar(unname(Sys.which("ffmpeg"))), "ffmpeg not installed")
+  skip_if_no_ffmpeg()
   # Build a minimal 16-bit WAV in memory
   sr <- 8000L; n <- sr
   wav <- tuneR::Wave(left = as.integer(rep(0L, n)), samp.rate = sr, bit = 16L)
@@ -127,7 +127,7 @@ test_that("pam_filter_one: FLAC output path does not produce a .wav", {
 })
 
 test_that("pam_filter_one: 24-bit WAV output selects pcm_s24le codec", {
-  skip_if(!nzchar(unname(Sys.which("ffmpeg"))), "ffmpeg not installed")
+  skip_if_no_ffmpeg()
   sr <- 8000L; n <- sr
   inp <- tempfile(fileext = ".wav")
   out <- tempfile(fileext = ".wav")
@@ -145,7 +145,7 @@ test_that("pam_filter_one: 24-bit WAV output selects pcm_s24le codec", {
 # ── pam_filter_batch: ok/verified columns, bad-output deletion ────────────────
 
 test_that("pam_filter_batch: verified column is set and bad outputs deleted", {
-  skip_if(!nzchar(unname(Sys.which("ffmpeg"))), "ffmpeg not installed")
+  skip_if_no_ffmpeg()
   sr <- 8000L; dur <- 1L
   wav <- tuneR::Wave(left = as.integer(rep(0L, sr * dur)), samp.rate = sr, bit = 16L)
   inp <- tempfile(fileext = ".wav")
@@ -177,7 +177,7 @@ test_that("pam_filter_batch: verified column is set and bad outputs deleted", {
 })
 
 test_that("pam_filter_batch: failed item has ok=FALSE and verified=FALSE", {
-  skip_if(!nzchar(unname(Sys.which("ffmpeg"))), "ffmpeg not installed")
+  skip_if_no_ffmpeg()
   out <- tempfile(fileext = ".wav")
   batch <- data.table::data.table(
     rel     = "missing.wav",
@@ -331,4 +331,29 @@ test_that("pam_filter_audio: re-filters files whose output vanished", {
   res <- suppressMessages(pam_filter_audio(proj$cfg, master = proj$master))
   expect_equal(res$n_pending, 1L)
   expect_equal(res$n_ok, 1L)
+})
+
+test_that("pam_ffmpeg_available() is FALSE when FFmpeg is missing, and the error says so", {
+  missing <- file.path(tempdir(), "no-such-ffmpeg")
+  expect_false(pam_ffmpeg_available(missing))
+  expect_false(pam_ffmpeg_available(""))
+  expect_error(pam_check_ffmpeg("no-such-ffmpeg-xyz"), "was not found")
+})
+
+test_that("an ffmpeg that runs but cannot filter is not 'available', and the error shows its output", {
+  skip_on_os("windows")
+  # a stand-in that answers -version but fails anything else, as a broken or
+  # stub ffmpeg on the PATH would
+  stub <- withr::local_tempfile(pattern = "ffmpeg-stub")
+  writeLines(c("#!/bin/sh",
+               "if [ \"$1\" = \"-version\" ]; then echo 'ffmpeg version stub'; exit 0; fi",
+               "echo 'No such filter: highpass' >&2", "exit 1"), stub)
+  Sys.chmod(stub, "0755")
+  expect_true(nzchar(pam_check_ffmpeg(stub)))           # runs
+  expect_false(pam_ffmpeg_available(stub))              # but cannot filter
+  err <- tryCatch(pam_check_ffmpeg(stub, pam_highpass_filter_string(250, 8)),
+                  error = function(e) conditionMessage(e))
+  expect_match(err, "could not run the test filter chain")
+  expect_match(err, "No such filter: highpass", fixed = TRUE)
+  expect_no_match(err, "Update FFmpeg")
 })

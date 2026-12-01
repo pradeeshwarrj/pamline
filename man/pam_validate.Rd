@@ -35,7 +35,7 @@ order and records "correct", "incorrect" (plus the true species) or
 you can stop at any time and continue later.
 }
 \examples{
-if (interactive() && nzchar(Sys.which("ffmpeg"))) {
+if (interactive() && pam_ffmpeg_available()) {
   ex <- pam_example_project()
   res <- suppressMessages(pam_scan_audio(ex$cfg))
   proc <- suppressMessages(pam_process_detections(ex$cfg))

@@ -198,7 +198,7 @@ pam_validation_app <- function(cfg, run_id = cfg$birdnet$run_id, reviewer = "",
 #'   `pam_train_app()` does. Translations live in `inst/i18n/<code>.yml`.
 #' @return Nothing; runs until the app is closed.
 #' @examples
-#' if (interactive() && nzchar(Sys.which("ffmpeg"))) {
+#' if (interactive() && pam_ffmpeg_available()) {
 #'   ex <- pam_example_project()
 #'   res <- suppressMessages(pam_scan_audio(ex$cfg))
 #'   proc <- suppressMessages(pam_process_detections(ex$cfg))

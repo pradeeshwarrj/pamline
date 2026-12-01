@@ -39,37 +39,72 @@ pam_highpass_filter_string <- function(cutoff_hz = 250, order = 8L) {
 #'
 #' @param ffmpeg Executable name or full path.
 #' @param filter Filter string to test on 0.1 s of silence.
-#' @return The first line of FFmpeg's version output. Aborts with install
-#'   advice if FFmpeg is missing or too old for the filter.
+#' @return The first line of FFmpeg's version output. Aborts with a message
+#'   naming the executable and showing FFmpeg's own output when FFmpeg is not
+#'   found, cannot be run, or cannot run the filter. Use
+#'   [pam_ffmpeg_available()] for a TRUE/FALSE answer instead.
 #' @examples
 #' \donttest{
-#' if (nzchar(Sys.which("ffmpeg"))) {
+#' if (pam_ffmpeg_available()) {
 #'   pam_check_ffmpeg("ffmpeg", filter = pam_highpass_filter_string(250, 8))
 #' }
 #' }
 #' @export
 pam_check_ffmpeg <- function(ffmpeg = "ffmpeg", filter = NULL) {
+  exe <- if (file.exists(ffmpeg)) ffmpeg else unname(Sys.which(ffmpeg))
+  if (!nzchar(exe)) {
+    rlang::abort(c(sprintf("FFmpeg was not found (looked for \"%s\" on the PATH).", ffmpeg),
+                   i = "Install FFmpeg (for example winget install --id Gyan.FFmpeg -e) and restart R,",
+                   i = "or set filter$ffmpeg_path in the config to the full path of the executable."))
+  }
   run <- function(args) {
-    out <- tryCatch(suppressWarnings(system2(ffmpeg, args, stdout = TRUE, stderr = TRUE)),
+    out <- tryCatch(suppressWarnings(system2(exe, args, stdout = TRUE, stderr = TRUE)),
                     error = function(e) structure(conditionMessage(e), status = 127L))
     list(out = out, ok = is.null(attr(out, "status")) || attr(out, "status") == 0L)
   }
+  last_lines <- function(out) {
+    out <- out[nzchar(trimws(out))]
+    if (length(out)) paste(utils::tail(out, 3), collapse = " | ") else "(no output)"
+  }
   v <- run("-version")
   if (!v$ok) {
-    rlang::abort(c("FFmpeg could not be run.",
-                   i = "Install it (winget install --id Gyan.FFmpeg -e), restart RStudio,",
-                   i = "or set filter$ffmpeg_path in the config to the full path of ffmpeg.exe."))
+    rlang::abort(c(sprintf("FFmpeg at %s could not be run.", exe),
+                   x = last_lines(v$out),
+                   i = "Check that this is a working FFmpeg executable, or set filter$ffmpeg_path to one."))
   }
   if (!is.null(filter)) {
     t <- run(c("-nostdin", "-v", "error", "-f", "lavfi", "-i", shQuote("anullsrc=r=48000:cl=mono"),
                "-t", "0.1", "-af", shQuote(filter), "-f", "null", "-"))
     if (!t$ok) {
-      rlang::abort(c("This FFmpeg build rejected the high-pass filter chain.",
-                     i = "Update FFmpeg to a recent version.",
-                     x = paste(utils::tail(t$out, 3), collapse = " | ")))
+      rlang::abort(c(sprintf("FFmpeg at %s could not run the test filter chain on 0.1 s of silence.", exe),
+                     x = last_lines(t$out),
+                     i = "The test needs the lavfi input device and the highpass filter; FFmpeg's own message is shown above."))
     }
   }
   v$out[1]
+}
+
+#' Is a working FFmpeg available?
+#'
+#' A TRUE/FALSE version of [pam_check_ffmpeg()]: TRUE only when FFmpeg is
+#' found, runs, and can run the given filter chain. Something named `ffmpeg`
+#' on the PATH is not enough, so this is the test to use before calling the
+#' FFmpeg-based functions (filtering, clips, spectrograms).
+#'
+#' @param ffmpeg Executable name or full path.
+#' @param filter Filter string to test; defaults to the 250 Hz, order-8
+#'   high-pass that Stage 2 uses. `NULL` only checks that FFmpeg runs.
+#' @return `TRUE` or `FALSE`.
+#' @examples
+#' pam_ffmpeg_available()
+#' @export
+pam_ffmpeg_available <- function(ffmpeg = "ffmpeg", filter = pam_highpass_filter_string(250, 8)) {
+  if (!is.character(ffmpeg) || length(ffmpeg) != 1L || is.na(ffmpeg) || !nzchar(ffmpeg)) return(FALSE)
+  if (!file.exists(ffmpeg) && !nzchar(Sys.which(ffmpeg))) return(FALSE)
+  isTRUE(tryCatch({
+    pam_check_ffmpeg(ffmpeg, filter)
+    TRUE
+  }, error = function(e) FALSE))
 }
 
 #' Filter one audio file with FFmpeg (WAV or FLAC)
@@ -86,7 +121,7 @@ pam_check_ffmpeg <- function(ffmpeg = "ffmpeg", filter = NULL) {
 #' @return A list: `ok` (logical) and `message` (last FFmpeg error lines, or "").
 #' @examples
 #' \donttest{
-#' if (nzchar(Sys.which("ffmpeg"))) {
+#' if (pam_ffmpeg_available()) {
 #'   ex <- pam_example_project()
 #'   item <- list(input = ex$files[1], output = tempfile(fileext = ".wav"), bits = 16)
 #'   res <- pam_filter_one(item, pam_highpass_filter_string(250, 8))
@@ -184,7 +219,7 @@ pam_filter_batch <- function(batch, fn, filter, fc, cl = NULL) {
 #'   source files. Run with `pam_run_stage("02_filter", pam_filter_audio, cfg)`.
 #' @examples
 #' \donttest{
-#' if (nzchar(Sys.which("ffmpeg"))) {
+#' if (pam_ffmpeg_available()) {
 #'   ex <- pam_example_project()
 #'   # the later stages read the master table that the scan builds
 #'   res <- suppressMessages(pam_scan_audio(ex$cfg))

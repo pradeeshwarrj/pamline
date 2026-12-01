@@ -36,7 +36,7 @@ make_source_gt <- function(path) {
   tuneR::writeWave(tuneR::Wave(left = as.integer(round(x * 32767)), samp.rate = sr, bit = 16), path)
 }
 
-have_ffmpeg_gt <- function() nzchar(unname(Sys.which("ffmpeg")))
+have_ffmpeg_gt <- function() pam_ffmpeg_available()
 
 test_that("frame cuts full segments from eligible files only", {
   f <- pam_recall_frame(mk_master(), 60)

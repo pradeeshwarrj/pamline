@@ -12,15 +12,17 @@ pam_check_ffmpeg(ffmpeg = "ffmpeg", filter = NULL)
 \item{filter}{Filter string to test on 0.1 s of silence.}
 }
 \value{
-The first line of FFmpeg's version output. Aborts with install
-advice if FFmpeg is missing or too old for the filter.
+The first line of FFmpeg's version output. Aborts with a message
+naming the executable and showing FFmpeg's own output when FFmpeg is not
+found, cannot be run, or cannot run the filter. Use
+\code{\link[=pam_ffmpeg_available]{pam_ffmpeg_available()}} for a TRUE/FALSE answer instead.
 }
 \description{
 Check that FFmpeg is installed and supports the filter chain
 }
 \examples{
 \donttest{
-if (nzchar(Sys.which("ffmpeg"))) {
+if (pam_ffmpeg_available()) {
   pam_check_ffmpeg("ffmpeg", filter = pam_highpass_filter_string(250, 8))
 }
 }

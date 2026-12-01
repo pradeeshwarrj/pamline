@@ -36,7 +36,7 @@ make_source <- function(path) {
   tuneR::writeWave(tuneR::Wave(left = as.integer(round(x * 32767)), samp.rate = sr, bit = 16), path)
 }
 
-have_ffmpeg <- function() nzchar(unname(Sys.which("ffmpeg")))
+have_ffmpeg <- function() pam_ffmpeg_available()
 
 test_that("band index and label", {
   expect_equal(pam_band_index(c(0.3, 0.39, 0.4, 0.69, 0.7, 1.0), bands), c(1, 1, 2, 3, 4, 4))

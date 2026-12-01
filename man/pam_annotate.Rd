@@ -25,7 +25,7 @@ mark doubtful ones as "possibly present". Each save is written immediately to
 \code{recall_annotations.csv}, so you can stop and resume.
 }
 \examples{
-if (interactive() && nzchar(Sys.which("ffmpeg"))) {
+if (interactive() && pam_ffmpeg_available()) {
   ex <- pam_example_project()
   res <- suppressMessages(pam_scan_audio(ex$cfg))
   new <- suppressMessages(pam_recall_draw(ex$cfg, n = 5, run_id = NULL))

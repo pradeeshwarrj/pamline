@@ -200,6 +200,7 @@ reference:
       - pam_checkpoint_read
       - pam_checkpoint_add
       - pam_check_ffmpeg
+      - pam_ffmpeg_available
       - pam_wilson_ci
 
 articles:

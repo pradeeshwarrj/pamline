@@ -1,5 +1,9 @@
 # pamline (development version)
 
+## FFmpeg checks
+* **New `pam_ffmpeg_available()`** returns TRUE only when FFmpeg is found, runs and can run the Stage 2 filter chain. Examples and tests now use it instead of `Sys.which("ffmpeg")`, so they are skipped, not failed, when the `ffmpeg` on the PATH is missing, a stub or a build that cannot filter.
+* `pam_check_ffmpeg()` errors now name the executable that was run and show FFmpeg's own error text, instead of always advising an FFmpeg update.
+
 ## Deployment sheet checkpoint
 * **New `pam_check_deployment_sheet()`** compares `deployments.csv` with the config, the config template and the audio file names, and reports what should change: misordered, missing, extra or renamed headers (with the `deployments$columns` line to use), grids that `filenames$pattern` cannot match (with a suggested pattern built from your grids and file names), date and time formats that differ from the config, coordinates, duplicate ids and overlapping deployments. `fix = TRUE` writes a corrected copy (`*_fixed.csv`) and a log of every changed cell; the original is never touched.
 * `pam_scan_audio()` runs the check first and writes `outputs/deployment_check.csv`; set `deployments: strict_check: true` to stop on errors.

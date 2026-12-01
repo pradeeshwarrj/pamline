@@ -214,7 +214,7 @@ test_that("the validation and recall reports run on the example project", {
 })
 
 test_that("the FFmpeg-based examples work when FFmpeg is installed", {
-  skip_if(!nzchar(Sys.which("ffmpeg")), "FFmpeg is not installed")
+  skip_if_no_ffmpeg()
   s <- scan_example(); cfg <- s$ex$cfg
   expect_true(nzchar(pam_check_ffmpeg("ffmpeg", pam_highpass_filter_string(250, 8))))
   item <- list(input = s$ex$files[1], output = withr::local_tempfile(fileext = ".wav"), bits = 16)

@@ -164,7 +164,7 @@ pam_recall_draw <- function(cfg, n = cfg$recall$n_segments, run_id = cfg$birdnet
 #' @return Invisibly, list(n_ok, n_failed, failed_ids).
 #' @examples
 #' \donttest{
-#' if (nzchar(Sys.which("ffmpeg"))) {
+#' if (pam_ffmpeg_available()) {
 #'   ex <- pam_example_project()
 #'   # the later stages read the master table that the scan builds
 #'   res <- suppressMessages(pam_scan_audio(ex$cfg))
