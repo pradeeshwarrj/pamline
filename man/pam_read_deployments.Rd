@@ -13,7 +13,9 @@ pam_read_deployments(cfg)
 \value{
 A data.table with the configured columns plus \code{deploy_start},
 \code{retrieve_end} (POSIXct, local time) and \code{recovery_time_missing}. \code{grid}
-is converted to the filename format (0059 -> "G0059").
+is kept exactly as written in the sheet (only surrounding spaces are
+trimmed), so any naming convention works as long as it matches the grid
+captured by \code{filenames$pattern}.
 }
 \description{
 Read and clean the deployment sheet
@@ -26,6 +28,15 @@ seconds are dropped, a blank recovery time becomes
 \code{deployments$default_recovery_time}, and a recovery year before 2000
 (e.g. 15-04-0206) is replaced by the deployment year. Rows that still
 can't be parsed get NA and are listed by \code{pam_check_deployments()}.
+
+Legacy mode: when \code{deployments$grid_prefix} is set (for example \code{"G"}),
+purely numeric grids are padded to four digits and prefixed (\code{59} becomes
+\code{"G0059"}); grids that are not purely numeric are left as they are. Leave
+\code{grid_prefix} unset (\code{null}) to use grids as written.
+
+Run \code{\link[=pam_check_deployment_sheet]{pam_check_deployment_sheet()}} first to find misordered or missing
+headers, grid names that cannot match the audio file names, and date or
+time formats that differ from the config.
 }
 \examples{
 ex <- pam_example_project()

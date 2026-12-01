@@ -16,3 +16,5 @@
 ^codecov\.yml$
 ^\.codegraph$
 ^gbif_export_test_pilot\.R$
+^HANDOFF\.md$
+^try_check_deployments\.R$

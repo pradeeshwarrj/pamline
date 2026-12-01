@@ -427,7 +427,7 @@ pam_standardize <- function(cfg = NULL,
     # Check if original filename already had grid identifier
     final_filename <- if (nzchar(prefix)) {
       paste0(prefix, "_", base_name, ".", target_format)
-    } else if (grepl(paste0("^", grid_id), row$filename)) {
+    } else if (startsWith(row$filename, grid_id)) {
       paste0(fs::path_ext_remove(row$filename), ".", target_format)
     } else if (grid_id != "unassigned") {
       paste0(grid_id, "_", base_name, ".", target_format)

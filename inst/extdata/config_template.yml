@@ -15,6 +15,10 @@ paths:
 
 filenames:
   # G0059_YYYYMMDD_HHMMSS.flac ; timestamps are local time
+  # The (?<grid>...) group must match every grid in deployments.csv. Other conventions, for example:
+  #   TAMIN001_20260405_180000.wav -> "^(?<grid>[A-Za-z]{5}\\d{3})_(?<date>\\d{8})_(?<time>\\d{6})(_chunk\\d+)?\\.(flac|wav)$"
+  #   SITE-A12_20260405_180000.wav -> "^(?<grid>[A-Za-z0-9-]+)_(?<date>\\d{8})_(?<time>\\d{6})(_chunk\\d+)?\\.(flac|wav)$"
+  # pam_check_deployment_sheet(cfg) suggests a pattern from your sheet and file names.
   # Supports both standardized flac and wav formats: G0059_YYYYMMDD_HHMMSS.flac
   pattern: "^(?<grid>G\\d{4})_(?<date>\\d{8})_(?<time>\\d{6})(_chunk\\d+)?\\.(flac|wav)$"
   timezone: "Asia/Kolkata"
@@ -34,7 +38,9 @@ standardization:
 
 deployments:
   has_header: true
-  grid_prefix: "G"
+  strict_check: false              # true = pam_scan_audio() stops when pam_check_deployment_sheet() finds errors
+  grid_prefix: "G"                 # bare numbers are padded (59 -> G0059); any other grid (G0059, TAMIN001, SITE-A12) is used exactly as written.
+                                   # Set to null to use every grid exactly as written. The grid must match the (?<grid>) group of filenames$pattern
   date_format: "%d-%m-%Y"
   time_format: "%H:%M"
   default_recovery_time: "23:59"

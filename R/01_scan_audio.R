@@ -45,7 +45,9 @@ pam_parse_filenames <- function(files, pattern, timezone) {
 #'   `deployments` settings and `filenames$timezone`.
 #' @return A data.table with the configured columns plus `deploy_start`,
 #'   `retrieve_end` (POSIXct, local time) and `recovery_time_missing`. `grid`
-#'   is converted to the filename format (0059 -> "G0059").
+#'   is kept exactly as written in the sheet (only surrounding spaces are
+#'   trimmed), so any naming convention works as long as it matches the grid
+#'   captured by `filenames$pattern`.
 #' @details Columns are matched by position (`deployments$columns`); everything
 #'   is read as text so leading zeros survive. Repairs applied (and nothing
 #'   else): "/" and "." date separators become "-", "." in times becomes ":",
@@ -53,6 +55,15 @@ pam_parse_filenames <- function(files, pattern, timezone) {
 #'   `deployments$default_recovery_time`, and a recovery year before 2000
 #'   (e.g. 15-04-0206) is replaced by the deployment year. Rows that still
 #'   can't be parsed get NA and are listed by `pam_check_deployments()`.
+#'
+#'   Legacy mode: when `deployments$grid_prefix` is set (for example `"G"`),
+#'   purely numeric grids are padded to four digits and prefixed (`59` becomes
+#'   `"G0059"`); grids that are not purely numeric are left as they are. Leave
+#'   `grid_prefix` unset (`null`) to use grids as written.
+#'
+#'   Run [pam_check_deployment_sheet()] first to find misordered or missing
+#'   headers, grid names that cannot match the audio file names, and date or
+#'   time formats that differ from the config.
 #' @examples
 #' ex <- pam_example_project()
 #' dep <- pam_read_deployments(ex$cfg)
@@ -73,7 +84,35 @@ pam_read_deployments <- function(cfg) {
   }
   dep <- dep[, seq_along(cols), with = FALSE]
   data.table::setnames(dep, cols)
+  pam_clean_deployments(dep, cfg)
+}
 
+#' Trim a grid name and, in legacy mode, prefix numeric grids (internal)
+#'
+#' @param x Character vector of grids as written in the sheet.
+#' @param prefix `deployments$grid_prefix`; NULL or "" means "use as written".
+#' @return Character vector.
+#' @keywords internal
+#' @noRd
+pam_normalise_grid <- function(x, prefix = NULL) {
+  x <- trimws(as.character(x))
+  if (is.null(prefix) || length(prefix) != 1L || is.na(prefix) || !nzchar(prefix)) return(x)
+  num <- !is.na(x) & grepl("^[0-9]+$", x)
+  n <- suppressWarnings(as.integer(x[num]))
+  x[num][!is.na(n)] <- paste0(prefix, sprintf("%04d", n[!is.na(n)]))
+  x
+}
+
+#' Parse dates and times of a deployment table whose columns are named (internal)
+#'
+#' @param dep data.table of text columns named as `deployments$columns`.
+#' @param cfg A `pam_config` object.
+#' @return `dep` with parsed `deploy_start`, `retrieve_end` and
+#'   `recovery_time_missing`.
+#' @keywords internal
+#' @noRd
+pam_clean_deployments <- function(dep, cfg) {
+  d <- cfg$deployments
   tz <- cfg$filenames$timezone
   clean_date <- function(x) gsub("[./]", "-", trimws(x))
   clean_time <- function(x) {
@@ -81,7 +120,7 @@ pam_read_deployments <- function(cfg) {
     sub("^(\\d{1,2}:\\d{2}):\\d{2}$", "\\1", x)
   }
 
-  dep[, grid := paste0(d$grid_prefix, sprintf("%04d", suppressWarnings(as.integer(grid))))]
+  dep[, grid := pam_normalise_grid(grid, d$grid_prefix)]
   dep[, deploy_day := as.Date(clean_date(deploy_date), format = d$date_format)]
   dep[, retrieve_day := as.Date(clean_date(retrieve_date), format = d$date_format)]
 
@@ -265,7 +304,10 @@ pam_audio_summary <- function(master, dep = NULL) {
 #' @param force If TRUE, discard the header cache and re-read every file.
 #' @return A list: `master`, `deployments`, `summary`.
 #' @details Writes `metadata/audio_headers.csv` (cache), `metadata/audio_master.csv`,
-#'   `outputs/audio_summary_per_grid.csv` and `outputs/deployment_issues.csv`.
+#'   `outputs/audio_summary_per_grid.csv`, `outputs/deployment_issues.csv` and
+#'   `outputs/deployment_check.csv` (the sheet checkpoint, see
+#'   [pam_check_deployment_sheet()]; set `deployments$strict_check: true` to
+#'   stop on its errors).
 #'   Times in CSV files are written as UTC (ISO 8601) by `data.table::fwrite`.
 #'   Run with `pam_run_stage("01_scan", pam_scan_audio, cfg)` for logging.
 #'
@@ -310,6 +352,25 @@ pam_scan_audio <- function(cfg, force = FALSE) {
   master <- pam_parse_filenames(files, cfg$filenames$pattern, cfg$filenames$timezone)
   master <- merge(master, headers, by = "file_path", all.x = TRUE, sort = FALSE)
   master <- pam_add_qc(master, cfg)
+
+  # checkpoint: compare the deployment sheet with the config and the file names
+  report <- tryCatch(pam_check_deployment_sheet(cfg, files = files),
+                     error = function(e) {
+                       pam_log("WARN", paste("deployment sheet check failed:", conditionMessage(e)), stage, log_dir)
+                       NULL
+                     })
+  if (!is.null(report)) {
+    data.table::fwrite(report$issues, file.path(cfg$paths$outputs, "deployment_check.csv"))
+    n_err <- sum(report$issues$severity == "ERROR"); n_warn <- sum(report$issues$severity == "WARN")
+    if (n_err || n_warn) {
+      pam_log(if (n_err) "ERROR" else "WARN",
+              sprintf("deployment sheet check: %d error(s), %d warning(s); see outputs/deployment_check.csv or run pam_check_deployment_sheet(cfg)",
+                      n_err, n_warn), stage, log_dir)
+    }
+    if (n_err && isTRUE(cfg$deployments$strict_check)) {
+      rlang::abort("Deployment sheet has errors and deployments$strict_check is true; run pam_check_deployment_sheet(cfg).")
+    }
+  }
 
   dep <- pam_read_deployments(cfg)
   dep_issues <- pam_check_deployments(dep)

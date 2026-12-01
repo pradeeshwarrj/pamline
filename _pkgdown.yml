@@ -60,6 +60,7 @@ reference:
       - pam_read_deployments
       - pam_match_deployments
       - pam_check_deployments
+      - pam_check_deployment_sheet
       - pam_add_qc
 
   - title: "Stage 2 — Filter"

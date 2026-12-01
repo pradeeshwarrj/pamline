@@ -21,7 +21,10 @@ QC flags, and writes the master table and summaries.
 }
 \details{
 Writes \code{metadata/audio_headers.csv} (cache), \code{metadata/audio_master.csv},
-\code{outputs/audio_summary_per_grid.csv} and \code{outputs/deployment_issues.csv}.
+\code{outputs/audio_summary_per_grid.csv}, \code{outputs/deployment_issues.csv} and
+\code{outputs/deployment_check.csv} (the sheet checkpoint, see
+\code{\link[=pam_check_deployment_sheet]{pam_check_deployment_sheet()}}; set \code{deployments$strict_check: true} to
+stop on its errors).
 Times in CSV files are written as UTC (ISO 8601) by \code{data.table::fwrite}.
 Run with \code{pam_run_stage("01_scan", pam_scan_audio, cfg)} for logging.
 

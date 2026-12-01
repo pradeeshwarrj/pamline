@@ -205,7 +205,7 @@ pam_standardization_app <- function(cfg = NULL, raw_dir = NULL, lang = NULL) {
 
       out_name <- if (nzchar(pfx)) {
         paste0(pfx, "_", base_name, ".", input$target_format)
-      } else if (grepl(paste0("^", grid_id), sample_row$filename)) {
+      } else if (startsWith(sample_row$filename, grid_id)) {
         paste0(fs::path_ext_remove(sample_row$filename), ".", input$target_format)
       } else if (grid_id != "unassigned") {
         paste0(grid_id, "_", base_name, ".", input$target_format)

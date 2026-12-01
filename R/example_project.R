@@ -88,13 +88,13 @@ pam_example_project <- function(dir = tempfile("pamline_example_")) {
     tuneR::writeWave(wave, files[i])
   }
 
-  # deployment sheet: columns are read by position; the grid is a number
+  # deployment sheet: columns are read by position; the grid is written as in the file names
   deployments <- file.path(root, "metadata", "deployments.csv")
   writeLines(c(
     paste("deployment_id", "recorder", "grid", "habitat", "deployer", "latitude", "longitude",
           "deploy_date", "deploy_time", "retrieve_date", "retrieve_time", sep = ","),
-    "1,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:00,08-04-2026,16:00",
-    "2,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00"),
+    "1,SW010,G0059,Rainforest,Asha,10.32,76.95,05-04-2026,18:00,08-04-2026,16:00",
+    "2,SW012,G0110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00"),
     deployments)
 
   # BirdNET-style detections, as the batch files of Stage 3 look

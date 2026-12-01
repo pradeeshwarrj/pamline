@@ -141,14 +141,22 @@ stages run.
 ### 2. Create `metadata/deployments.csv`
 
 One row per deployment. Columns are read by position, so keep this order
-(dates as `dd-mm-yyyy`, times as `hh:mm`; give the grid as a number, for
-example `59` for `G0059`):
+(dates as `dd-mm-yyyy`, times as `hh:mm`; write the grid exactly as it
+appears in your audio file names, for example `G0059` or `TAMIN001`):
 
 ``` csv
 deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00
+13,SW010,G0059,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
+7,SW012,G0110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00
 ```
+
+Any grid naming convention works, as long as `filenames$pattern` in the
+config captures the same grid from the file names. Before Stage 1, run
+`pam_check_deployment_sheet(cfg)`: it reports misordered, missing or extra
+headers, grids that the pattern cannot match (and suggests a pattern for
+your naming), date and time formats that differ from the config, and other
+differences from the config template. `fix = TRUE` writes a corrected
+copy.
 
 ### 3. Create `config/config.yml`
 
