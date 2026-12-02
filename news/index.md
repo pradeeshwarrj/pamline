@@ -310,6 +310,17 @@ where it stopped. Original recordings are never modified.
 
 ### Bug fixes
 
+- **Validation: events below the first band edge are no longer
+  sampled.** With `validation$bands` starting at 0.7, events with a
+  lower confidence (for example 0.41) were placed in the first band, so
+  they were drawn and labelled “0.70-0.80”, and they inflated that
+  band’s pool size in
+  [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md).
+  [`pam_validation_sample()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_sample.md)
+  and
+  [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)
+  now ignore events outside the band range. Draw the sample again if
+  `validation_samples.csv` already holds such events.
 - **Soundscape: H was always missing.** The acoustic entropy H was
   computed with a wrong call and came out as `NaN`; it is now spectral
   entropy times temporal entropy, as

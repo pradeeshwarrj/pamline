@@ -137,6 +137,8 @@
 <div class="section level3">
 <h3 id="bug-fixes-1-0-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-0-0"></a></h3>
 <ul><li>
+<strong>Validation: events below the first band edge are no longer sampled.</strong> With <code>validation$bands</code> starting at 0.7, events with a lower confidence (for example 0.41) were placed in the first band, so they were drawn and labelled “0.70-0.80”, and they inflated that band’s pool size in <code><a href="../reference/pam_validation_metrics.html">pam_validation_metrics()</a></code>. <code><a href="../reference/pam_validation_sample.html">pam_validation_sample()</a></code> and <code><a href="../reference/pam_validation_metrics.html">pam_validation_metrics()</a></code> now ignore events outside the band range. Draw the sample again if <code>validation_samples.csv</code> already holds such events.</li>
+<li>
 <strong>Soundscape: H was always missing.</strong> The acoustic entropy H was computed with a wrong call and came out as <code>NaN</code>; it is now spectral entropy times temporal entropy, as <code><a href="https://rdrr.io/pkg/seewave/man/H.html" class="external-link">seewave::H()</a></code>.</li>
 <li>
 <strong>Soundscape: M was about 1000 times too small.</strong> The high-pass filter returned the signal divided by its window length (1024), which only M (median amplitude envelope) depends on. M is now on the scale of <code><a href="https://rdrr.io/pkg/seewave/man/M.html" class="external-link">seewave::M()</a></code> (a fraction of full scale).</li>
