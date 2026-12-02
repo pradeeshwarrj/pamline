@@ -669,7 +669,7 @@ pam_contributors_table <- function(contributors) {
 
 #' One person or organization as an EML responsible party (internal)
 #' @param tag `creator`, `metadataProvider` or `contact`.
-#' @param p One row of [pam_contributors_table()].
+#' @param p One row of `pam_contributors_table()`.
 #' @keywords internal
 #' @noRd
 pam_eml_party <- function(tag, p) {
@@ -700,7 +700,7 @@ pam_eml_party <- function(tag, p) {
 #'
 #' @param title,abstract Dataset title and description.
 #' @param license License name, or `NULL`.
-#' @param people Table from [pam_contributors_table()] (at least one row).
+#' @param people Table from `pam_contributors_table()` (at least one row).
 #' @param lat,lon Latitudes and longitudes of the deployments.
 #' @param dates Start and end of the recording period as dates (`NA` if unknown).
 #' @param n_sites Number of recording locations.
@@ -937,8 +937,8 @@ pam_export_pamdp <- function(cfg, run_id = cfg$birdnet$run_id,
 #' left out (GBIF requires one, so set it before publishing). Zip the three files
 #' together to get the archive. The files are well formed and follow the
 #' structure GBIF reads, but they are not checked against GBIF's schema here, so
-#' run the archive through the GBIF data validator
-#' (<https://www.gbif.org/tools/data-validator>) before publishing.
+#' run the archive through the GBIF data validator (on the GBIF website,
+#' under Tools) before publishing.
 #' @references
 #' Wieczorek, J. et al. (2012). Darwin Core: an evolving community-developed
 #' biodiversity data standard. *PLoS ONE* 7: e29715.

@@ -124,8 +124,8 @@ without a `license` the rights statement is left out (GBIF requires one,
 so set it before publishing). Zip the three files together to get the
 archive. The files are well formed and follow the structure GBIF reads,
 but they are not checked against GBIF's schema here, so run the archive
-through the GBIF data validator
-(<https://www.gbif.org/tools/data-validator>) before publishing.
+through the GBIF data validator (on the GBIF website, under Tools)
+before publishing.
 
 ## References
 

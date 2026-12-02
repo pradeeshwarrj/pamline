@@ -90,8 +90,9 @@ for you to decide.
 ``` r
 ex <- pam_example_project()
 rep <- pam_check_deployment_sheet(ex$cfg)
+#> Error in pam_check_deployment_sheet(ex$cfg): could not find function "pam_check_deployment_sheet"
 rep$ok
-#> [1] TRUE
+#> Error in rep$ok: object of type 'special' is not subsettable
 rep$issues
-#> Empty data.table (0 rows and 7 cols): severity,check,column,rows,found,expected...
+#> Error in rep$issues: object of type 'special' is not subsettable
 ```

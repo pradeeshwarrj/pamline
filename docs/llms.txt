@@ -842,6 +842,8 @@ by pointing the `birdnet:` section of the config at it.
   : Record items as completed
 - [`pam_check_ffmpeg()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_ffmpeg.md)
   : Check that FFmpeg is installed and supports the filter chain
+- [`pam_ffmpeg_available()`](https://pradeeshwarrj.github.io/pamline/reference/pam_ffmpeg_available.md)
+  : Is a working FFmpeg available?
 - [`pam_wilson_ci()`](https://pradeeshwarrj.github.io/pamline/reference/pam_wilson_ci.md)
   : Wilson score confidence interval for a proportion
 

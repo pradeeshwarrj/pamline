@@ -1,8 +1,137 @@
 # Changelog
 
-## pamline (development version)
+## pamline 1.0.0
 
-### Deployment sheet checkpoint
+It covers a passive acoustic monitoring project from raw field
+recordings to data ready for ecological analysis, driven by one YAML
+configuration file, with 100 exported functions, help-page examples that
+run on a built-in example project, and a full test suite. From this
+version on, the configuration keys, function arguments and output files
+described below are treated as stable: changes that break existing
+projects will be announced here and kept to major versions.
+
+### The workflow
+
+Every stage reads the same configuration
+([`pam_config_read()`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)),
+logs what it does and saves its progress, so an interrupted run resumes
+where it stopped. Original recordings are never modified.
+
+- **Stage 0, standardization.**
+  [`pam_standardize()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)
+  and the
+  [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md)
+  Shiny app turn raw recorder output into one consistently named set of
+  FLAC or WAV files (`<grid>_YYYYMMDD_HHMMSS`), set aside voice memos,
+  non-audio and corrupt files, and keep a log. A dry run shows the plan
+  first.
+- **Stage 1, deployment checkpoint and scan.**
+  [`pam_check_deployment_sheet()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md)
+  checks the deployment sheet against the configuration and the audio
+  file names before anything is processed.
+  [`pam_scan_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)
+  then lists the recordings, reads their headers, flags unreadable,
+  truncated, short and duplicate files and gaps, and matches each
+  recording to its deployment by grid and time window.
+- **Stage 2, high-pass filter (optional).**
+  [`pam_filter_audio()`](https://pradeeshwarrj.github.io/pamline/reference/pam_filter_audio.md)
+  applies a Butterworth high-pass through FFmpeg in parallel and checks
+  every output file.
+- **Workflow B, soundscape indices.**
+  [`pam_soundscape_run()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run.md)
+  computes ACI, ADI, AEve, Bio, H, M and NDSI per window
+  (Bradfer-Lawrence et al. 2019) in R or, with
+  `soundscape$engine: "maad"`, in ‘Python’;
+  [`pam_soundscape_run_vis()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run_vis.md)
+  and
+  [`pam_soundscape_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_report.md)
+  give 24-hour diel profiles, day-night comparisons and an HTML report.
+- **Stage 3, BirdNET detection.**
+  [`pam_detect()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)
+  runs ‘BirdNET’ (Kahl et al. 2021) through its ‘Python’ package in
+  parallel batches, with the stock v2.4 model or a custom classifier.
+  [`pam_birdnet_setup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md),
+  [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md),
+  [`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)
+  and
+  [`pam_birdnet_benchmark()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_benchmark.md)
+  set up the environment, check it, fetch the model and time the run.
+- **Stage 4, processing.**
+  [`pam_process_detections()`](https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.md)
+  removes invalid rows and detections outside deployment windows,
+  applies confidence thresholds (global or per species), species lists,
+  date ranges and seasons, merges consecutive windows into events, and
+  keeps every removed detection with its reason.
+- **Stage 5, validation.**
+  [`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)
+  samples events (stratified, random or rare species),
+  [`pam_validation_export()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_export.md)
+  cuts clips and spectrograms,
+  [`pam_validate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate.md)
+  is the review app, and
+  [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)
+  and
+  [`pam_validation_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_report.md)
+  give precision by species and confidence band. Stage 5b
+  ([`pam_recall_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_draw.md),
+  [`pam_annotate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_annotate.md),
+  [`pam_recall_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_report.md))
+  estimates recall from blind annotation, and Stage 5c
+  ([`pam_calibrate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md),
+  [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md))
+  turns the verdicts into one threshold per species.
+- **Stage 6, occupancy histories.**
+  [`pam_build_occupancy()`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md)
+  writes one detection history per species (1 detected, 0 not detected,
+  NA not surveyed) with recording effort and site covariates.
+- **Stage 7, model input.**
+  [`pam_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md),
+  [`pam_count_histories()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_histories.md),
+  [`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md),
+  [`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamline/reference/pam_define_seasons.md)
+  and
+  [`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md)
+  prepare single- and multi-species, single- and multi-season input for
+  `unmarked`, `ubms` and `spOccupancy`. pamline prepares the data and
+  does not fit models.
+- **Ecological summaries.**
+  [`pam_detection_table()`](https://pradeeshwarrj.github.io/pamline/reference/pam_detection_table.md),
+  [`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md),
+  [`pam_activity_density()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_density.md),
+  [`pam_activity_grid()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md)
+  and
+  [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md),
+  with their plots, give effort-corrected activity patterns,
+  date-by-hour heatmaps, species richness, Hill numbers and species
+  accumulation.
+- **Stage 8, reports.**
+  [`pam_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md)
+  writes HTML, PDF and Excel reports of effort, detections, validation,
+  richness and activity.
+- **Export.**
+  [`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)
+  writes the results as a pamDP data package (a Frictionless
+  `datapackage.json`, checked by
+  [`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)),
+  and
+  [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)
+  writes Darwin Core occurrences, optionally as an archive for GBIF.
+- **Custom classifiers (standalone tool).**
+  [`pam_birdnet_train_prepare()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_prepare.md),
+  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md),
+  [`pam_birdnet_train_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_metrics.md),
+  [`pam_birdnet_train_repeat()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_repeat.md)
+  and the
+  [`pam_train_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.md)
+  Shiny app train and compare custom ‘BirdNET’ classifiers with
+  BirdNET-Analyzer’s own trainer. No workflow stage calls them.
+- **Audit trail.**
+  [`pam_audio_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_audio_history.md)
+  shows what happened to each recording at every stage.
+
+### New since 0.6.1
+
+#### Deployment sheet checkpoint
 
 - **New
   [`pam_check_deployment_sheet()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md)**
@@ -23,11 +152,10 @@
   `TAMIN001`, `SITE-A12`); before, anything but a number became `NA`.
   Bare numbers are still padded and prefixed (`59` becomes `G0059`)
   while `deployments$grid_prefix` is set, which the template keeps at
-  `"G"` so existing projects are unchanged. Set `grid_prefix: null` to
-  use every grid exactly as written. The example project sheet now uses
-  `G0059` and `G0110`.
+  `"G"`. Set `grid_prefix: null` to use every grid exactly as written.
+  The example project sheet now uses `G0059` and `G0110`.
 
-### BirdNET model download
+#### BirdNET models
 
 - **New
   [`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)**
@@ -49,7 +177,7 @@
 - `pam_birdnet_doctor(cfg = )` also checks that the configured model is
   in place.
 
-### Activity density
+#### Activity patterns
 
 - **The activity pattern by hour of day is now a smooth kernel density
   curve instead of bars**, in
@@ -68,9 +196,6 @@
   returns the curves as a table: smoothed detections per recorded hour,
   the density, the number of detections and whether the curve is
   reliable, with an optional “All species” curve.
-
-### Heatmap by date and hour
-
 - **New
   [`pam_activity_grid()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md)
   and
@@ -81,12 +206,12 @@
   hour, so days with different recording effort can be compared; hours
   that were recorded without a detection get the lightest color and
   hours that were not recorded stay gray. You can limit the dates
-  (`min_date`, `max_date`), the hours (`hours`), the species, and the
+  (`min_date`, `max_date`), the hours (`hours`), the species and the
   confidence (`min_confidence`, or per-species `thresholds`), pick one
   site with `by_site = TRUE`, and plot raw counts (`value = "count"`) or
   each species’ rate relative to its peak (`relative = TRUE`).
 
-### Export (pamDP and Darwin Core)
+#### Export (pamDP and Darwin Core)
 
 - **New
   [`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)**
@@ -102,13 +227,24 @@
   checked (required fields, unique IDs, keys, ranges) before anything is
   written. Fields pamline does not know are left empty.
 - **New
+  [`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)**
+  checks `datapackage.json` and its CSV files offline against the Data
+  Package and Table Schema rules;
+  [`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)
+  runs it after writing (`validate = FALSE` turns it off) and warns
+  about problems.
+- **New
   [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)**
   writes a flat `occurrence.csv` with Darwin Core terms from the same
-  observations, for GBIF publishing tools such as an IPT.
+  observations, for GBIF publishing tools such as an IPT. With
+  `archive = TRUE` it also writes `meta.xml` and `eml.xml` (title,
+  creators, abstract, license, bounding box and recording period, all
+  from your project or arguments), so the folder can be zipped into a
+  Darwin Core Archive.
 - New `export` section in the config (`license`, `file_public`,
-  `media_url`, `title`). New dependency: `jsonlite`.
+  `media_url`, `title`).
 
-### Calibration (Stage 5c)
+#### Calibration (Stage 5c)
 
 - **New
   [`pam_calibrate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md)**
@@ -117,109 +253,113 @@
   solves each model for the score at which a detection has a chosen
   probability of being correct (default 0.9; Wood and Kahl 2024, Navine
   et al. 2024). It returns the thresholds with an interval, the fitted
-  curves, and the expected precision of the events kept. Species without
-  enough reviewed samples, with no positive slope, or with a perfectly
-  separated fit get the default threshold, and `reason` says why (and
-  flags a species whose reviewed samples were all correct or all
-  incorrect). `pooled_fallback = TRUE` gives them the threshold of a
-  pooled model fitted on all species instead, but only when that model’s
-  slope is significant; it is off by default because it assumes all
-  species share one curve. New
+  curves, the expected precision of the events kept and, per species,
+  the status of its own model (`model_status`), the reviewed counts and
+  the AUC; `write = TRUE` also saves one calibration plot per species. A
+  species’ own model must have a significant slope (`own_max_p`, default
+  0.05); species without a usable model get the default threshold, and
+  `reason` says why. `pooled_fallback = TRUE` gives them the threshold
+  of a pooled model instead, but only when that model’s slope is
+  significant. New
   [`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
   draws the curves, and a new `calibration` section in the config sets
   the defaults.
+- **New
+  [`pam_calibrated_probability()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.md)**
+  adds the fitted probability of being correct to each detection.
 - **`pam_species_thresholds(method = "logistic", target = )`** uses this
   calibration and returns the same table, so Stages 4 and 6 read the
   file as before. The default stays `method = "plateau"`.
 
-### Stage 5c and export follow-ups
+#### Soundscape indices (Stage 2b)
 
-- **[`pam_calibrate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md)**
-  now reports, per species, the status of its own model
-  (`model_status`), the reviewed counts (`n_correct`, `n_incorrect`) and
-  the AUC, and with `write = TRUE` saves one calibration plot per
-  species in `calibration_plots/`. A species’ own model must now have a
-  significant slope (`own_max_p`, default 0.05, also
-  `calibration: own_max_p` in the config); otherwise its status is
-  `weak_slope` and it falls back to the default threshold (or the pooled
-  model), as other species without a usable model do. Use
-  `own_max_p = Inf` for the old behavior.
-- **New
-  [`pam_calibrated_probability()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.md)**
-  adds the fitted probability of being correct to each detection.
-- **New
-  [`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)**
-  checks `datapackage.json` and its CSV files offline against the Data
-  Package and Table Schema rules;
-  [`pam_export_pamdp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)
-  runs it after writing (`validate = FALSE` turns it off) and warns
-  about problems.
-- **`pam_export_darwincore(archive = TRUE)`** also writes `meta.xml` and
-  `eml.xml` (title, creators, abstract, license, bounding box and
-  recording period, all from your project or arguments), so the folder
-  can be zipped into a Darwin Core Archive. `xml2` is now suggested
-  (tests only).
+- **Faster.** The indices are now computed with a few whole-window FFTs
+  instead of `seewave`/`soundecology` calls that each rebuilt their own
+  spectrogram. ACI, ADI, AEve, Bio and NDSI equal the `soundecology`
+  values on the same audio; about 3x faster per file in R.
+- **New `soundscape$engine: "maad"`** computes the same indices in
+  ‘Python’, with the same values as the R engine (checked on 1094
+  windows of real recordings; differences only in the last digits). ACI
+  comes from scikit-maad (Ulloa et al. 2021); ADI, AEve, Bio, NDSI, H
+  and M are ports of the `soundecology` and `seewave` formulas, because
+  scikit-maad defines them differently. Set it up once with
+  `pam_birdnet_setup("soundscape")`. The default stays `"r"`, which
+  needs no ‘Python’. New `soundscape$batch_size` sets how many files are
+  processed between checkpoints. On a pilot of 1-hour 48 kHz recordings
+  the old code managed about 70 files per hour, the new R engine about
+  300 and the maad engine about 500 (8 workers).
 
-### Examples
+#### FFmpeg checks
+
+- **New
+  [`pam_ffmpeg_available()`](https://pradeeshwarrj.github.io/pamline/reference/pam_ffmpeg_available.md)**
+  returns TRUE only when FFmpeg is found, runs and can run the Stage 2
+  filter chain. Examples and tests now use it instead of
+  `Sys.which("ffmpeg")`, so they are skipped, not failed, when the
+  `ffmpeg` on the PATH is missing, a stub or a build that cannot filter.
+- [`pam_check_ffmpeg()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_ffmpeg.md)
+  errors now name the executable that was run and show FFmpeg’s own
+  error text, instead of always advising an FFmpeg update.
+
+#### Examples
 
 - The example project, help-page examples, tests, README and vignette
   now use Western Ghats birds (Malabar Parakeet, Malabar Gray Hornbill,
   Southern Hill Myna) and coordinates in the Anamalai hills, instead of
   the Nicobar Islands.
 
-### Soundscape indices (Stage 2b)
+### Bug fixes
 
-- **Faster.** The indices are now computed with a few whole-window FFTs
-  instead of `seewave`/`soundecology` calls that each rebuilt their own
-  spectrogram, filtered with a 1024-point STFT and looped in R. ACI,
-  ADI, AEve, Bio and NDSI equal the `soundecology` values on the same
-  audio; about 3x faster per file in R.
-- **New `soundscape$engine: "maad"`** computes the same indices in
-  ‘Python’, with the same values as the R engine (checked on 1094
-  windows of real recordings; differences only in the last digits). ACI
-  comes from scikit-maad (Ulloa et al. 2021); ADI, AEve, Bio, NDSI, H
-  and M are ports of the `soundecology` and `seewave` formulas, because
-  scikit-maad defines them differently. It reads each 10-minute window
-  in one go, takes every second sample for 48 to 24 kHz, and keeps one
-  math thread per worker. Set it up once with
-  `pam_birdnet_setup("soundscape")`;
-  [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)
-  reports it. The default stays `"r"`, which needs no ‘Python’. New
-  `soundscape$batch_size` sets how many files are processed between
-  checkpoints; keep it at least as large as `workers`. On a pilot of
-  1-hour 48 kHz recordings the old code managed about 70 files per hour,
-  the new R engine about 300 and the maad engine about 500 (8 workers).
-  Beyond about 8 workers the gain is small, because the computer’s
-  memory bandwidth, not the processor count, sets the limit.
-- **No more tiny last windows.** A file whose length ends in a sliver
-  (for example 40 minutes and 0.26 s) used to get a last window of a
-  fraction of a second, with missing ACI and NDSI and meaningless values
-  for the other indices. A last window shorter than 5 s is now left out
-  (both engines); a file that is shorter than 5 s as a whole keeps its
-  one window. Re-run Stage 2b to drop the slivers from older results.
-  The maad engine also reports a file whose header claims an impossible
-  length (more than a week) as corrupt instead of trying to allocate
-  terabytes.
-- **Indices listed without settings were dropped.** In
-  `soundscape$acoustic_indices`, an index written as `ACI:` (no
-  settings) was removed when the config was merged with the template,
-  and template indices you had not listed were added. The list in your
-  config is now taken as it is.
-- **H was always missing.** The acoustic entropy H was computed with a
-  wrong call and came out as `NaN`; it is now spectral entropy times
-  temporal entropy, as
+- **Soundscape: H was always missing.** The acoustic entropy H was
+  computed with a wrong call and came out as `NaN`; it is now spectral
+  entropy times temporal entropy, as
   [`seewave::H()`](https://rdrr.io/pkg/seewave/man/H.html).
-- **M was about 1000 times too small.** The high-pass filter returned
-  the signal divided by its window length (1024), which only M (median
-  amplitude envelope) depends on. M is now on the scale of
+- **Soundscape: M was about 1000 times too small.** The high-pass filter
+  returned the signal divided by its window length (1024), which only M
+  (median amplitude envelope) depends on. M is now on the scale of
   [`seewave::M()`](https://rdrr.io/pkg/seewave/man/M.html) (a fraction
   of full scale).
-- The high-pass now keeps the full length of every window; before, a
-  window whose length was not a multiple of 256 samples (for example the
-  last, shorter window of a file) was silently left unfiltered. Values
-  of the other indices change by less than 0.2% because of the filter.
-  Re-run Stage 2b for a project rather than resuming an old run, so all
-  windows use the same method.
+- **Soundscape: no more tiny last windows.** A file whose length ends in
+  a sliver (for example 40 minutes and 0.26 s) used to get a last window
+  of a fraction of a second, with missing ACI and NDSI and meaningless
+  values for the other indices. A last window shorter than 5 s is now
+  left out (both engines); a file shorter than 5 s as a whole keeps its
+  one window. The maad engine also reports a file whose header claims an
+  impossible length as corrupt.
+- **Soundscape: unfiltered windows.** The high-pass now keeps the full
+  length of every window; before, a window whose length was not a
+  multiple of 256 samples was silently left unfiltered. Values of the
+  other indices change by less than 0.2%.
+- **Soundscape: index list.** In `soundscape$acoustic_indices`, an index
+  written without settings (`ACI:`) was dropped when the config was
+  merged with the template, and template indices you had not listed were
+  added. The list in your config is now taken as it is.
+
+### Upgrading from 0.6.x
+
+- **Re-run Stage 2b** for existing soundscape results rather than
+  resuming an old run: H, M, the last windows and the filtering of short
+  windows changed, so old and new windows should not be mixed.
+- **Deployment sheets:** sheets with bare-number grids keep working
+  while `deployments$grid_prefix` is set (the template default). If your
+  file names use another convention, write the grids in the sheet as
+  they appear in the file names and adapt `filenames$pattern`;
+  `pam_check_deployment_sheet(cfg)` reports what to change.
+- **New dependency:** `jsonlite` (export). `xml2` is suggested, for
+  tests only.
+
+### Requirements
+
+- R 4.0.0 or later.
+- FFmpeg for standardization, filtering and validation clips
+  ([`pam_ffmpeg_available()`](https://pradeeshwarrj.github.io/pamline/reference/pam_ffmpeg_available.md)
+  checks it).
+- For BirdNET detection, the soundscape `maad` engine and classifier
+  training: `uv`, which
+  [`pam_birdnet_setup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)
+  uses to create pamline’s own ‘Python’ environments. The workflow from
+  standardization to occupancy input can run without ‘Python’ if
+  detections come from elsewhere.
 
 ## pamline 0.6.1
 

@@ -35,7 +35,7 @@ Invisibly, list(n_ok, n_failed, failed_ids).
 
 ``` r
 # \donttest{
-if (nzchar(Sys.which("ffmpeg"))) {
+if (pam_ffmpeg_available()) {
   ex <- pam_example_project()
   # the later stages read the master table that the scan builds
   res <- suppressMessages(pam_scan_audio(ex$cfg))
@@ -44,6 +44,6 @@ if (nzchar(Sys.which("ffmpeg"))) {
   out <- suppressMessages(pam_validation_export(ex$cfg))
   out$n_ok
 }
-#> [1] 3
+#> Error in pam_ffmpeg_available(): could not find function "pam_ffmpeg_available"
 # }
 ```

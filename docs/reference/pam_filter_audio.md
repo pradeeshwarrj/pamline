@@ -44,7 +44,7 @@ from source files. Run with
 
 ``` r
 # \donttest{
-if (nzchar(Sys.which("ffmpeg"))) {
+if (pam_ffmpeg_available()) {
   ex <- pam_example_project()
   # the later stages read the master table that the scan builds
   res <- suppressMessages(pam_scan_audio(ex$cfg))
@@ -52,8 +52,6 @@ if (nzchar(Sys.which("ffmpeg"))) {
   out$n_ok
   basename(list.files(ex$cfg$paths$filtered, recursive = TRUE))
 }
-#> [1] "G0059_20260405_183000.wav" "G0059_20260405_183002.wav"
-#> [3] "G0059_20260405_183004.wav" "G0110_20260406_060000.wav"
-#> [5] "G0110_20260406_060002.wav" "G0110_20260406_060004.wav"
+#> Error in pam_ffmpeg_available(): could not find function "pam_ffmpeg_available"
 # }
 ```

@@ -374,7 +374,7 @@ pam_birdnet_setup <- function(component = c("inference", "training", "soundscape
     }
     unlink(envdir, recursive = TRUE)
   }
-  if (interactive()) {
+  if (rlang::is_interactive()) {
     answer <- utils::askYesNo(
       sprintf(paste("This will create a Python environment at %s and download about 1 GB",
                     "of packages (TensorFlow and BirdNET). Continue?"), envdir),
@@ -621,7 +621,7 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4"),
     for (f in plan$files) cli::cli_alert_info("would download: {f}")
     return(invisible(plan))
   }
-  if (interactive()) {
+  if (rlang::is_interactive()) {
     answer <- utils::askYesNo(sprintf("Download %s (about %d MB) into %s?", model,
                                       round(size_mb), dest), default = FALSE)
     if (!isTRUE(answer)) {
@@ -644,7 +644,7 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4"),
       cli::cli_alert_success("already downloaded: {plan$files[1L]}")
     } else {
       cli::cli_alert_info("downloading {plan$files[1L]}")
-      pam_download_file(row$url, model_file, row$md5, quiet = !interactive())
+      pam_download_file(row$url, model_file, row$md5, quiet = !rlang::is_interactive())
     }
     if (file.exists(labels_file) && !overwrite) {
       cli::cli_alert_success("already present: {plan$files[2L]}")
