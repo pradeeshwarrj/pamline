@@ -293,3 +293,24 @@ test_that("the validation app shows progress, species and media in the shared lo
     expect_false(grepl("Model confidence", as.character(output$meta$html), fixed = TRUE))
   })
 })
+
+test_that("events below the first band edge are neither sampled nor counted", {
+  pool <- data.table::data.table(
+    event_id = paste0("e", 1:8), scientific_name = "Aus bus",
+    confidence = c(0.41, 0.49, 0.69, 0.70, 0.75, 0.85, 0.95, 1.0))
+  b <- c(0.7, 0.8, 0.9, 1.0)
+  smp <- pam_validation_sample(pool, "stratified", b, n_per_cell = 10, seed = 1)
+  expect_true(all(smp$confidence >= 0.7))
+  expect_equal(sort(smp$event_id), paste0("e", 4:8))
+  expect_false(any(smp$band == "0.70-0.80" & smp$confidence < 0.7))
+  expect_true(all(pam_validation_sample(pool, "random", b, n = 100, seed = 1)$confidence >= 0.7))
+
+  val <- data.table::copy(smp)
+  val[, verdict := "correct"]
+  low <- data.table::data.table(event_id = "e1", scientific_name = "Aus bus",
+                                confidence = 0.41, band = "0.70-0.80", verdict = "incorrect", true_species = "")
+  val[, true_species := ""]
+  m <- pam_validation_metrics(rbind(val, low, fill = TRUE), pool, b)
+  expect_equal(sum(m$cells$n_pool), 5L)
+  expect_equal(sum(m$cells$n_reviewed, na.rm = TRUE), 5L)
+})

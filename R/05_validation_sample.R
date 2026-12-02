@@ -118,6 +118,9 @@ pam_validation_sample <- function(pool, strategy = c("stratified", "random", "ra
                                   exclude_ids = character()) {
   strategy <- match.arg(strategy)
   p <- data.table::copy(pool)
+  # only events inside the band range are eligible; findInterval(all.inside = TRUE)
+  # would otherwise push events below the first edge into the first band
+  p <- p[confidence >= min(bands) & confidence <= max(bands)]
   p[, band_idx := pam_band_index(confidence, bands)]
   p[, band := pam_band_label(band_idx, bands)]
   totals <- p[, .N, by = scientific_name]

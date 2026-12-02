@@ -93,11 +93,13 @@ pam_validation_import <- function(cfg, run_id = cfg$birdnet$run_id) {
 #' @export
 pam_validation_metrics <- function(val, pool, bands) {
   v <- data.table::copy(val)
+  v <- v[confidence >= min(bands) & confidence <= max(bands)]   # outside the bands: not part of the design
   v[, band_idx := pam_band_index(confidence, bands)]
   rev <- v[, .(n_reviewed = .N, n_correct = sum(verdict == "correct"),
                n_incorrect = sum(verdict == "incorrect"), n_unsure = sum(verdict == "unsure")),
            by = .(scientific_name, band_idx)]
   p <- data.table::copy(pool)
+  p <- p[confidence >= min(bands) & confidence <= max(bands)]
   p[, band_idx := pam_band_index(confidence, bands)]
   sizes <- p[, .(n_pool = .N), by = .(scientific_name, band_idx)]
   cells <- merge(sizes, rev, by = c("scientific_name", "band_idx"), all.x = TRUE)
