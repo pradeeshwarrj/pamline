@@ -4,7 +4,13 @@
 \alias{pam_clean_detections}
 \title{Apply the cleaning rules to a detections table}
 \usage{
-pam_clean_detections(det, pc, thresholds = NULL, seasons = NULL)
+pam_clean_detections(
+  det,
+  pc,
+  thresholds = NULL,
+  seasons = NULL,
+  species_list = NULL
+)
 }
 \arguments{
 \item{det}{A data.table of detections as returned by
@@ -19,6 +25,10 @@ pam_clean_detections(det, pc, thresholds = NULL, seasons = NULL)
 
 \item{seasons}{Optional data.table with \code{scientific_name}, \code{month_start},
 \code{month_end} (1-12; start > end wraps over the year end).}
+
+\item{species_list}{Optional character vector of species names to keep (for
+example from \code{\link[=pam_species_list]{pam_species_list()}}); a species on it or on
+\code{pc$species_whitelist} is kept, any other species is removed.}
 }
 \value{
 A list: \code{clean} (one row per event, with \code{confidence} = maximum,

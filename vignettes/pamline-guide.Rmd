@@ -242,6 +242,7 @@ file.copy(system.file("extdata", "config_template.yml", package = "pamline"),
 | `birdnet.min_confidence`     | Lowest BirdNET score kept (0.3 by default)                  |
 | `processing.min_confidence`  | Confidence cut applied when cleaning (0.5 by default)       |
 | `processing.species_thresholds_file` | CSV of per-species thresholds (see `pam_species_thresholds()`) |
+| `processing.species_list_file` | Species to keep: a CSV with `scientific_name` or one name per line (see `pam_species_list()`) |
 | `occupancy.occasion_length_days` | Days per occasion; also the default time bin of the Stage 7 and ecological functions |
 | `occupancy.min_effort_hours` | Min recording hours in an occasion for it to count as surveyed |
 | `occupancy.min_detections`   | Min detections for a species to get a history               |
@@ -392,6 +393,43 @@ head(result$removed)
 
 **Outputs:** `data/detections/run01/processed/detections_clean.csv`,
 `removed_detections.csv`, `processing_steps.csv`.
+
+**Species list for your study area.** BirdNET can name thousands of
+species, many of which cannot occur where you recorded. `pam_species_list()`
+uses BirdNET's location model, the one the BirdNET Analyzer uses for its
+species list, to list the species expected at a place and time of year.
+The first call downloads the location model (about 46 MB) once.
+
+``` r
+# the places are the deployments of your sheet; whole year, threshold 0.03
+sp <- pam_species_list(cfg, write = TRUE)   # writes metadata/species_list.csv
+# or one typed place and the months of the survey
+sp <- pam_species_list(latitude = 10.4, longitude = 77.0, months = 3:5)
+head(sp)   # scientific_name, common_name, probability, n_points
+```
+
+Check the list against what you know of the area; it is an estimate, not a
+checklist. Then keep only these species in Stage 4 by setting
+
+``` yaml
+processing:
+  species_list_file: "metadata/species_list.csv"
+```
+
+A species on this list or on `species_whitelist` is kept; the others are
+removed with the reason "species not on whitelist". The file can be edited
+(delete or add rows) or be a plain text file with one name per line. The
+location model knows the species of BirdNET v2.4: with a custom classifier
+or BirdNET+ V3.0, check that your species names are on the list.
+
+The list can differ a little from the one the BirdNET Analyzer makes for
+the same place, week and threshold. pamline uses the full-precision copy
+of the location model and the Analyzer a half-precision copy, so species
+whose chance is close to the threshold (within about 0.005) can be on one
+list and not the other. In a test at one place the Analyzer listed 272
+species and `pam_species_list()` the same 272 plus 5 borderline ones; at
+other places a borderline species can also be missing from the pamline
+list but on the Analyzer's.
 
 ------------------------------------------------------------------------
 
@@ -844,6 +882,7 @@ many files are processed at the same time.
 | `pam_define_seasons(x)`                 | 7     | Seasons by year or month                       |
 | `pam_model_input(x)`                    | 7     | Input for unmarked, ubms or spOccupancy        |
 | `pam_check_model_input(x)`              | 7     | Check the input before fitting                 |
+| `pam_species_list(cfg)`                 | Eco   | Species expected in the study area (BirdNET location model) |
 | `pam_species_thresholds(cfg)`           | Eco   | One confidence threshold per species           |
 | `pam_detection_table(cfg)`              | Eco   | Detections and effort per site, bin, species   |
 | `pam_activity(cfg)`                     | Eco   | Detections per recorded hour, by period        |

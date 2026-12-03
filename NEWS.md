@@ -1,3 +1,9 @@
+# pamline 1.1.0
+
+## Species list for a study area
+* **New `pam_species_list()`** makes a species list for a place and time of year with BirdNET's location model, the model the BirdNET Analyzer uses for its species list. Give a latitude and longitude (several places are allowed), or a `cfg` to use every deployment in the deployment sheet; choose `months` or `weeks` (48 per year) or the whole year, and a `threshold` (default 0.03, as in the Analyzer). It returns each species with its highest chance and in how many places it reached the threshold, and with `write = TRUE` it writes `metadata/species_list.csv` and `species_list.json` (places, weeks, threshold, model). The location model (about 46 MB) is downloaded once, like the other BirdNET models. Needs the BirdNET Python environment. The model file is the full-precision copy; the BirdNET Analyzer uses a half-precision copy of the same model, so species whose chance is within about 0.005 of the threshold can differ from the Analyzer's list (in a test at one place, the same 272 species plus 5 borderline ones).
+* **New `processing: species_list_file`** (and the `species_list` argument of `pam_clean_detections()`): Stage 4 keeps only the species on this list, a CSV with a `scientific_name` column or a text file with one name per line. A species on the list or on `species_whitelist` is kept; the others are removed with the reason "species not on whitelist". An empty or missing file stops with a message.
+
 # pamline 1.0.0
 
 It covers a passive acoustic monitoring project from raw field recordings to data ready for ecological analysis, driven by one YAML configuration file, with 100 exported functions, help-page examples that run on a built-in example project, and a full test suite. From this version on, the configuration keys, function arguments and output files described below are treated as stable: changes that break existing projects will be announced here and kept to major versions.

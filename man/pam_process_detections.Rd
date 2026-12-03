@@ -23,7 +23,12 @@ Assembles the run's detections, applies \code{pam_clean_detections()} using the
 \details{
 Writes \code{detections_clean.csv}, \code{removed_detections.csv} (with the
 reason for each removal) and \code{processing_steps.csv}. Times are written as
-local-time text. Run with
+local-time text. To keep only the species that can occur in your study
+area, set \code{processing: species_list_file} to a species list made with
+\code{\link[=pam_species_list]{pam_species_list()}} (or any CSV with a \code{scientific_name} column, or text file
+with one name per line). A species on that list or on
+\code{processing: species_whitelist} is kept; the others are removed with the
+reason "species not on whitelist". Run with
 \code{pam_run_stage("04_process", pam_process_detections, cfg, run_id = "...")}.
 }
 \examples{
