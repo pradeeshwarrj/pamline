@@ -31,7 +31,13 @@ A list: `clean`, `removed`, `steps` (see
 
 Writes `detections_clean.csv`, `removed_detections.csv` (with the reason
 for each removal) and `processing_steps.csv`. Times are written as
-local-time text. Run with
+local-time text. To keep only the species that can occur in your study
+area, set `processing: species_list_file` to a species list made with
+[`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)
+(or any CSV with a `scientific_name` column, or text file with one name
+per line). A species on that list or on `processing: species_whitelist`
+is kept; the others are removed with the reason "species not on
+whitelist". Run with
 `pam_run_stage("04_process", pam_process_detections, cfg, run_id = "...")`.
 
 ## Examples

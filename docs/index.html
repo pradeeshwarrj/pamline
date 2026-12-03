@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,6 +82,8 @@
 <strong>Interactive validation</strong> via Shiny app with precision metrics</li>
 <li>
 <strong>Occupancy detection histories</strong> (1/0 matrices per site per species; occasion length set in the config)</li>
+<li>
+<strong>Species list for your study area</strong> with BirdNET’s location model (latitude, longitude and season, as in the BirdNET Analyzer), used to keep only the species that can occur there when the detections are cleaned</li>
 <li>
 <strong>Activity, richness and diversity</strong> from the detections and the recording effort: species thresholds from validation, activity patterns by hour or season, Hill numbers, species accumulation</li>
 <li>
@@ -195,9 +197,9 @@
 <a class="anchor" aria-label="anchor" href="#id_2-create-metadatadeploymentscsv"></a>
 </h3>
 <p>One row per deployment. Columns are read by position, so keep this order (dates as <code>dd-mm-yyyy</code>, times as <code>hh:mm</code>; write the grid exactly as it appears in your audio file names, for example <code>G0059</code> or <code>TAMIN001</code>):</p>
-<pre class="csv"><code>deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,G0059,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,G0110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00</code></pre>
+<div class="sourceCode" id="cb5"><pre class="sourceCode csv"><code class="sourceCode csv"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>deployment_id,recorder<span class="va">,</span>grid<span class="st">,</span>habitat<span class="bu">,</span>deployer<span class="pp">,</span>latitude<span class="ch">,</span>longitude<span class="fu">,</span>deploy_date<span class="bn">,</span>deploy_time<span class="op">,</span>retrieve_date<span class="dt">,</span>retrieve_time</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>13,SW010<span class="va">,</span>G0059<span class="st">,</span>Rainforest<span class="bu">,</span>Asha<span class="pp">,</span>10.32<span class="ch">,</span>76.95<span class="fu">,</span>05-04-2026<span class="bn">,</span>18:30<span class="op">,</span>08-04-2026<span class="dt">,</span>16:00</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>7,SW012<span class="va">,</span>G0110<span class="st">,</span>Tea plantation<span class="bu">,</span>Ravi<span class="pp">,</span>10.35<span class="ch">,</span>76.98<span class="fu">,</span>01-04-2026<span class="bn">,</span>06:00<span class="op">,</span>10-04-2026<span class="dt">,</span>18:00</span></code></pre></div>
 <p>Any grid naming convention works, as long as <code>filenames$pattern</code> in the config captures the same grid from the file names. Before Stage 1, run <code>pam_check_deployment_sheet(cfg)</code>: it reports misordered, missing or extra headers, grids that the pattern cannot match (and suggests a pattern for your naming), date and time formats that differ from the config, and other differences from the config template. <code>fix = TRUE</code> writes a corrected copy.</p>
 </div>
 <div class="section level3">
@@ -206,7 +208,7 @@
 </h3>
 <p>You only need to set what differs from the defaults; every setting you leave out falls back to the template that ships with pamline.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">paths</span><span class="kw">:</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="at">  </span><span class="fu">project_root</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/MyProject"</span><span class="co">          # all other paths are relative to this folder</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="at">  </span><span class="fu">project_root</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/MyProject"</span><span class="at">          </span><span class="co"># all other paths are relative to this folder</span></span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a></span>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="fu">filenames</span><span class="kw">:</span></span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="at">  </span><span class="fu">pattern</span><span class="kw">:</span><span class="at"> </span><span class="st">"^(?&lt;grid&gt;G</span><span class="sc">\\</span><span class="st">d{4})_(?&lt;date&gt;</span><span class="sc">\\</span><span class="st">d{8})_(?&lt;time&gt;</span><span class="sc">\\</span><span class="st">d{6})(_chunk</span><span class="sc">\\</span><span class="st">d+)?</span><span class="sc">\\</span><span class="st">.(flac|wav)$"</span></span>
@@ -214,10 +216,10 @@
 <span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a></span>
 <span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
 <span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="at">  </span><span class="fu">run_id</span><span class="kw">:</span><span class="at"> </span><span class="st">"run01"</span></span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"models/custom_classifier"</span><span class="co">   # folder with your .tflite and _Labels.txt</span></span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"CustomClassifier"</span><span class="co">     # files: &lt;name&gt;.tflite and &lt;name&gt;_Labels.txt</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"models/custom_classifier"</span><span class="at">   </span><span class="co"># folder with your .tflite and _Labels.txt</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"CustomClassifier"</span><span class="at">     </span><span class="co"># files: &lt;name&gt;.tflite and &lt;name&gt;_Labels.txt</span></span>
 <span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="at">  </span><span class="fu">min_confidence</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.3</span></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="at">  </span><span class="fu">workers</span><span class="kw">:</span><span class="at"> </span><span class="ch">null</span><span class="co">                           # null = half of the physical cores</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="at">  </span><span class="fu">workers</span><span class="kw">:</span><span class="at"> </span><span class="ch">null</span><span class="at">                           # null = half of the physical cores</span></span>
 <span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a></span>
 <span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="fu">occupancy</span><span class="kw">:</span></span>
 <span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="at">  </span><span class="fu">run_id</span><span class="kw">:</span><span class="at"> </span><span class="st">"run01"</span></span>
@@ -514,6 +516,12 @@
 <tr>
 <td>A</td>
 <td>Eco</td>
+<td><code><a href="reference/pam_species_list.html">pam_species_list()</a></code></td>
+<td>Species expected at your study area (latitude, longitude, months) from BirdNET’s location model; set <code>processing: species_list_file</code> to keep only them in Stage 4</td>
+</tr>
+<tr>
+<td>A</td>
+<td>Eco</td>
 <td><code><a href="reference/pam_species_thresholds.html">pam_species_thresholds()</a></code></td>
 <td>One confidence threshold per species from the validation</td>
 </tr>
@@ -737,6 +745,13 @@
 <td><code>species_thresholds_file</code></td>
 <td><code>null</code></td>
 <td>CSV with <code>scientific_name</code> and <code>threshold</code>; see <code><a href="reference/pam_species_thresholds.html">pam_species_thresholds()</a></code>
+</td>
+</tr>
+<tr>
+<td><code>processing</code></td>
+<td><code>species_list_file</code></td>
+<td><code>null</code></td>
+<td>Species to keep: a CSV with <code>scientific_name</code>, or one name per line; see <code><a href="reference/pam_species_list.html">pam_species_list()</a></code>
 </td>
 </tr>
 <tr>

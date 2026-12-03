@@ -33,6 +33,6 @@ for a TRUE/FALSE answer instead.
 if (pam_ffmpeg_available()) {
   pam_check_ffmpeg("ffmpeg", filter = pam_highpass_filter_string(250, 8))
 }
-#> Error in pam_ffmpeg_available(): could not find function "pam_ffmpeg_available"
+#> [1] "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
 # }
 ```

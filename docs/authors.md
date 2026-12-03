@@ -14,13 +14,13 @@ Source:
 [`inst/CITATION`](https://github.com/pradeeshwarrj/pamline/blob/HEAD/inst/CITATION)
 
 Pradeeshwar RJ, Santhanakrishnan B (2026). *pamline: End-to-End Passive
-Acoustic Monitoring Workflow*. R package version 1.0.0,
+Acoustic Monitoring Workflow*. R package version 1.1.0,
 <https://pradeeshwarrj.github.io/pamline/>.
 
-    @Manual{,
-      title = {pamline: End-to-End Passive Acoustic Monitoring Workflow},
-      author = {Rajagopal James Pradeeshwar and Babu Santhanakrishnan},
-      year = {2026},
-      note = {R package version 1.0.0},
-      url = {https://pradeeshwarrj.github.io/pamline/},
-    }
+@Manual{,\
+  title = {pamline: End-to-End Passive Acoustic Monitoring Workflow},\
+  author = {Rajagopal James Pradeeshwar and Babu Santhanakrishnan},\
+  year = {2026},\
+  note = {R package version 1.1.0},\
+  url = {https://pradeeshwarrj.github.io/pamline/},\
+}

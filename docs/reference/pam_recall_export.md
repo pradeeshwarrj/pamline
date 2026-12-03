@@ -36,6 +36,6 @@ if (pam_ffmpeg_available()) {
   out <- suppressMessages(pam_recall_export(ex$cfg))
   out$n_ok
 }
-#> Error in pam_ffmpeg_available(): could not find function "pam_ffmpeg_available"
+#> [1] 3
 # }
 ```

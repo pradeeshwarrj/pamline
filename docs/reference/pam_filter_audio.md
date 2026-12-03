@@ -52,6 +52,8 @@ if (pam_ffmpeg_available()) {
   out$n_ok
   basename(list.files(ex$cfg$paths$filtered, recursive = TRUE))
 }
-#> Error in pam_ffmpeg_available(): could not find function "pam_ffmpeg_available"
+#> [1] "G0059_20260405_183000.wav" "G0059_20260405_183002.wav"
+#> [3] "G0059_20260405_183004.wav" "G0110_20260406_060000.wav"
+#> [5] "G0110_20260406_060002.wav" "G0110_20260406_060004.wav"
 # }
 ```

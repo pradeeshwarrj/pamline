@@ -11,7 +11,7 @@ processing settings of the config, and writes the results to
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,7 +69,12 @@ birdnet$run_id.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Writes <code>detections_clean.csv</code>, <code>removed_detections.csv</code> (with the
 reason for each removal) and <code>processing_steps.csv</code>. Times are written as
-local-time text. Run with
+local-time text. To keep only the species that can occur in your study
+area, set <code>processing: species_list_file</code> to a species list made with
+<code><a href="pam_species_list.html">pam_species_list()</a></code> (or any CSV with a <code>scientific_name</code> column, or text file
+with one name per line). A species on that list or on
+<code>processing: species_whitelist</code> is kept; the others are removed with the
+reason "species not on whitelist". Run with
 <code>pam_run_stage("04_process", pam_process_detections, cfg, run_id = "...")</code>.</p>
     </div>
 

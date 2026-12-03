@@ -35,5 +35,5 @@ pam_ffmpeg_available(
 
 ``` r
 pam_ffmpeg_available()
-#> Error in pam_ffmpeg_available(): could not find function "pam_ffmpeg_available"
+#> [1] TRUE
 ```

@@ -42,6 +42,5 @@ if (pam_ffmpeg_available()) {
   res$ok
   unlink(item$output)
 }
-#> Error in pam_ffmpeg_available(): could not find function "pam_ffmpeg_available"
 # }
 ```

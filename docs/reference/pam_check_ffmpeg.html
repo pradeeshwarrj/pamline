@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,7 +68,7 @@ found, cannot be run, or cannot run the filter. Use
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="pam_ffmpeg_available.html">pam_ffmpeg_available</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu">pam_check_ffmpeg</span><span class="op">(</span><span class="st">"ffmpeg"</span>, filter <span class="op">=</span> <span class="fu"><a href="pam_highpass_filter_string.html">pam_highpass_filter_string</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in pam_ffmpeg_available():</span> could not find function "pam_ffmpeg_available"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "ffmpeg version 9.0.2-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

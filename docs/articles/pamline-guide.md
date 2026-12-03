@@ -84,23 +84,21 @@ Python environment for BirdNET.
 
 ## 4. Installation
 
-``` r
-
-# Install devtools if you don't have it
-install.packages("devtools")
-
-# Install pamline from GitHub
-devtools::install_github("pradeeshwarrj/pamline")
-
-# Install additional suggested packages as needed
-install.packages(c("rmarkdown", "openxlsx", "tinytex"))
-tinytex::install_tinytex()  # only if you want PDF reports
-
-# Create the Python environment BirdNET runs in (once; downloads TensorFlow, a few minutes)
-library(pamline)
-pam_birdnet_setup("inference")
-pam_birdnet_doctor()        # checks everything is in place
-```
+\
+`# Install devtools if you don't have it`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"devtools"``)`\
+\
+`# Install pamline from GitHub`\
+`devtools``::`[`install_github`](https://devtools.r-lib.org/reference/install-deprecated.html)`(``"pradeeshwarrj/pamline"``)`\
+\
+`# Install additional suggested packages as needed`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"rmarkdown"``, ``"openxlsx"``, ``"tinytex"``)``)`\
+`tinytex``::`[`install_tinytex`](https://rdrr.io/pkg/tinytex/man/install_tinytex.html)`(``)``  ``# only if you want PDF reports`\
+\
+`# Create the Python environment BirdNET runs in (once; downloads TensorFlow, a few minutes)`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+[`pam_birdnet_setup`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)`(``"inference"``)`\
+[`pam_birdnet_doctor`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)`(``)``        ``# checks everything is in place`
 
 ### Try it with the example project
 
@@ -111,21 +109,19 @@ builds one in a temporary folder (six short recordings, a deployment
 sheet, a config and a small detections file) and needs no FFmpeg, Python
 or internet connection.
 
-``` r
-
-library(pamline)
-
-ex <- pam_example_project()             # created in a temporary folder
-res <- pam_scan_audio(ex$cfg)           # Stage 1: scan the recordings
-res$summary$overall
-
-out <- pam_process_detections(ex$cfg)   # Stage 4: clean the example detections
-out$steps
-
-act <- pam_activity(ex$cfg)             # activity by hour of day
-rich <- pam_richness(ex$cfg)            # richness and diversity per site
-rich$sites
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+\
+`ex`` ``<-`` `[`pam_example_project`](https://pradeeshwarrj.github.io/pamline/reference/pam_example_project.md)`(``)``             ``# created in a temporary folder`\
+`res`` ``<-`` `[`pam_scan_audio`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)`(``ex``$``cfg``)``           ``# Stage 1: scan the recordings`\
+`res``$``summary``$``overall`\
+\
+`out`` ``<-`` `[`pam_process_detections`](https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.md)`(``ex``$``cfg``)``   ``# Stage 4: clean the example detections`\
+`out``$``steps`\
+\
+`act`` ``<-`` `[`pam_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)`(``ex``$``cfg``)``             ``# activity by hour of day`\
+`rich`` ``<-`` `[`pam_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)`(``ex``$``cfg``)``            ``# richness and diversity per site`\
+`rich``$``sites`
 
 `ex$root` is the project folder, so you can see what each stage writes.
 Every help page has an example that uses this project (try
@@ -211,11 +207,9 @@ always needs the path of the config file.
 
 To see every setting, copy the full template and edit it:
 
-``` r
-
-file.copy(system.file("extdata", "config_template.yml", package = "pamline"),
-          "config/config.yml")
-```
+\
+[`file.copy`](https://rdrr.io/r/base/files.html)`(`[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata"``, ``"config_template.yml"``, package ``=`` ``"pamline"``)``,`\
+`          ``"config/config.yml"``)`
 
 **Key settings:**
 
@@ -231,6 +225,7 @@ file.copy(system.file("extdata", "config_template.yml", package = "pamline"),
 | `birdnet.min_confidence` | Lowest BirdNET score kept (0.3 by default) |
 | `processing.min_confidence` | Confidence cut applied when cleaning (0.5 by default) |
 | `processing.species_thresholds_file` | CSV of per-species thresholds (see [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)) |
+| `processing.species_list_file` | Species to keep: a CSV with `scientific_name` or one name per line (see [`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)) |
 | `occupancy.occasion_length_days` | Days per occasion; also the default time bin of the Stage 7 and ecological functions |
 | `occupancy.min_effort_hours` | Min recording hours in an occasion for it to count as surveyed |
 | `occupancy.min_detections` | Min detections for a species to get a history |
@@ -244,11 +239,9 @@ detection run is named by `birdnet$run_id` in the config; the functions
 that work on a run take an optional `run_id` argument that defaults to
 that value.
 
-``` r
-
-library(pamline)
-cfg <- pam_config_read("E:/my_pam_project/config/config.yml")
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+`cfg`` ``<-`` `[`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)`(``"E:/my_pam_project/config/config.yml"``)`
 
 ### Stage 0: Standardize Raw Recordings (Optional)
 
@@ -259,15 +252,13 @@ the file names, converts audio to FLAC or WAV at a common sample rate,
 and sets voice memos (shorter than 60 s), non-audio files and unreadable
 files aside in `data/isolated/`.
 
-``` r
-
-pam_standardization_app(cfg)   # point-and-click: Inspect, Convert and Log tabs
-
-# or from code; dry_run = TRUE only plans what would happen
-plan <- pam_standardize(cfg, dry_run = TRUE)
-table(plan$action)
-pam_standardize(cfg)
-```
+\
+[`pam_standardization_app`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md)`(``cfg``)``   ``# point-and-click: Inspect, Convert and Log tabs`\
+\
+`# or from code; dry_run = TRUE only plans what would happen`\
+`plan`` ``<-`` `[`pam_standardize`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)`(``cfg``, dry_run ``=`` ``TRUE``)`\
+[`table`](https://rdrr.io/r/base/table.html)`(``plan``$``action``)`\
+[`pam_standardize`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)`(``cfg``)`
 
 **Outputs:** `data/standardized/G0059/...`, `data/isolated/`, and
 `standardization_log.csv`.
@@ -280,11 +271,9 @@ Reads every `.wav` and `.flac` header, parses file names, matches
 recordings to deployments, and flags quality issues (truncated files,
 gaps, duplicates, recordings outside any deployment).
 
-``` r
-
-res <- pam_scan_audio(cfg)
-res$summary$overall
-```
+\
+`res`` ``<-`` `[`pam_scan_audio`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)`(``cfg``)`\
+`res``$``summary``$``overall`
 
 **Outputs:** `metadata/audio_master.csv`,
 `outputs/audio_summary_per_grid.csv`, `outputs/deployment_issues.csv`.
@@ -299,10 +288,8 @@ copies to a separate folder; originals are never modified. Skip it if
 your classifier was trained on unfiltered audio. To detect on the
 filtered copies, set `birdnet.input: "filtered"`.
 
-``` r
-
-pam_filter_audio(cfg)
-```
+\
+[`pam_filter_audio`](https://pradeeshwarrj.github.io/pamline/reference/pam_filter_audio.md)`(``cfg``)`
 
 **Outputs:** `data/filtered/` (mirrored folder tree). Resumable.
 
@@ -322,19 +309,17 @@ as `dest`). `dry_run = TRUE` shows the plan and the size first, and
 [`pam_birdnet_models()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md)
 lists the choices.
 
-``` r
-
-pam_birdnet_models()                       # what can be downloaded
-
-# BirdNET+ V3.0 preview 3.1 (global, 11K species): a custom classifier.
-# Downloads the model and labels from Zenodo and checks the checksum.
-pam_birdnet_download("birdnet_v3.0", cfg = cfg)        # "fp16_pruned" (70 MB)
-# then, in config.yml:  birdnet: classifier_name: "<the name it prints>"
-
-# BirdNET v2.4 (global, stock model): downloaded by the birdnet Python package
-pam_birdnet_download("birdnet_v2.4", cfg = cfg)        # "fp32"
-# then, in config.yml:  birdnet: model: "birdnet_v2.4"
-```
+\
+[`pam_birdnet_models`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md)`(``)``                       ``# what can be downloaded`\
+\
+`# BirdNET+ V3.0 preview 3.1 (global, 11K species): a custom classifier.`\
+`# Downloads the model and labels from Zenodo and checks the checksum.`\
+[`pam_birdnet_download`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)`(``"birdnet_v3.0"``, cfg ``=`` ``cfg``)``        ``# "fp16_pruned" (70 MB)`\
+`# then, in config.yml:  birdnet: classifier_name: "<the name it prints>"`\
+\
+`# BirdNET v2.4 (global, stock model): downloaded by the birdnet Python package`\
+[`pam_birdnet_download`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md)`(``"birdnet_v2.4"``, cfg ``=`` ``cfg``)``        ``# "fp32"`\
+`# then, in config.yml:  birdnet: model: "birdnet_v2.4"`
 
 With `birdnet.model: "custom"` (the default) Stage 3 uses
 `classifier_name` in `model_dir`, which is also how a classifier you
@@ -344,25 +329,21 @@ trained yourself or BirdNET+ V3.0 is used. With
 the species names. `pam_birdnet_doctor(cfg = cfg)` checks that the
 configured model is in place.
 
-``` r
-
-pam_detect(cfg)
-
-# Quick test on a subset, in a separate run:
-cfg_test <- cfg
-cfg_test$birdnet$run_id <- "test"
-pam_detect(cfg_test, sample_n = 20, seed = 42)
-```
+\
+[`pam_detect`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)`(``cfg``)`\
+\
+`# Quick test on a subset, in a separate run:`\
+`cfg_test`` ``<-`` ``cfg`\
+`cfg_test``$``birdnet``$``run_id`` ``<-`` ``"test"`\
+[`pam_detect`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)`(``cfg_test``, sample_n ``=`` ``20``, seed ``=`` ``42``)`
 
 **How many workers?** Each worker holds its own copy of the model, so
 more workers use more memory and cores. Keep `birdnet.workers` below
 your physical core count so the computer stays usable. To measure what
 is fastest on your machine and estimate the time for your whole archive:
 
-``` r
-
-pam_birdnet_benchmark(cfg, workers = c(2, 4, 8), n_files = 8)
-```
+\
+[`pam_birdnet_benchmark`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_benchmark.md)`(``cfg``, workers ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``2``, ``4``, ``8``)``, n_files ``=`` ``8``)`
 
 If a run is interrupted and Python worker processes are left behind,
 [`pam_birdnet_cleanup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_cleanup.md)
@@ -384,15 +365,52 @@ confidence threshold (global or per species), and finally merges
 overlapping windows into events. Every removed detection is kept with
 the reason.
 
-``` r
-
-result <- pam_process_detections(cfg)
-result$steps                 # what each rule removed
-head(result$removed)
-```
+\
+`result`` ``<-`` `[`pam_process_detections`](https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.md)`(``cfg``)`\
+`result``$``steps``                 ``# what each rule removed`\
+[`head`](https://rdrr.io/r/utils/head.html)`(``result``$``removed``)`
 
 **Outputs:** `data/detections/run01/processed/detections_clean.csv`,
 `removed_detections.csv`, `processing_steps.csv`.
+
+**Species list for your study area.** BirdNET can name thousands of
+species, many of which cannot occur where you recorded.
+[`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)
+uses BirdNET’s location model, the one the BirdNET Analyzer uses for its
+species list, to list the species expected at a place and time of year.
+The first call downloads the location model (about 46 MB) once.
+
+\
+`# the places are the deployments of your sheet; whole year, threshold 0.03`\
+`sp`` ``<-`` `[`pam_species_list`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)`(``cfg``, write ``=`` ``TRUE``)``   ``# writes metadata/species_list.csv`\
+`# or one typed place and the months of the survey`\
+`sp`` ``<-`` `[`pam_species_list`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)`(``latitude ``=`` ``10.4``, longitude ``=`` ``77.0``, months ``=`` ``3``:``5``)`\
+[`head`](https://rdrr.io/r/utils/head.html)`(``sp``)``   ``# scientific_name, common_name, probability, n_points`
+
+Check the list against what you know of the area; it is an estimate, not
+a checklist. Then keep only these species in Stage 4 by setting
+
+``` yaml
+processing:
+  species_list_file: "metadata/species_list.csv"
+```
+
+A species on this list or on `species_whitelist` is kept; the others are
+removed with the reason “species not on whitelist”. The file can be
+edited (delete or add rows) or be a plain text file with one name per
+line. The location model knows the species of BirdNET v2.4: with a
+custom classifier or BirdNET+ V3.0, check that your species names are on
+the list.
+
+The list can differ a little from the one the BirdNET Analyzer makes for
+the same place, week and threshold. pamline uses the full-precision copy
+of the location model and the Analyzer a half-precision copy, so species
+whose chance is close to the threshold (within about 0.005) can be on
+one list and not the other. In a test at one place the Analyzer listed
+272 species and
+[`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)
+the same 272 plus 5 borderline ones; at other places a borderline
+species can also be missing from the pamline list but on the Analyzer’s.
 
 ------------------------------------------------------------------------
 
@@ -404,14 +422,12 @@ per species and confidence band. The sample can be stratified (the
 default), random, or restricted to rare species or chosen species. Each
 call adds a new round and never repeats an event.
 
-``` r
-
-pam_validation_draw(cfg)                                 # stratified
-pam_validation_draw(cfg, strategy = "random", n = 100)   # or a random round
-pam_validation_export(cfg)                               # clips and spectrograms (needs FFmpeg)
-pam_validate(cfg)                                        # opens the review app in your browser
-pam_validation_report(cfg)
-```
+\
+[`pam_validation_draw`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)`(``cfg``)``                                 ``# stratified`\
+[`pam_validation_draw`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)`(``cfg``, strategy ``=`` ``"random"``, n ``=`` ``100``)``   ``# or a random round`\
+[`pam_validation_export`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_export.md)`(``cfg``)``                               ``# clips and spectrograms (needs FFmpeg)`\
+[`pam_validate`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate.md)`(``cfg``)``                                        ``# opens the review app in your browser`\
+[`pam_validation_report`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_report.md)`(``cfg``)`
 
 **Outputs** (in `data/detections/run01/validation/`):
 `validation_samples.csv`, `validation_results.csv`, `clips/`,
@@ -428,13 +444,11 @@ draws random segments (60 s by default), you annotate them without
 seeing the detections, and it calculates recall, precision and F1 at
 several confidence thresholds.
 
-``` r
-
-pam_recall_draw(cfg, n = 20)     # draw 20 random segments
-pam_recall_export(cfg)           # clips and spectrograms (needs FFmpeg)
-pam_annotate(cfg)                # opens the annotation app in your browser
-pam_recall_report(cfg)
-```
+\
+[`pam_recall_draw`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_draw.md)`(``cfg``, n ``=`` ``20``)``     ``# draw 20 random segments`\
+[`pam_recall_export`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_export.md)`(``cfg``)``           ``# clips and spectrograms (needs FFmpeg)`\
+[`pam_annotate`](https://pradeeshwarrj.github.io/pamline/reference/pam_annotate.md)`(``cfg``)``                ``# opens the annotation app in your browser`\
+[`pam_recall_report`](https://pradeeshwarrj.github.io/pamline/reference/pam_recall_report.md)`(``cfg``)`
 
 **Outputs:** `data/validation/ground_truth/recall_segments.csv`,
 `recall_annotations.csv`, and
@@ -452,12 +466,10 @@ site; occasions with less recording than `occupancy.min_effort_hours` in
 total are coded NA (not surveyed). Species with fewer than
 `occupancy.min_detections` detections get no history.
 
-``` r
-
-occ <- pam_build_occupancy(cfg)
-occ$summary
-names(occ$histories)
-```
+\
+`occ`` ``<-`` `[`pam_build_occupancy`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md)`(``cfg``)`\
+`occ``$``summary`\
+[`names`](https://rdrr.io/r/base/names.html)`(``occ``$``histories``)`
 
 **Outputs:** `data/occupancy/run01/detection_history_<species>.csv`,
 `occasion_covariates.csv`, `site_covariates.csv`,
@@ -467,16 +479,14 @@ pamline does not fit occupancy models. The histories can go straight
 into `unmarked`, or you can use Stage 7 below, which also handles
 covariates, several species and several seasons:
 
-``` r
-
-hist <- occ$histories[[1]]              # the first species
-y <- as.matrix(hist[, -1])              # drop the site_id column
-rownames(y) <- hist$site_id
-
-umf <- unmarked::unmarkedFrameOccu(y = y)
-fm <- unmarked::occu(~ 1 ~ 1, data = umf)
-summary(fm)
-```
+\
+`hist`` ``<-`` ``occ``$``histories``[[``1``]``]``              ``# the first species`\
+`y`` ``<-`` `[`as.matrix`](https://rdrr.io/r/base/matrix.html)`(``hist``[``, ``-``1``]``)``              ``# drop the site_id column`\
+[`rownames`](https://rdrr.io/r/base/colnames.html)`(``y``)`` ``<-`` ``hist``$``site_id`\
+\
+`umf`` ``<-`` ``unmarked``::`[`unmarkedFrameOccu`](https://ecoverseR.github.io/unmarked/reference/unmarkedFrameOccu.html)`(``y ``=`` ``y``)`\
+`fm`` ``<-`` ``unmarked``::`[`occu`](https://ecoverseR.github.io/unmarked/reference/occu.html)`(``~`` ``1`` ``~`` ``1``, data ``=`` ``umf``)`\
+[`summary`](https://rdrr.io/r/base/summary.html)`(``fm``)`
 
 ------------------------------------------------------------------------
 
@@ -493,15 +503,13 @@ species in every site and occasion (a block of
 `NA` where a site was not surveyed, and matching matrices of recording
 effort and days.
 
-``` r
-
-hist <- pam_count_history(cfg, species = "Gracula indica")
-hist$y                                  # sites x occasions
-hist$effort                             # recorded hours, same shape
-
-# count recordings with a detection instead of detected events
-hist_files <- pam_count_history(cfg, species = "Gracula indica", count = "files")
-```
+\
+`hist`` ``<-`` `[`pam_count_history`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md)`(``cfg``, species ``=`` ``"Gracula indica"``)`\
+`hist``$``y``                                  ``# sites x occasions`\
+`hist``$``effort``                             ``# recorded hours, same shape`\
+\
+`# count recordings with a detection instead of detected events`\
+`hist_files`` ``<-`` `[`pam_count_history`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md)`(``cfg``, species ``=`` ``"Gracula indica"``, count ``=`` ``"files"``)`
 
 `species` can be a scientific name, a common name or the species label,
 and must identify one species. Use `thresholds =` to apply per-species
@@ -513,11 +521,9 @@ covariate, either when you build the history (`site_covariates =`) or
 later. Rows are matched by `site_id`, so the order of your table does
 not matter, and every site needs a row.
 
-``` r
-
-covs <- read.csv("metadata/site_covariates_habitat.csv")   # needs a site_id column
-hist <- pam_add_site_covariates(hist, covs)
-```
+\
+`covs`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(``"metadata/site_covariates_habitat.csv"``)``   ``# needs a site_id column`\
+`hist`` ``<-`` `[`pam_add_site_covariates`](https://pradeeshwarrj.github.io/pamline/reference/pam_add_site_covariates.md)`(``hist``, ``covs``)`
 
 **3. Model input.**
 [`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)
@@ -525,13 +531,11 @@ turns the history into the three pieces that the modeling packages use:
 the response `y`, the site covariates `siteCovs` and the observation
 covariates `obsCovs` (`effort` and `day`).
 
-``` r
-
-x <- pam_model_input(hist)                          # counts, for abundance models
-x <- pam_model_input(hist, binary = TRUE)           # detection / non-detection, for occupancy
-x <- pam_model_input(hist, binary = TRUE, standardize = TRUE)   # covariates centered and scaled
-pam_check_model_input(x)                            # dimensions, sites, values, missing data
-```
+\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``)``                          ``# counts, for abundance models`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``, binary ``=`` ``TRUE``)``           ``# detection / non-detection, for occupancy`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``, binary ``=`` ``TRUE``, standardize ``=`` ``TRUE``)``   ``# covariates centered and scaled`\
+[`pam_check_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md)`(``x``)``                            ``# dimensions, sites, values, missing data`
 
 Standardizing keeps the center and scale in `x$scaling`. Sites that were
 never surveyed are left out (with a message). `dir = "path"` also writes
@@ -545,12 +549,10 @@ the same sites and occasions.
 then gives `y` as a species x site x occasion array, the layout of
 multi-species models.
 
-``` r
-
-hists <- pam_count_histories(cfg)                   # or species = c("...", "...")
-x <- pam_model_input(hists, binary = TRUE)
-dim(x$y)
-```
+\
+`hists`` ``<-`` `[`pam_count_histories`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_histories.md)`(``cfg``)``                   ``# or species = c("...", "...")`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hists``, binary ``=`` ``TRUE``)`\
+[`dim`](https://rdrr.io/r/base/dim.html)`(``x``$``y``)`
 
 **5. Several seasons.** For multi-season models, group the occasions
 into seasons (primary periods).
@@ -560,16 +562,14 @@ makes one season per year or month; or give your own table with
 that contains its first day. Seasonal covariates (for example rainfall)
 go in `season_covariates`.
 
-``` r
-
-seasons <- pam_define_seasons(hist, by = "year")
-x <- pam_model_input(hist, binary = TRUE, seasons = seasons,
-                     season_covariates = data.frame(season = c("2025", "2026"),
-                                                    rain = c(1210, 980)))
-x$y                # sites x (seasons * occasions), for unmarked and ubms
-x$y_array          # sites x seasons x occasions, for spOccupancy
-x$num_primary      # number of seasons
-```
+\
+`seasons`` ``<-`` `[`pam_define_seasons`](https://pradeeshwarrj.github.io/pamline/reference/pam_define_seasons.md)`(``hist``, by ``=`` ``"year"``)`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``, binary ``=`` ``TRUE``, seasons ``=`` ``seasons``,`\
+`                     season_covariates ``=`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``season ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"2025"``, ``"2026"``)``,`\
+`                                                    rain ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1210``, ``980``)``)``)`\
+`x``$``y``                ``# sites x (seasons * occasions), for unmarked and ubms`\
+`x``$``y_array``          ``# sites x seasons x occasions, for spOccupancy`\
+`x``$``num_primary``      ``# number of seasons`
 
 Seasons with fewer occasions than the longest are padded with `NA`, and
 seasons without any occasion are kept as `NA` so that the spacing is
@@ -577,21 +577,19 @@ right.
 
 **6. Fit the model with your package.**
 
-``` r
-
-# unmarked: occupancy
-x <- pam_model_input(hist, binary = TRUE)
-umf <- unmarked::unmarkedFrameOccu(y = x$y, siteCovs = x$siteCovs, obsCovs = x$obsCovs)
-fit <- unmarked::occu(~ effort ~ canopy, data = umf)
-
-# unmarked: N-mixture abundance index
-x <- pam_model_input(hist)
-umf <- unmarked::unmarkedFramePCount(y = x$y, siteCovs = x$siteCovs, obsCovs = x$obsCovs)
-fit <- unmarked::pcount(~ effort ~ canopy, data = umf, K = 100)
-
-# spOccupancy: the same pieces under other names
-data <- list(y = x$y, occ.covs = x$siteCovs, det.covs = x$obsCovs, coords = coords)
-```
+\
+`# unmarked: occupancy`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``, binary ``=`` ``TRUE``)`\
+`umf`` ``<-`` ``unmarked``::`[`unmarkedFrameOccu`](https://ecoverseR.github.io/unmarked/reference/unmarkedFrameOccu.html)`(``y ``=`` ``x``$``y``, siteCovs ``=`` ``x``$``siteCovs``, obsCovs ``=`` ``x``$``obsCovs``)`\
+`fit`` ``<-`` ``unmarked``::`[`occu`](https://ecoverseR.github.io/unmarked/reference/occu.html)`(``~`` ``effort`` ``~`` ``canopy``, data ``=`` ``umf``)`\
+\
+`# unmarked: N-mixture abundance index`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``)`\
+`umf`` ``<-`` ``unmarked``::`[`unmarkedFramePCount`](https://ecoverseR.github.io/unmarked/reference/unmarkedFramePCount.html)`(``y ``=`` ``x``$``y``, siteCovs ``=`` ``x``$``siteCovs``, obsCovs ``=`` ``x``$``obsCovs``)`\
+`fit`` ``<-`` ``unmarked``::`[`pcount`](https://ecoverseR.github.io/unmarked/reference/pcount.html)`(``~`` ``effort`` ``~`` ``canopy``, data ``=`` ``umf``, K ``=`` ``100``)`\
+\
+`# spOccupancy: the same pieces under other names`\
+`data`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``y ``=`` ``x``$``y``, occ.covs ``=`` ``x``$``siteCovs``, det.covs ``=`` ``x``$``obsCovs``, coords ``=`` ``coords``)`
 
 `ubms` uses the same `unmarkedFrame*` objects as `unmarked`. Check the
 argument names in each package’s documentation.
@@ -650,18 +648,16 @@ adds the fitted probability of being correct to each detection, and
 [`pam_plot_calibration()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)
 shows the fitted curves.
 
-``` r
-
-thr <- pam_species_thresholds(cfg)                       # one row per species
-thr <- pam_species_thresholds(cfg, manual = data.frame(
-  scientific_name = "Gracula indica", threshold = 0.8))
-pam_species_thresholds(cfg, write = TRUE)                # saves species_thresholds.csv
-
-cal <- pam_calibrate(cfg, target = 0.9)                  # Stage 5c: logistic calibration
-cal$thresholds                                           # threshold, interval, expected precision
-pam_plot_calibration(cal)
-thr <- pam_species_thresholds(cfg, method = "logistic")  # same table layout as above
-```
+\
+`thr`` ``<-`` `[`pam_species_thresholds`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)`(``cfg``)``                       ``# one row per species`\
+`thr`` ``<-`` `[`pam_species_thresholds`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)`(``cfg``, manual ``=`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`  scientific_name ``=`` ``"Gracula indica"``, threshold ``=`` ``0.8``)``)`\
+[`pam_species_thresholds`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)`(``cfg``, write ``=`` ``TRUE``)``                ``# saves species_thresholds.csv`\
+\
+`cal`` ``<-`` `[`pam_calibrate`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md)`(``cfg``, target ``=`` ``0.9``)``                  ``# Stage 5c: logistic calibration`\
+`cal``$``thresholds``                                           ``# threshold, interval, expected precision`\
+[`pam_plot_calibration`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)`(``cal``)`\
+`thr`` ``<-`` `[`pam_species_thresholds`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)`(``cfg``, method ``=`` ``"logistic"``)``  ``# same table layout as above`
 
 Set `processing.species_thresholds_file` in the config to that file to
 make Stages 4 and 6 use it, or pass `thresholds = thr` to the functions
@@ -674,10 +670,8 @@ detection, recording hours and detections per hour, with zeros where a
 species was not detected. The bin length defaults to
 `occupancy.occasion_length_days`; use `bin_days = 7` for weeks.
 
-``` r
-
-tab <- pam_detection_table(cfg, bin_days = 7)
-```
+\
+`tab`` ``<-`` `[`pam_detection_table`](https://pradeeshwarrj.github.io/pamline/reference/pam_detection_table.md)`(``cfg``, bin_days ``=`` ``7``)`
 
 **Activity patterns.**
 [`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)
@@ -686,13 +680,11 @@ month, pooled over sites or per site, for daily (diel) and seasonal
 patterns. A recording that starts part way through an hour or crosses
 midnight is split over the hours it covers.
 
-``` r
-
-act <- pam_activity(cfg, by = "hour")                    # diel pattern
-act_week <- pam_activity(cfg, by = "week", by_site = TRUE)
-pam_plot_activity(act)
-pam_plot_activity(act, species = "Gracula indica", relative = TRUE)
-```
+\
+`act`` ``<-`` `[`pam_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)`(``cfg``, by ``=`` ``"hour"``)``                    ``# diel pattern`\
+`act_week`` ``<-`` `[`pam_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)`(``cfg``, by ``=`` ``"week"``, by_site ``=`` ``TRUE``)`\
+[`pam_plot_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)`(``act``)`\
+[`pam_plot_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)`(``act``, species ``=`` ``"Gracula indica"``, relative ``=`` ``TRUE``)`
 
 For the hour of the day,
 [`pam_plot_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)
@@ -708,12 +700,10 @@ more or less (the default is a standard deviation of 1 hour),
 for the curve as a table. The report uses the same curves and the Excel
 report has an `Activity_Density` sheet.
 
-``` r
-
-pam_plot_activity(act, bw = 2)           # smoother
-pam_plot_activity(act, kind = "bars")    # one bar per hour
-dens <- pam_activity_density(act, all_species = TRUE)
-```
+\
+[`pam_plot_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)`(``act``, bw ``=`` ``2``)``           ``# smoother`\
+[`pam_plot_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)`(``act``, kind ``=`` ``"bars"``)``    ``# one bar per hour`\
+`dens`` ``<-`` `[`pam_activity_density`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_density.md)`(``act``, all_species ``=`` ``TRUE``)`
 
 **Heatmap by date and hour.**
 [`pam_activity_grid()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md)
@@ -730,14 +720,12 @@ not look alike. You can limit the dates (`min_date`, `max_date`), the
 hours (`hours`), the species, the confidence (`min_confidence`, or
 per-species `thresholds`), and use `value = "count"` for raw counts.
 
-``` r
-
-grid <- pam_activity_grid(cfg, species = "Gracula indica",
-                          min_date = "2026-04-01", max_date = "2026-04-30",
-                          hours = 4:8, min_confidence = 0.7)
-pam_plot_heatmap(grid)
-pam_plot_heatmap(grid, value = "count")
-```
+\
+`grid`` ``<-`` `[`pam_activity_grid`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md)`(``cfg``, species ``=`` ``"Gracula indica"``,`\
+`                          min_date ``=`` ``"2026-04-01"``, max_date ``=`` ``"2026-04-30"``,`\
+`                          hours ``=`` ``4``:``8``, min_confidence ``=`` ``0.7``)`\
+[`pam_plot_heatmap`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_heatmap.md)`(``grid``)`\
+[`pam_plot_heatmap`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_heatmap.md)`(``grid``, value ``=`` ``"count"``)`
 
 The rate is an activity index: it depends on how often animals call, not
 only on how many there are, so compare it between periods and sites for
@@ -750,17 +738,15 @@ for every site over the whole survey, the expected species accumulation
 over sites, and the Chao2 estimate of how many species were missed. The
 site table can be joined to habitat covariates by `site_id`.
 
-``` r
-
-rich <- pam_richness(cfg)
-rich$sites                  # richness and Hill numbers per site
-rich$estimates              # observed richness, Chao2 estimate, completeness
-pam_plot_richness(rich)     # accumulation curve
-pam_plot_richness(rich, "sites")
-
-# count a species only with at least 3 events in a bin; weight species equally
-rich3 <- pam_richness(cfg, min_events = 3, abundance = "presence")
-```
+\
+`rich`` ``<-`` `[`pam_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)`(``cfg``)`\
+`rich``$``sites``                  ``# richness and Hill numbers per site`\
+`rich``$``estimates``              ``# observed richness, Chao2 estimate, completeness`\
+[`pam_plot_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.md)`(``rich``)``     ``# accumulation curve`\
+[`pam_plot_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.md)`(``rich``, ``"sites"``)`\
+\
+`# count a species only with at least 3 events in a bin; weight species equally`\
+`rich3`` ``<-`` `[`pam_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)`(``cfg``, min_events ``=`` ``3``, abundance ``=`` ``"presence"``)`
 
 `min_events` removes species known only from a lone, possibly false,
 detection, at the cost of missing rare species. With
@@ -780,13 +766,11 @@ thresholds, when saved) and occupancy summaries. A section is left out
 when its inputs are not there. The formats come from `report.formats` in
 the config (PDF needs a LaTeX installation).
 
-``` r
-
-files <- pam_report(cfg)
-files
-
-pam_report(cfg, formats = "html")      # only the HTML report
-```
+\
+`files`` ``<-`` `[`pam_report`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md)`(``cfg``)`\
+`files`\
+\
+[`pam_report`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md)`(``cfg``, formats ``=`` ``"html"``)``      ``# only the HTML report`
 
 ### Sharing the results: pamDP and Darwin Core
 
@@ -802,14 +786,12 @@ standard.
 writes `occurrence.csv`, a flat table with Darwin Core terms that
 publishing tools for GBIF map from.
 
-``` r
-
-pam_export_pamdp(cfg, license = "CC-BY-4.0")
-pam_export_darwincore(cfg)
-
-# audio files published online, and marked as public
-pam_export_pamdp(cfg, media_url = "https://example.org/audio", file_public = TRUE)
-```
+\
+[`pam_export_pamdp`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)`(``cfg``, license ``=`` ``"CC-BY-4.0"``)`\
+[`pam_export_darwincore`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)`(``cfg``)`\
+\
+`# audio files published online, and marked as public`\
+[`pam_export_pamdp`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)`(``cfg``, media_url ``=`` ``"https://example.org/audio"``, file_public ``=`` ``TRUE``)`
 
 Deployments come from your deployment sheet, media from the Stage 1
 master table and observations from the Stage 4 events. Times carry the
@@ -828,12 +810,10 @@ runs it for you. For a Darwin Core Archive, add `archive = TRUE` and the
 people behind the dataset: `meta.xml` and `eml.xml` are written next to
 `occurrence.csv`, ready to zip and check with the GBIF data validator.
 
-``` r
-
-pam_export_darwincore(cfg, archive = TRUE, license = "CC-BY-4.0",
-                      contributors = data.frame(title = "Asha Nair", email = "asha@example.org"))
-pam_validate_datapackage(file.path(cfg$paths$outputs, "pamdp"))
-```
+\
+[`pam_export_darwincore`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)`(``cfg``, archive ``=`` ``TRUE``, license ``=`` ``"CC-BY-4.0"``,`\
+`                      contributors ``=`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``title ``=`` ``"Asha Nair"``, email ``=`` ``"asha@example.org"``)``)`\
+[`pam_validate_datapackage`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)`(`[`file.path`](https://rdrr.io/r/base/file.path.html)`(``cfg``$``paths``$``outputs``, ``"pamdp"``)``)`
 
 ------------------------------------------------------------------------
 
@@ -844,11 +824,9 @@ it computes acoustic indices for each window of each recording, then
 summarizes them by hour of day and by day and night, and draws the
 plots.
 
-``` r
-
-sc <- pam_soundscape_run(cfg)            # Stage 2b: indices per 10-minute window
-vis <- pam_soundscape_run_vis(cfg)       # Stage 2c: diel plots, day/night comparison, HTML report
-```
+\
+`sc`` ``<-`` `[`pam_soundscape_run`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run.md)`(``cfg``)``            ``# Stage 2b: indices per 10-minute window`\
+`vis`` ``<-`` `[`pam_soundscape_run_vis`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run_vis.md)`(``cfg``)``       ``# Stage 2c: diel plots, day/night comparison, HTML report`
 
 The settings are in the `soundscape` section of the config: the window
 length, the 500 Hz low-stop filter, which indices to compute and their
@@ -902,6 +880,7 @@ sets how many files are processed at the same time.
 | `pam_define_seasons(x)` | 7 | Seasons by year or month |
 | `pam_model_input(x)` | 7 | Input for unmarked, ubms or spOccupancy |
 | `pam_check_model_input(x)` | 7 | Check the input before fitting |
+| `pam_species_list(cfg)` | Eco | Species expected in the study area (BirdNET location model) |
 | `pam_species_thresholds(cfg)` | Eco | One confidence threshold per species |
 | `pam_detection_table(cfg)` | Eco | Detections and effort per site, bin, species |
 | `pam_activity(cfg)` | Eco | Detections per recorded hour, by period |
@@ -923,32 +902,30 @@ Every function has a help page with an example you can run on
 
 ## 9. Typical Workflow
 
-``` r
-
-library(pamline)
-cfg <- pam_config_read("E:/my_pam_project/config/config.yml")
-
-pam_standardize(cfg)               # Stage 0 (skip if your audio is already standardized)
-pam_scan_audio(cfg)                # Stage 1
-pam_detect(cfg)                    # Stage 3
-pam_process_detections(cfg)        # Stage 4
-
-pam_validation_draw(cfg)           # Stage 5
-pam_validation_export(cfg)
-pam_validate(cfg)
-pam_validation_report(cfg)
-
-occ <- pam_build_occupancy(cfg)    # Stage 6
-occ$summary
-
-hist <- pam_count_history(cfg, species = "Gracula indica")   # Stage 7
-x <- pam_model_input(hist, binary = TRUE)   # input for unmarked, ubms, spOccupancy
-
-act <- pam_activity(cfg)           # activity patterns
-rich <- pam_richness(cfg)          # richness and diversity
-
-pam_report(cfg)                    # Stage 8
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+`cfg`` ``<-`` `[`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)`(``"E:/my_pam_project/config/config.yml"``)`\
+\
+[`pam_standardize`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)`(``cfg``)``               ``# Stage 0 (skip if your audio is already standardized)`\
+[`pam_scan_audio`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)`(``cfg``)``                ``# Stage 1`\
+[`pam_detect`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)`(``cfg``)``                    ``# Stage 3`\
+[`pam_process_detections`](https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.md)`(``cfg``)``        ``# Stage 4`\
+\
+[`pam_validation_draw`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)`(``cfg``)``           ``# Stage 5`\
+[`pam_validation_export`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_export.md)`(``cfg``)`\
+[`pam_validate`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate.md)`(``cfg``)`\
+[`pam_validation_report`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_report.md)`(``cfg``)`\
+\
+`occ`` ``<-`` `[`pam_build_occupancy`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md)`(``cfg``)``    ``# Stage 6`\
+`occ``$``summary`\
+\
+`hist`` ``<-`` `[`pam_count_history`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md)`(``cfg``, species ``=`` ``"Gracula indica"``)``   ``# Stage 7`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``, binary ``=`` ``TRUE``)``   ``# input for unmarked, ubms, spOccupancy`\
+\
+`act`` ``<-`` `[`pam_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)`(``cfg``)``           ``# activity patterns`\
+`rich`` ``<-`` `[`pam_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)`(``cfg``)``          ``# richness and diversity`\
+\
+[`pam_report`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md)`(``cfg``)``                    ``# Stage 8`
 
 ------------------------------------------------------------------------
 
@@ -1015,18 +992,16 @@ Training is **not part of the workflow**. No stage calls it and the
 workflow does not need it; it only produces the model files that Stage 3
 uses.
 
-``` r
-
-# Once: create the training environment (downloads BirdNET-Analyzer and TensorFlow)
-pam_birdnet_setup("training")
-
-pam_train_app()                         # point-and-click, like the Analyzer GUI
-
-# or from code
-pam_birdnet_train_prepare("E:/clips")   # checks classes and file counts
-res <- pam_birdnet_train("E:/clips", "E:/models/MyModel", test_data = "E:/clips_test")
-res$evaluation$classes                  # per-class precision, recall, F1, AUPRC, AUROC
-```
+\
+`# Once: create the training environment (downloads BirdNET-Analyzer and TensorFlow)`\
+[`pam_birdnet_setup`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)`(``"training"``)`\
+\
+[`pam_train_app`](https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.md)`(``)``                         ``# point-and-click, like the Analyzer GUI`\
+\
+`# or from code`\
+[`pam_birdnet_train_prepare`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_prepare.md)`(``"E:/clips"``)``   ``# checks classes and file counts`\
+`res`` ``<-`` `[`pam_birdnet_train`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md)`(``"E:/clips"``, ``"E:/models/MyModel"``, test_data ``=`` ``"E:/clips_test"``)`\
+`res``$``evaluation``$``classes``                  ``# per-class precision, recall, F1, AUPRC, AUROC`
 
 The training folder has one sub-folder of audio clips per class (plus a
 background class such as `noise`). With a separate `test_data` folder

@@ -25,6 +25,10 @@ with 500 Hz low-stop filtering, 1-minute memory-safe sub-chunking,
 - **Interactive validation** via Shiny app with precision metrics
 - **Occupancy detection histories** (1/0 matrices per site per species;
   occasion length set in the config)
+- **Species list for your study area** with BirdNET’s location model
+  (latitude, longitude and season, as in the BirdNET Analyzer), used to
+  keep only the species that can occur there when the detections are
+  cleaned
 - **Activity, richness and diversity** from the detections and the
   recording effort: species thresholds from validation, activity
   patterns by hour or season, Hill numbers, species accumulation
@@ -55,28 +59,24 @@ version it needs, so no system Python is required.
 
 Verify in R after installing pamline:
 
-``` r
-
-R.version.string           # ≥ 4.3
-system("ffmpeg -version")  # prints version
-pamline::pam_birdnet_doctor()
-```
+\
+`R.version.string``           ``# ≥ 4.3`\
+[`system`](https://rdrr.io/r/base/system.html)`(``"ffmpeg -version"``)``  ``# prints version`\
+`pamline``::`[`pam_birdnet_doctor`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)`(``)`
 
 ## Installation
 
-``` r
-
-# Install devtools if needed
-install.packages("devtools")
-
-# Install pamline
-devtools::install_github("pradeeshwarrj/pamline")
-
-# Create the Python environment BirdNET runs in (once; downloads TensorFlow, a few minutes)
-pamline::pam_birdnet_setup("inference")
-# Optional, only for the standalone model-training tool (see "Training a custom BirdNET classifier"):
-pamline::pam_birdnet_setup("training")
-```
+\
+`# Install devtools if needed`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"devtools"``)`\
+\
+`# Install pamline`\
+`devtools``::`[`install_github`](https://devtools.r-lib.org/reference/install-deprecated.html)`(``"pradeeshwarrj/pamline"``)`\
+\
+`# Create the Python environment BirdNET runs in (once; downloads TensorFlow, a few minutes)`\
+`pamline``::`[`pam_birdnet_setup`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)`(``"inference"``)`\
+`# Optional, only for the standalone model-training tool (see "Training a custom BirdNET classifier"):`\
+`pamline``::`[`pam_birdnet_setup`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)`(``"training"``)`
 
 ## Try it without any data
 
@@ -86,24 +86,22 @@ recordings, a deployment sheet, a config and a small detections file.
 You can see how the stages work before using your own recordings. It
 needs no FFmpeg, Python or internet connection.
 
-``` r
-
-library(pamline)
-
-ex <- pam_example_project()             # created in a temporary folder
-res <- pam_scan_audio(ex$cfg)           # Stage 1: scan the recordings
-res$summary$overall                     # files, grids, hours, QC results
-
-out <- pam_process_detections(ex$cfg)   # Stage 4: clean the example detections
-out$steps                               # what each cleaning rule removed
-
-occ <- pam_build_occupancy(ex$cfg)      # Stage 6: detection histories
-occ$histories[[1]]
-
-act <- pam_activity(ex$cfg)             # activity by hour of the day
-rich <- pam_richness(ex$cfg)            # richness and diversity per site
-rich$sites
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+\
+`ex`` ``<-`` `[`pam_example_project`](https://pradeeshwarrj.github.io/pamline/reference/pam_example_project.md)`(``)``             ``# created in a temporary folder`\
+`res`` ``<-`` `[`pam_scan_audio`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)`(``ex``$``cfg``)``           ``# Stage 1: scan the recordings`\
+`res``$``summary``$``overall``                     ``# files, grids, hours, QC results`\
+\
+`out`` ``<-`` `[`pam_process_detections`](https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.md)`(``ex``$``cfg``)``   ``# Stage 4: clean the example detections`\
+`out``$``steps``                               ``# what each cleaning rule removed`\
+\
+`occ`` ``<-`` `[`pam_build_occupancy`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md)`(``ex``$``cfg``)``      ``# Stage 6: detection histories`\
+`occ``$``histories``[[``1``]``]`\
+\
+`act`` ``<-`` `[`pam_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)`(``ex``$``cfg``)``             ``# activity by hour of the day`\
+`rich`` ``<-`` `[`pam_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)`(``ex``$``cfg``)``            ``# richness and diversity per site`\
+`rich``$``sites`
 
 Open `ex$root` in your file browser to see what each stage wrote. Every
 help page has an example built on this project, for instance
@@ -188,11 +186,9 @@ always needs the path of the config file.
 
 To see every setting, copy the full template and edit it:
 
-``` r
-
-file.copy(system.file("extdata", "config_template.yml", package = "pamline"),
-          "config/config.yml")
-```
+\
+[`file.copy`](https://rdrr.io/r/base/files.html)`(`[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata"``, ``"config_template.yml"``, package ``=`` ``"pamline"``)``,`\
+`          ``"config/config.yml"``)`
 
 ### 4. Run the pipeline
 
@@ -204,12 +200,10 @@ modifying original raw files.
 
 ### Interactive Shiny App
 
-``` r
-
-library(pamline)
-cfg <- pam_config_read("E:/MyProject/config/config.yml")
-pam_standardization_app(cfg)   # folders are filled in from the config
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+`cfg`` ``<-`` `[`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)`(``"E:/MyProject/config/config.yml"``)`\
+[`pam_standardization_app`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md)`(``cfg``)``   ``# folders are filled in from the config`
 
 The GUI provides three tabs:
 
@@ -227,13 +221,11 @@ apps share this look, with a light and dark mode.
 
 ### Headless Standardization R
 
-``` r
-
-library(pamline)
-cfg <- pam_config_read("E:/MyProject/config/config.yml")
-
-pam_standardize(cfg)     # raw -> data/standardized, memos and non-audio -> data/isolated
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+`cfg`` ``<-`` `[`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)`(``"E:/MyProject/config/config.yml"``)`\
+\
+[`pam_standardize`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)`(``cfg``)``     ``# raw -> data/standardized, memos and non-audio -> data/isolated`
 
 #### What Stage 00 does:
 
@@ -250,87 +242,83 @@ pam_standardize(cfg)     # raw -> data/standardized, memos and non-audio -> data
 
 ## Workflow A: Detection & Occupancy Pipeline
 
-``` r
-
-library(pamline)
-cfg <- pam_config_read("E:/MyProject/config/config.yml")
-
-# Stage 00: Standardize raw recorder dumps (if not done via Shiny app)
-pam_standardize(cfg)
-
-# Before Stage 1: check the deployment sheet against the config and file names
-pam_check_deployment_sheet(cfg)
-
-# Stage 1: Scan audio and check deployments
-pam_scan_audio(cfg)
-
-# Stage 2 (optional): high-pass filter the QC-passed files
-# pam_filter_audio(cfg)
-
-# Stage 3: Run BirdNET detection (parallel, resumable)
-pam_detect(cfg)
-
-# Stage 4: Clean, filter, and merge detections
-pam_process_detections(cfg)
-
-# Stage 5: Validate a sample of detections
-pam_validation_draw(cfg)
-pam_validation_export(cfg)
-pam_validation_app(cfg)          # opens Shiny app in browser
-
-# After closing the app:
-val  <- pam_validation_import(cfg)
-pool <- pam_validation_pool(cfg)
-pam_validation_metrics(val, pool, bands = c(0.5, 0.6, 0.7, 0.8, 0.9))
-
-# Stage 5c (optional): logistic regression of correct/incorrect on the score;
-# the score at which a detection is correct with probability 0.9, per species
-cal <- pam_calibrate(cfg, target = 0.9)
-cal$thresholds                          # includes model status, AUC and review counts
-pam_plot_calibration(cal)
-pam_calibrated_probability(cal, detections)   # probability each detection is correct
-
-# Stage 5b (optional): ground-truth segments to estimate recall
-# pam_recall_draw(cfg); pam_recall_export(cfg)
-
-# Stage 6: Build occupancy detection histories
-pam_build_occupancy(cfg)
-
-# Stage 7: Input for occupancy and abundance models (you fit them yourself)
-hist <- pam_count_history(cfg, species = "Gracula indica")
-x <- pam_model_input(hist, binary = TRUE)   # y, siteCovs, obsCovs
-
-# Stage 8: Generate species detection reports
-pam_report(cfg)
-
-# Share the results: pamDP tables + datapackage.json, and a Darwin Core occurrence table
-pam_export_pamdp(cfg, license = "CC-BY-4.0")
-pam_export_darwincore(cfg, archive = TRUE, contributors = data.frame(title = "Asha Nair", email = "asha@example.org"))
-pam_validate_datapackage(file.path(cfg$paths$outputs, "pamdp"))
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+`cfg`` ``<-`` `[`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)`(``"E:/MyProject/config/config.yml"``)`\
+\
+`# Stage 00: Standardize raw recorder dumps (if not done via Shiny app)`\
+[`pam_standardize`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)`(``cfg``)`\
+\
+`# Before Stage 1: check the deployment sheet against the config and file names`\
+[`pam_check_deployment_sheet`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md)`(``cfg``)`\
+\
+`# Stage 1: Scan audio and check deployments`\
+[`pam_scan_audio`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)`(``cfg``)`\
+\
+`# Stage 2 (optional): high-pass filter the QC-passed files`\
+`# pam_filter_audio(cfg)`\
+\
+`# Stage 3: Run BirdNET detection (parallel, resumable)`\
+[`pam_detect`](https://pradeeshwarrj.github.io/pamline/reference/pam_detect.md)`(``cfg``)`\
+\
+`# Stage 4: Clean, filter, and merge detections`\
+[`pam_process_detections`](https://pradeeshwarrj.github.io/pamline/reference/pam_process_detections.md)`(``cfg``)`\
+\
+`# Stage 5: Validate a sample of detections`\
+[`pam_validation_draw`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)`(``cfg``)`\
+[`pam_validation_export`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_export.md)`(``cfg``)`\
+`pam_validation_app``(``cfg``)``          ``# opens Shiny app in browser`\
+\
+`# After closing the app:`\
+`val``  ``<-`` `[`pam_validation_import`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_import.md)`(``cfg``)`\
+`pool`` ``<-`` `[`pam_validation_pool`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_pool.md)`(``cfg``)`\
+[`pam_validation_metrics`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)`(``val``, ``pool``, bands ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0.5``, ``0.6``, ``0.7``, ``0.8``, ``0.9``)``)`\
+\
+`# Stage 5c (optional): logistic regression of correct/incorrect on the score;`\
+`# the score at which a detection is correct with probability 0.9, per species`\
+`cal`` ``<-`` `[`pam_calibrate`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrate.md)`(``cfg``, target ``=`` ``0.9``)`\
+`cal``$``thresholds``                          ``# includes model status, AUC and review counts`\
+[`pam_plot_calibration`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_calibration.md)`(``cal``)`\
+[`pam_calibrated_probability`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.md)`(``cal``, ``detections``)``   ``# probability each detection is correct`\
+\
+`# Stage 5b (optional): ground-truth segments to estimate recall`\
+`# pam_recall_draw(cfg); pam_recall_export(cfg)`\
+\
+`# Stage 6: Build occupancy detection histories`\
+[`pam_build_occupancy`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md)`(``cfg``)`\
+\
+`# Stage 7: Input for occupancy and abundance models (you fit them yourself)`\
+`hist`` ``<-`` `[`pam_count_history`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md)`(``cfg``, species ``=`` ``"Gracula indica"``)`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``, binary ``=`` ``TRUE``)``   ``# y, siteCovs, obsCovs`\
+\
+`# Stage 8: Generate species detection reports`\
+[`pam_report`](https://pradeeshwarrj.github.io/pamline/reference/pam_report.md)`(``cfg``)`\
+\
+`# Share the results: pamDP tables + datapackage.json, and a Darwin Core occurrence table`\
+[`pam_export_pamdp`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_pamdp.md)`(``cfg``, license ``=`` ``"CC-BY-4.0"``)`\
+[`pam_export_darwincore`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)`(``cfg``, archive ``=`` ``TRUE``, contributors ``=`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``title ``=`` ``"Asha Nair"``, email ``=`` ``"asha@example.org"``)``)`\
+[`pam_validate_datapackage`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)`(`[`file.path`](https://rdrr.io/r/base/file.path.html)`(``cfg``$``paths``$``outputs``, ``"pamdp"``)``)`
 
 ## Workflow B: Soundscape Analysis Pipeline
 
-``` r
-
-library(pamline)
-cfg <- pam_config_read("E:/MyProject/config/config.yml")
-
-# Stage 00: Standardize raw recorder dumps
-pam_standardize(cfg)
-
-# Before Stage 1: check the deployment sheet against the config and file names
-pam_check_deployment_sheet(cfg)
-
-# Stage 1: Scan audio and check deployments
-pam_scan_audio(cfg)
-
-# Stage 2b: Calculate soundscape indices (ACI, Bio, NDSI, etc.)
-sc_results <- pam_soundscape_run(cfg)
-
-# Stage 2c: Generate 24-hour diel plots, Day/Night comparisons & HTML Report
-vis_results <- pam_soundscape_run_vis(cfg)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`pamline`](https://pradeeshwarrj.github.io/pamline/)`)`\
+`cfg`` ``<-`` `[`pam_config_read`](https://pradeeshwarrj.github.io/pamline/reference/pam_config_read.md)`(``"E:/MyProject/config/config.yml"``)`\
+\
+`# Stage 00: Standardize raw recorder dumps`\
+[`pam_standardize`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardize.md)`(``cfg``)`\
+\
+`# Before Stage 1: check the deployment sheet against the config and file names`\
+[`pam_check_deployment_sheet`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_deployment_sheet.md)`(``cfg``)`\
+\
+`# Stage 1: Scan audio and check deployments`\
+[`pam_scan_audio`](https://pradeeshwarrj.github.io/pamline/reference/pam_scan_audio.md)`(``cfg``)`\
+\
+`# Stage 2b: Calculate soundscape indices (ACI, Bio, NDSI, etc.)`\
+`sc_results`` ``<-`` `[`pam_soundscape_run`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run.md)`(``cfg``)`\
+\
+`# Stage 2c: Generate 24-hour diel plots, Day/Night comparisons & HTML Report`\
+`vis_results`` ``<-`` `[`pam_soundscape_run_vis`](https://pradeeshwarrj.github.io/pamline/reference/pam_soundscape_run_vis.md)`(``cfg``)`
 
 ## Beyond occupancy: activity, richness and model input
 
@@ -340,33 +328,31 @@ different lengths of time can be compared. pamline prepares the input
 for occupancy and abundance models but does not fit them: use
 `unmarked`, `ubms`, `spOccupancy` or any other package.
 
-``` r
-
-# One confidence threshold per species, from the Stage 5 validation
-thr <- pam_species_thresholds(cfg, write = TRUE)
-# or from the logistic calibration of Stage 5c
-thr <- pam_species_thresholds(cfg, method = "logistic", target = 0.9, write = TRUE)
-
-# Activity: detections per recorded hour, by hour of day, day, week or month
-act <- pam_activity(cfg, by = "hour")
-pam_plot_activity(act)                  # smooth kernel density curve over the 24 hours
-pam_activity_density(act)               # the curve as a table (also in the Excel report)
-
-# Heatmap of detections by date (x) and hour (y); gray = not recorded
-grid <- pam_activity_grid(cfg, hours = 0:23, min_date = "2026-04-01")
-pam_plot_heatmap(grid, species = "Gracula indica")
-
-# Richness, Hill numbers, species accumulation and the Chao2 estimate
-rich <- pam_richness(cfg)
-rich$sites
-pam_plot_richness(rich)
-
-# Input for occupancy and abundance models (one species, or many, and seasons)
-hist <- pam_count_history(cfg, species = "Gracula indica")
-x <- pam_model_input(hist, binary = TRUE)    # y, siteCovs, obsCovs
-pam_check_model_input(x)
-umf <- unmarked::unmarkedFrameOccu(y = x$y, siteCovs = x$siteCovs, obsCovs = x$obsCovs)
-```
+\
+`# One confidence threshold per species, from the Stage 5 validation`\
+`thr`` ``<-`` `[`pam_species_thresholds`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)`(``cfg``, write ``=`` ``TRUE``)`\
+`# or from the logistic calibration of Stage 5c`\
+`thr`` ``<-`` `[`pam_species_thresholds`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)`(``cfg``, method ``=`` ``"logistic"``, target ``=`` ``0.9``, write ``=`` ``TRUE``)`\
+\
+`# Activity: detections per recorded hour, by hour of day, day, week or month`\
+`act`` ``<-`` `[`pam_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md)`(``cfg``, by ``=`` ``"hour"``)`\
+[`pam_plot_activity`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_activity.md)`(``act``)``                  ``# smooth kernel density curve over the 24 hours`\
+[`pam_activity_density`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_density.md)`(``act``)``               ``# the curve as a table (also in the Excel report)`\
+\
+`# Heatmap of detections by date (x) and hour (y); gray = not recorded`\
+`grid`` ``<-`` `[`pam_activity_grid`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md)`(``cfg``, hours ``=`` ``0``:``23``, min_date ``=`` ``"2026-04-01"``)`\
+[`pam_plot_heatmap`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_heatmap.md)`(``grid``, species ``=`` ``"Gracula indica"``)`\
+\
+`# Richness, Hill numbers, species accumulation and the Chao2 estimate`\
+`rich`` ``<-`` `[`pam_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md)`(``cfg``)`\
+`rich``$``sites`\
+[`pam_plot_richness`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_richness.md)`(``rich``)`\
+\
+`# Input for occupancy and abundance models (one species, or many, and seasons)`\
+`hist`` ``<-`` `[`pam_count_history`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md)`(``cfg``, species ``=`` ``"Gracula indica"``)`\
+`x`` ``<-`` `[`pam_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md)`(``hist``, binary ``=`` ``TRUE``)``    ``# y, siteCovs, obsCovs`\
+[`pam_check_model_input`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md)`(``x``)`\
+`umf`` ``<-`` ``unmarked``::`[`unmarkedFrameOccu`](https://ecoverseR.github.io/unmarked/reference/unmarkedFrameOccu.html)`(``y ``=`` ``x``$``y``, siteCovs ``=`` ``x``$``siteCovs``, obsCovs ``=`` ``x``$``obsCovs``)`
 
 Occasions follow `occupancy.occasion_length_days` in the config. See the
 guide
@@ -394,6 +380,7 @@ for several species, several seasons and the details of each function.
 | A | 6 | [`pam_build_occupancy()`](https://pradeeshwarrj.github.io/pamline/reference/pam_build_occupancy.md) | Builds detection matrices (occasion length from the config), effort, and site covariates |
 | A | 7 | [`pam_count_history()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_history.md) / [`pam_count_histories()`](https://pradeeshwarrj.github.io/pamline/reference/pam_count_histories.md) | Counts of one or many species by site and occasion, with effort and covariates |
 | A | 7 | [`pam_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_model_input.md) / [`pam_define_seasons()`](https://pradeeshwarrj.github.io/pamline/reference/pam_define_seasons.md) / [`pam_check_model_input()`](https://pradeeshwarrj.github.io/pamline/reference/pam_check_model_input.md) | Input for `unmarked`, `ubms` or `spOccupancy`, for one or many species and seasons, checked before fitting |
+| A | Eco | [`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md) | Species expected at your study area (latitude, longitude, months) from BirdNET’s location model; set `processing: species_list_file` to keep only them in Stage 4 |
 | A | Eco | [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md) | One confidence threshold per species from the validation |
 | A | Eco | [`pam_activity()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity.md) / [`pam_richness()`](https://pradeeshwarrj.github.io/pamline/reference/pam_richness.md) | Activity patterns (hourly, with smooth kernel density curves) and species richness and diversity from the detections |
 | A | Eco | [`pam_activity_grid()`](https://pradeeshwarrj.github.io/pamline/reference/pam_activity_grid.md) / [`pam_plot_heatmap()`](https://pradeeshwarrj.github.io/pamline/reference/pam_plot_heatmap.md) | Detections per recorded hour by date and hour, drawn as a heatmap (similar to `birdnet_heatmap()` in birdnetTools) |
@@ -411,20 +398,18 @@ Training your own classifier is **separate from the workflow**: it is
 not a pipeline stage, no stage function calls it, and the workflow runs
 without it. Use it when you need a `.tflite` model to give to Stage 3.
 
-``` r
-
-# Once: the training environment (downloads BirdNET-Analyzer and TensorFlow)
-pamline::pam_birdnet_setup("training")
-
-# Point-and-click app, laid out like the BirdNET-Analyzer GUI training tab
-pamline::pam_train_app()
-
-# Or from code
-pamline::pam_birdnet_train_prepare("E:/clips")            # check the training folder
-res <- pamline::pam_birdnet_train("E:/clips", "E:/models/MyModel",
-                                  test_data = "E:/clips_test")
-res$evaluation$classes                                     # precision, recall, F1, AUPRC, AUROC per class
-```
+\
+`# Once: the training environment (downloads BirdNET-Analyzer and TensorFlow)`\
+`pamline``::`[`pam_birdnet_setup`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)`(``"training"``)`\
+\
+`# Point-and-click app, laid out like the BirdNET-Analyzer GUI training tab`\
+`pamline``::`[`pam_train_app`](https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.md)`(``)`\
+\
+`# Or from code`\
+`pamline``::`[`pam_birdnet_train_prepare`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_prepare.md)`(``"E:/clips"``)``            ``# check the training folder`\
+`res`` ``<-`` ``pamline``::`[`pam_birdnet_train`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md)`(``"E:/clips"``, ``"E:/models/MyModel"``,`\
+`                                  test_data ``=`` ``"E:/clips_test"``)`\
+`res``$``evaluation``$``classes``                                     ``# precision, recall, F1, AUPRC, AUROC per class`
 
 It runs BirdNET-Analyzer’s own `birdnet-train` (version 2.4.0), so
 results match the Analyzer GUI, and it works on Windows without WSL or a
@@ -499,6 +484,7 @@ template, see step 3 above).
 | `processing` | `merge_gap_s` | 3 | Gap (seconds) for merging overlapping detections |
 | `processing` | `drop_outside_deployment` | `true` | Remove detections outside deployment windows |
 | `processing` | `species_thresholds_file` | `null` | CSV with `scientific_name` and `threshold`; see [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md) |
+| `processing` | `species_list_file` | `null` | Species to keep: a CSV with `scientific_name`, or one name per line; see [`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md) |
 | `occupancy` | `occasion_length_days` | 1 | Days per occasion; also the default time bin of the Stage 7 and ecological functions |
 | `occupancy` | `min_effort_hours` | 2 | Minimum recording hours in an occasion for it to count as surveyed |
 | `occupancy` | `min_detections` | 10 | Minimum total detections to include a species |
@@ -727,6 +713,8 @@ the score with a chosen probability of being correct.
 Per-species thresholds and a site, time-bin and species table with
 recording effort; activity patterns and richness.
 
+- [`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)
+  : Species expected at a place and time of year
 - [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)
   : Choose a confidence threshold for each species from the validation
   results

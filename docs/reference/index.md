@@ -196,6 +196,8 @@ the score with a chosen probability of being correct.
 Per-species thresholds and a site, time-bin and species table with
 recording effort; activity patterns and richness.
 
+- [`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)
+  : Species expected at a place and time of year
 - [`pam_species_thresholds()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_thresholds.md)
   : Choose a confidence threshold for each species from the validation
   results

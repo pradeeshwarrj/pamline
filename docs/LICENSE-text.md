@@ -1,4 +1,4 @@
 # License
 
-    YEAR: 2026
-    COPYRIGHT HOLDER: Pradeeshwar Rajagopal James
+YEAR: 2026\
+COPYRIGHT HOLDER: Pradeeshwar Rajagopal James\

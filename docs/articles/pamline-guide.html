@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -247,9 +247,9 @@ grid, put them in <code>data/standardized/G0059/</code> and skip Stage
 position</strong>, so keep this order. Give dates as
 <code>dd-mm-yyyy</code> and times as <code>hh:mm</code>, and the grid as
 a number (<code>59</code> becomes the grid <code>G0059</code>):</p>
-<pre class="csv"><code>deployment_id,recorder,grid,habitat,deployer,latitude,longitude,deploy_date,deploy_time,retrieve_date,retrieve_time
-13,SW010,59,Rainforest,Asha,10.32,76.95,05-04-2026,18:30,08-04-2026,16:00
-7,SW012,110,Tea plantation,Ravi,10.35,76.98,01-04-2026,06:00,10-04-2026,18:00</code></pre>
+<div class="sourceCode" id="cb4"><pre class="sourceCode csv"><code class="sourceCode csv"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>deployment_id,recorder<span class="va">,</span>grid<span class="st">,</span>habitat<span class="bu">,</span>deployer<span class="pp">,</span>latitude<span class="ch">,</span>longitude<span class="fu">,</span>deploy_date<span class="bn">,</span>deploy_time<span class="op">,</span>retrieve_date<span class="dt">,</span>retrieve_time</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>13,SW010<span class="va">,</span>59<span class="st">,</span>Rainforest<span class="bu">,</span>Asha<span class="pp">,</span>10.32<span class="ch">,</span>76.95<span class="fu">,</span>05-04-2026<span class="bn">,</span>18:30<span class="op">,</span>08-04-2026<span class="dt">,</span>16:00</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>7,SW012<span class="va">,</span>110<span class="st">,</span>Tea plantation<span class="bu">,</span>Ravi<span class="pp">,</span>10.35<span class="ch">,</span>76.98<span class="fu">,</span>01-04-2026<span class="bn">,</span>06:00<span class="op">,</span>10-04-2026<span class="dt">,</span>18:00</span></code></pre></div>
 <p><code><a href="../reference/pam_scan_audio.html">pam_scan_audio()</a></code> reports problems it finds in this sheet
 (a missing recovery date, overlapping deployments of one grid, and so
 on) in <code>outputs/deployment_issues.csv</code>.</p>
@@ -261,17 +261,17 @@ on) in <code>outputs/deployment_issues.csv</code>.</p>
 differs from the defaults: every setting you leave out falls back to the
 template that ships with pamline. A minimal example:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">paths</span><span class="kw">:</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="at">  </span><span class="fu">project_root</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/my_pam_project"</span><span class="co">      # all other paths are relative to this folder</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="at">  </span><span class="fu">project_root</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/my_pam_project"</span><span class="at">      </span><span class="co"># all other paths are relative to this folder</span></span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="fu">filenames</span><span class="kw">:</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="at">  </span><span class="fu">timezone</span><span class="kw">:</span><span class="at"> </span><span class="st">"Asia/Kolkata"</span><span class="co">               # timezone of the file names and deployment dates</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="at">  </span><span class="fu">timezone</span><span class="kw">:</span><span class="at"> </span><span class="st">"Asia/Kolkata"</span><span class="at">               </span><span class="co"># timezone of the file names and deployment dates</span></span>
 <span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a></span>
 <span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
 <span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="at">  </span><span class="fu">run_id</span><span class="kw">:</span><span class="at"> </span><span class="st">"run01"</span></span>
 <span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"models/custom_classifier"</span></span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"CustomClassifier"</span><span class="co">    # files: &lt;name&gt;.tflite and &lt;name&gt;_Labels.txt</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"CustomClassifier"</span><span class="at">    </span><span class="co"># files: &lt;name&gt;.tflite and &lt;name&gt;_Labels.txt</span></span>
 <span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="at">  </span><span class="fu">min_confidence</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.3</span></span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="at">  </span><span class="fu">workers</span><span class="kw">:</span><span class="at"> </span><span class="ch">null</span><span class="co">                          # null = half of the physical cores</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="at">  </span><span class="fu">workers</span><span class="kw">:</span><span class="at"> </span><span class="ch">null</span><span class="at">                          # null = half of the physical cores</span></span>
 <span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a></span>
 <span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="fu">processing</span><span class="kw">:</span></span>
 <span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="at">  </span><span class="fu">min_confidence</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.5</span></span>
@@ -349,15 +349,20 @@ cores</td>
 <code><a href="../reference/pam_species_thresholds.html">pam_species_thresholds()</a></code>)</td>
 </tr>
 <tr class="odd">
+<td><code>processing.species_list_file</code></td>
+<td>Species to keep: a CSV with <code>scientific_name</code> or one name
+per line (see <code><a href="../reference/pam_species_list.html">pam_species_list()</a></code>)</td>
+</tr>
+<tr class="even">
 <td><code>occupancy.occasion_length_days</code></td>
 <td>Days per occasion; also the default time bin of the Stage 7 and
 ecological functions</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>occupancy.min_effort_hours</code></td>
 <td>Min recording hours in an occasion for it to count as surveyed</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>occupancy.min_detections</code></td>
 <td>Min detections for a species to get a history</td>
 </tr>
@@ -499,6 +504,36 @@ the reason.</p>
 <code>data/detections/run01/processed/detections_clean.csv</code>,
 <code>removed_detections.csv</code>,
 <code>processing_steps.csv</code>.</p>
+<p><strong>Species list for your study area.</strong> BirdNET can name
+thousands of species, many of which cannot occur where you recorded.
+<code><a href="../reference/pam_species_list.html">pam_species_list()</a></code> uses BirdNET’s location model, the one
+the BirdNET Analyzer uses for its species list, to list the species
+expected at a place and time of year. The first call downloads the
+location model (about 46 MB) once.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># the places are the deployments of your sheet; whole year, threshold 0.03</span></span>
+<span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_list.html">pam_species_list</a></span><span class="op">(</span><span class="va">cfg</span>, write <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># writes metadata/species_list.csv</span></span>
+<span><span class="co"># or one typed place and the months of the survey</span></span>
+<span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_list.html">pam_species_list</a></span><span class="op">(</span>latitude <span class="op">=</span> <span class="fl">10.4</span>, longitude <span class="op">=</span> <span class="fl">77.0</span>, months <span class="op">=</span> <span class="fl">3</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sp</span><span class="op">)</span>   <span class="co"># scientific_name, common_name, probability, n_points</span></span></code></pre></div>
+<p>Check the list against what you know of the area; it is an estimate,
+not a checklist. Then keep only these species in Stage 4 by setting</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">processing</span><span class="kw">:</span></span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="at">  </span><span class="fu">species_list_file</span><span class="kw">:</span><span class="at"> </span><span class="st">"metadata/species_list.csv"</span></span></code></pre></div>
+<p>A species on this list or on <code>species_whitelist</code> is kept;
+the others are removed with the reason “species not on whitelist”. The
+file can be edited (delete or add rows) or be a plain text file with one
+name per line. The location model knows the species of BirdNET v2.4:
+with a custom classifier or BirdNET+ V3.0, check that your species names
+are on the list.</p>
+<p>The list can differ a little from the one the BirdNET Analyzer makes
+for the same place, week and threshold. pamline uses the full-precision
+copy of the location model and the Analyzer a half-precision copy, so
+species whose chance is close to the threshold (within about 0.005) can
+be on one list and not the other. In a test at one place the Analyzer
+listed 272 species and <code><a href="../reference/pam_species_list.html">pam_species_list()</a></code> the same 272 plus
+5 borderline ones; at other places a borderline species can also be
+missing from the pamline list but on the Analyzer’s.</p>
 <hr>
 </div>
 <div class="section level3">
@@ -509,7 +544,7 @@ each, opens a Shiny app for you to review them, and calculates precision
 per species and confidence band. The sample can be stratified (the
 default), random, or restricted to rare species or chosen species. Each
 call adds a new round and never repeats an event.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_validation_draw.html">pam_validation_draw</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>                                 <span class="co"># stratified</span></span>
 <span><span class="fu"><a href="../reference/pam_validation_draw.html">pam_validation_draw</a></span><span class="op">(</span><span class="va">cfg</span>, strategy <span class="op">=</span> <span class="st">"random"</span>, n <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>   <span class="co"># or a random round</span></span>
 <span><span class="fu"><a href="../reference/pam_validation_export.html">pam_validation_export</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>                               <span class="co"># clips and spectrograms (needs FFmpeg)</span></span>
@@ -532,7 +567,7 @@ you need recordings annotated independently of the detector. The package
 draws random segments (60 s by default), you annotate them without
 seeing the detections, and it calculates recall, precision and F1 at
 several confidence thresholds.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_recall_draw.html">pam_recall_draw</a></span><span class="op">(</span><span class="va">cfg</span>, n <span class="op">=</span> <span class="fl">20</span><span class="op">)</span>     <span class="co"># draw 20 random segments</span></span>
 <span><span class="fu"><a href="../reference/pam_recall_export.html">pam_recall_export</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>           <span class="co"># clips and spectrograms (needs FFmpeg)</span></span>
 <span><span class="fu"><a href="../reference/pam_annotate.html">pam_annotate</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>                <span class="co"># opens the annotation app in your browser</span></span>
@@ -554,7 +589,7 @@ for every site; occasions with less recording than
 <code>occupancy.min_effort_hours</code> in total are coded NA (not
 surveyed). Species with fewer than <code>occupancy.min_detections</code>
 detections get no history.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">occ</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_build_occupancy.html">pam_build_occupancy</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span><span class="va">occ</span><span class="op">$</span><span class="va">summary</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">occ</span><span class="op">$</span><span class="va">histories</span><span class="op">)</span></span></code></pre></div>
@@ -565,7 +600,7 @@ detections get no history.</p>
 <p>pamline does not fit occupancy models. The histories can go straight
 into <code>unmarked</code>, or you can use Stage 7 below, which also
 handles covariates, several species and several seasons:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="va">occ</span><span class="op">$</span><span class="va">histories</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>              <span class="co"># the first species</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">hist</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>              <span class="co"># drop the site_id column</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">hist</span><span class="op">$</span><span class="va">site_id</span></span>
@@ -588,7 +623,7 @@ detections of a species in every site and occasion (a block of
 <code>occupancy.occasion_length_days</code> days). The result has the
 counts, with <code>NA</code> where a site was not surveyed, and matching
 matrices of recording effort and days.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_count_history.html">pam_count_history</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span><span class="op">)</span></span>
 <span><span class="va">hist</span><span class="op">$</span><span class="va">y</span>                                  <span class="co"># sites x occasions</span></span>
 <span><span class="va">hist</span><span class="op">$</span><span class="va">effort</span>                             <span class="co"># recorded hours, same shape</span></span>
@@ -605,7 +640,7 @@ other site covariate, either when you build the history
 (<code>site_covariates =</code>) or later. Rows are matched by
 <code>site_id</code>, so the order of your table does not matter, and
 every site needs a row.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">covs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"metadata/site_covariates_habitat.csv"</span><span class="op">)</span>   <span class="co"># needs a site_id column</span></span>
 <span><span class="va">hist</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_add_site_covariates.html">pam_add_site_covariates</a></span><span class="op">(</span><span class="va">hist</span>, <span class="va">covs</span><span class="op">)</span></span></code></pre></div>
 <p><strong>3. Model input.</strong> <code><a href="../reference/pam_model_input.html">pam_model_input()</a></code> turns
@@ -613,7 +648,7 @@ the history into the three pieces that the modeling packages use: the
 response <code>y</code>, the site covariates <code>siteCovs</code> and
 the observation covariates <code>obsCovs</code> (<code>effort</code> and
 <code>day</code>).</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span><span class="op">)</span>                          <span class="co"># counts, for abundance models</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>           <span class="co"># detection / non-detection, for occupancy</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span>, standardize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>   <span class="co"># covariates centered and scaled</span></span>
@@ -627,7 +662,7 @@ outside R.</p>
 (or those you name) in one pass, on the same sites and occasions.
 <code><a href="../reference/pam_model_input.html">pam_model_input()</a></code> then gives <code>y</code> as a species x
 site x occasion array, the layout of multi-species models.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hists</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_count_histories.html">pam_count_histories</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>                   <span class="co"># or species = c("...", "...")</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hists</span>, binary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span></code></pre></div>
@@ -638,7 +673,7 @@ give your own table with <code>season</code>, <code>start</code> and
 <code>end</code> (dates). An occasion belongs to the season that
 contains its first day. Seasonal covariates (for example rainfall) go in
 <code>season_covariates</code>.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">seasons</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_define_seasons.html">pam_define_seasons</a></span><span class="op">(</span><span class="va">hist</span>, by <span class="op">=</span> <span class="st">"year"</span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span>, seasons <span class="op">=</span> <span class="va">seasons</span>,</span>
 <span>                     season_covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>season <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2025"</span>, <span class="st">"2026"</span><span class="op">)</span>,</span>
@@ -650,7 +685,7 @@ contains its first day. Seasonal covariates (for example rainfall) go in
 <code>NA</code>, and seasons without any occasion are kept as
 <code>NA</code> so that the spacing is right.</p>
 <p><strong>6. Fit the model with your package.</strong></p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># unmarked: occupancy</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_model_input.html">pam_model_input</a></span><span class="op">(</span><span class="va">hist</span>, binary <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">umf</span> <span class="op">&lt;-</span> <span class="fu">unmarked</span><span class="fu">::</span><span class="fu"><a href="https://ecoverseR.github.io/unmarked/reference/unmarkedFrameOccu.html" class="external-link">unmarkedFrameOccu</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">y</span>, siteCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">siteCovs</span>, obsCovs <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obsCovs</span><span class="op">)</span></span>
@@ -717,7 +752,7 @@ probability of being correct to each detection, and
 <code>pam_calibrate(write = TRUE)</code> also saves one plot per
 species. <code><a href="../reference/pam_plot_calibration.html">pam_plot_calibration()</a></code> shows the fitted
 curves.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>                       <span class="co"># one row per species</span></span>
 <span><span class="va">thr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_species_thresholds.html">pam_species_thresholds</a></span><span class="op">(</span><span class="va">cfg</span>, manual <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  scientific_name <span class="op">=</span> <span class="st">"Gracula indica"</span>, threshold <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span><span class="op">)</span></span>
@@ -737,14 +772,14 @@ hours and detections per hour, with zeros where a species was not
 detected. The bin length defaults to
 <code>occupancy.occasion_length_days</code>; use
 <code>bin_days = 7</code> for weeks.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_detection_table.html">pam_detection_table</a></span><span class="op">(</span><span class="va">cfg</span>, bin_days <span class="op">=</span> <span class="fl">7</span><span class="op">)</span></span></code></pre></div>
 <p><strong>Activity patterns.</strong> <code><a href="../reference/pam_activity.html">pam_activity()</a></code> gives
 detections per recorded hour by hour of the day, day, week or month,
 pooled over sites or per site, for daily (diel) and seasonal patterns. A
 recording that starts part way through an hour or crosses midnight is
 split over the hours it covers.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">act</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">cfg</span>, by <span class="op">=</span> <span class="st">"hour"</span><span class="op">)</span>                    <span class="co"># diel pattern</span></span>
 <span><span class="va">act_week</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity.html">pam_activity</a></span><span class="op">(</span><span class="va">cfg</span>, by <span class="op">=</span> <span class="st">"week"</span>, by_site <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span><span class="op">)</span></span>
@@ -761,7 +796,7 @@ smooth more or less (the default is a standard deviation of 1 hour),
 <code><a href="../reference/pam_activity_density.html">pam_activity_density()</a></code> for the curve as a table. The report
 uses the same curves and the Excel report has an
 <code>Activity_Density</code> sheet.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span>, bw <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>           <span class="co"># smoother</span></span>
 <span><span class="fu"><a href="../reference/pam_plot_activity.html">pam_plot_activity</a></span><span class="op">(</span><span class="va">act</span>, kind <span class="op">=</span> <span class="st">"bars"</span><span class="op">)</span>    <span class="co"># one bar per hour</span></span>
 <span><span class="va">dens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity_density.html">pam_activity_density</a></span><span class="op">(</span><span class="va">act</span>, all_species <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -780,7 +815,7 @@ recordings do not look alike. You can limit the dates
 (<code>hours</code>), the species, the confidence
 (<code>min_confidence</code>, or per-species <code>thresholds</code>),
 and use <code>value = "count"</code> for raw counts.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_activity_grid.html">pam_activity_grid</a></span><span class="op">(</span><span class="va">cfg</span>, species <span class="op">=</span> <span class="st">"Gracula indica"</span>,</span>
 <span>                          min_date <span class="op">=</span> <span class="st">"2026-04-01"</span>, max_date <span class="op">=</span> <span class="st">"2026-04-30"</span>,</span>
 <span>                          hours <span class="op">=</span> <span class="fl">4</span><span class="op">:</span><span class="fl">8</span>, min_confidence <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span></span>
@@ -795,7 +830,7 @@ for every site over the whole survey, the expected species accumulation
 over sites, and the Chao2 estimate of how many species were missed. The
 site table can be joined to habitat covariates by
 <code>site_id</code>.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rich</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_richness.html">pam_richness</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span><span class="va">rich</span><span class="op">$</span><span class="va">sites</span>                  <span class="co"># richness and Hill numbers per site</span></span>
 <span><span class="va">rich</span><span class="op">$</span><span class="va">estimates</span>              <span class="co"># observed richness, Chao2 estimate, completeness</span></span>
@@ -822,7 +857,7 @@ species thresholds, when saved) and occupancy summaries. A section is
 left out when its inputs are not there. The formats come from
 <code>report.formats</code> in the config (PDF needs a LaTeX
 installation).</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_report.html">pam_report</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span><span class="va">files</span></span>
 <span></span>
@@ -840,7 +875,7 @@ al. 2026, adapted from Camtrap DP): <code>deployments.csv</code>,
 Data Package standard. <code><a href="../reference/pam_export_darwincore.html">pam_export_darwincore()</a></code> writes
 <code>occurrence.csv</code>, a flat table with Darwin Core terms that
 publishing tools for GBIF map from.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_export_pamdp.html">pam_export_pamdp</a></span><span class="op">(</span><span class="va">cfg</span>, license <span class="op">=</span> <span class="st">"CC-BY-4.0"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_export_darwincore.html">pam_export_darwincore</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span></span>
 <span></span>
@@ -863,7 +898,7 @@ Core Archive, add <code>archive = TRUE</code> and the people behind the
 dataset: <code>meta.xml</code> and <code>eml.xml</code> are written next
 to <code>occurrence.csv</code>, ready to zip and check with the GBIF
 data validator.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_export_darwincore.html">pam_export_darwincore</a></span><span class="op">(</span><span class="va">cfg</span>, archive <span class="op">=</span> <span class="cn">TRUE</span>, license <span class="op">=</span> <span class="st">"CC-BY-4.0"</span>,</span>
 <span>                      contributors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Asha Nair"</span>, email <span class="op">=</span> <span class="st">"asha@example.org"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pam_validate_datapackage.html">pam_validate_datapackage</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">paths</span><span class="op">$</span><span class="va">outputs</span>, <span class="st">"pamdp"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -877,7 +912,7 @@ data validator.</p>
 1, it computes acoustic indices for each window of each recording, then
 summarizes them by hour of day and by day and night, and draws the
 plots.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_soundscape_run.html">pam_soundscape_run</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>            <span class="co"># Stage 2b: indices per 10-minute window</span></span>
 <span><span class="va">vis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_soundscape_run_vis.html">pam_soundscape_run_vis</a></span><span class="op">(</span><span class="va">cfg</span><span class="op">)</span>       <span class="co"># Stage 2c: diel plots, day/night comparison, HTML report</span></span></code></pre></div>
 <p>The settings are in the <code>soundscape</code> section of the
@@ -1077,67 +1112,72 @@ standalone HTML report.</p>
 <td>Check the input before fitting</td>
 </tr>
 <tr class="even">
+<td><code>pam_species_list(cfg)</code></td>
+<td>Eco</td>
+<td>Species expected in the study area (BirdNET location model)</td>
+</tr>
+<tr class="odd">
 <td><code>pam_species_thresholds(cfg)</code></td>
 <td>Eco</td>
 <td>One confidence threshold per species</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_detection_table(cfg)</code></td>
 <td>Eco</td>
 <td>Detections and effort per site, bin, species</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pam_activity(cfg)</code></td>
 <td>Eco</td>
 <td>Detections per recorded hour, by period</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_plot_activity(act)</code></td>
 <td>Eco</td>
 <td>Plot activity patterns (density curve by hour)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pam_activity_density(act)</code></td>
 <td>Eco</td>
 <td>Smooth activity curves over the 24 hours</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_activity_grid(cfg)</code></td>
 <td>Eco</td>
 <td>Detections per recorded hour by date and hour</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pam_plot_heatmap(grid)</code></td>
 <td>Eco</td>
 <td>Heatmap of detections by date and hour</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_richness(cfg)</code></td>
 <td>Eco</td>
 <td>Richness, Hill numbers, accumulation, Chao2</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pam_plot_richness(rich)</code></td>
 <td>Eco</td>
 <td>Plot richness</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_report(cfg)</code></td>
 <td>8</td>
 <td>HTML, PDF and Excel reports</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pam_export_pamdp(cfg)</code></td>
 <td>Export</td>
 <td>Deployments, media, observations and <code>datapackage.json</code>
 in the pamDP layout</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pam_export_darwincore(cfg)</code></td>
 <td>Export</td>
 <td>Darwin Core occurrence table for GBIF tools</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pam_audio_history(cfg)</code></td>
 <td>Any</td>
 <td>Follow audio files across the stages</td>
@@ -1151,7 +1191,7 @@ in the pamDP layout</td>
 <div class="section level2">
 <h2 id="typical-workflow">9. Typical Workflow<a class="anchor" aria-label="anchor" href="#typical-workflow"></a>
 </h2>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
 <span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_config_read.html">pam_config_read</a></span><span class="op">(</span><span class="st">"E:/my_pam_project/config/config.yml"</span><span class="op">)</span></span>
 <span></span>
@@ -1235,7 +1275,7 @@ optional)<a class="anchor" aria-label="anchor" href="#appendix-training-a-custom
 <p>Training is <strong>not part of the workflow</strong>. No stage calls
 it and the workflow does not need it; it only produces the model files
 that Stage 3 uses.</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Once: create the training environment (downloads BirdNET-Analyzer and TensorFlow)</span></span>
 <span><span class="fu"><a href="../reference/pam_birdnet_setup.html">pam_birdnet_setup</a></span><span class="op">(</span><span class="st">"training"</span><span class="op">)</span></span>
 <span></span>
@@ -1252,9 +1292,9 @@ scores come from clips held out of the training folder and are
 optimistic. <code><a href="../reference/pam_birdnet_train_repeat.html">pam_birdnet_train_repeat()</a></code> trains the same
 classifier several times to show how much the scores vary.</p>
 <p>To use the trained model, point the config at it:</p>
-<div class="sourceCode" id="cb37"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb37-1"><a href="#cb37-1" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
-<span id="cb37-2"><a href="#cb37-2" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/models"</span></span>
-<span id="cb37-3"><a href="#cb37-3" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"MyModel"</span></span></code></pre></div>
+<div class="sourceCode" id="cb39"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
+<span id="cb39-2"><a href="#cb39-2" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/models"</span></span>
+<span id="cb39-3"><a href="#cb39-3" tabindex="-1"></a><span class="at">  </span><span class="fu">classifier_name</span><span class="kw">:</span><span class="at"> </span><span class="st">"MyModel"</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="39%">
