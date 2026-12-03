@@ -46,8 +46,8 @@ The log line, invisibly.
 ``` r
 log_dir <- tempfile("pamline_logs_")
 pam_log("INFO", "scan started", stage = "01_scan", log_dir = log_dir)
-#> 2026-12-02 07:20:43 [INFO] [01_scan] scan started
+#> 2026-12-03 08:46:06 [INFO] [01_scan] scan started
 readLines(file.path(log_dir, "01_scan.log"))
-#> [1] "2026-12-02 07:20:43 [INFO] [01_scan] scan started"
+#> [1] "2026-12-03 08:46:06 [INFO] [01_scan] scan started"
 unlink(log_dir, recursive = TRUE)
 ```

@@ -9,7 +9,7 @@ fixed order and each removed detection is kept with its reason."><meta property=
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,7 +42,13 @@ fixed order and each removed detection is kept with its reason.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_clean_detections</span><span class="op">(</span><span class="va">det</span>, <span class="va">pc</span>, thresholds <span class="op">=</span> <span class="cn">NULL</span>, seasons <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_clean_detections</span><span class="op">(</span></span>
+<span>  <span class="va">det</span>,</span>
+<span>  <span class="va">pc</span>,</span>
+<span>  thresholds <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  seasons <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  species_list <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -68,6 +74,12 @@ fixed order and each removed detection is kept with its reason.</p>
 <dt id="arg-seasons">seasons<a class="anchor" aria-label="anchor" href="#arg-seasons"></a></dt>
 <dd><p>Optional data.table with <code>scientific_name</code>, <code>month_start</code>,
 <code>month_end</code> (1-12; start &gt; end wraps over the year end).</p></dd>
+
+
+<dt id="arg-species-list">species_list<a class="anchor" aria-label="anchor" href="#arg-species-list"></a></dt>
+<dd><p>Optional character vector of species names to keep (for
+example from <code><a href="pam_species_list.html">pam_species_list()</a></code>); a species on it or on
+<code>pc$species_whitelist</code> is kept, any other species is removed.</p></dd>
 
 </dl></div>
     <div class="section level2">

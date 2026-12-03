@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,16 @@
       <small>Source: <a href="https://github.com/pradeeshwarrj/pamline/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.1.0" id="pamline-110">pamline 1.1.0<a class="anchor" aria-label="anchor" href="#pamline-110"></a></h2>
+<div class="section level3">
+<h3 id="species-list-for-a-study-area-1-1-0">Species list for a study area<a class="anchor" aria-label="anchor" href="#species-list-for-a-study-area-1-1-0"></a></h3>
+<ul><li>
+<strong>New <code><a href="../reference/pam_species_list.html">pam_species_list()</a></code></strong> makes a species list for a place and time of year with BirdNET’s location model, the model the BirdNET Analyzer uses for its species list. Give a latitude and longitude (several places are allowed), or a <code>cfg</code> to use every deployment in the deployment sheet; choose <code>months</code> or <code>weeks</code> (48 per year) or the whole year, and a <code>threshold</code> (default 0.03, as in the Analyzer). It returns each species with its highest chance and in how many places it reached the threshold, and with <code>write = TRUE</code> it writes <code>metadata/species_list.csv</code> and <code>species_list.json</code> (places, weeks, threshold, model). The location model (about 46 MB) is downloaded once, like the other BirdNET models. Needs the BirdNET Python environment. The model file is the full-precision copy; the BirdNET Analyzer uses a half-precision copy of the same model, so species whose chance is within about 0.005 of the threshold can differ from the Analyzer’s list (in a test at one place, the same 272 species plus 5 borderline ones).</li>
+<li>
+<strong>New <code>processing: species_list_file</code></strong> (and the <code>species_list</code> argument of <code><a href="../reference/pam_clean_detections.html">pam_clean_detections()</a></code>): Stage 4 keeps only the species on this list, a CSV with a <code>scientific_name</code> column or a text file with one name per line. A species on the list or on <code>species_whitelist</code> is kept; the others are removed with the reason “species not on whitelist”. An empty or missing file stops with a message.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0.0" id="pamline-100">pamline 1.0.0<a class="anchor" aria-label="anchor" href="#pamline-100"></a></h2>
 <p>It covers a passive acoustic monitoring project from raw field recordings to data ready for ecological analysis, driven by one YAML configuration file, with 100 exported functions, help-page examples that run on a built-in example project, and a full test suite. From this version on, the configuration keys, function arguments and output files described below are treated as stable: changes that break existing projects will be announced here and kept to major versions.</p>

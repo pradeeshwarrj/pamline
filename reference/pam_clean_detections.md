@@ -6,7 +6,13 @@ in a fixed order and each removed detection is kept with its reason.
 ## Usage
 
 ``` r
-pam_clean_detections(det, pc, thresholds = NULL, seasons = NULL)
+pam_clean_detections(
+  det,
+  pc,
+  thresholds = NULL,
+  seasons = NULL,
+  species_list = NULL
+)
 ```
 
 ## Arguments
@@ -32,6 +38,13 @@ pam_clean_detections(det, pc, thresholds = NULL, seasons = NULL)
 
   Optional data.table with `scientific_name`, `month_start`, `month_end`
   (1-12; start \> end wraps over the year end).
+
+- species_list:
+
+  Optional character vector of species names to keep (for example from
+  [`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md));
+  a species on it or on `pc$species_whitelist` is kept, any other
+  species is removed.
 
 ## Value
 

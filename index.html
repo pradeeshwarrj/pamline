@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,6 +76,8 @@
 <strong>Interactive validation</strong> via Shiny app with precision metrics</li>
 <li>
 <strong>Occupancy detection histories</strong> (1/0 matrices per site per species; occasion length set in the config)</li>
+<li>
+<strong>Species list for your study area</strong> with BirdNET’s location model (latitude, longitude and season, as in the BirdNET Analyzer), used to keep only the species that can occur there when the detections are cleaned</li>
 <li>
 <strong>Activity, richness and diversity</strong> from the detections and the recording effort: species thresholds from validation, activity patterns by hour or season, Hill numbers, species accumulation</li>
 <li>
@@ -508,6 +510,12 @@
 <tr>
 <td>A</td>
 <td>Eco</td>
+<td><code><a href="reference/pam_species_list.html">pam_species_list()</a></code></td>
+<td>Species expected at your study area (latitude, longitude, months) from BirdNET’s location model; set <code>processing: species_list_file</code> to keep only them in Stage 4</td>
+</tr>
+<tr>
+<td>A</td>
+<td>Eco</td>
 <td><code><a href="reference/pam_species_thresholds.html">pam_species_thresholds()</a></code></td>
 <td>One confidence threshold per species from the validation</td>
 </tr>
@@ -731,6 +739,13 @@
 <td><code>species_thresholds_file</code></td>
 <td><code>null</code></td>
 <td>CSV with <code>scientific_name</code> and <code>threshold</code>; see <code><a href="reference/pam_species_thresholds.html">pam_species_thresholds()</a></code>
+</td>
+</tr>
+<tr>
+<td><code>processing</code></td>
+<td><code>species_list_file</code></td>
+<td><code>null</code></td>
+<td>Species to keep: a CSV with <code>scientific_name</code>, or one name per line; see <code><a href="reference/pam_species_list.html">pam_species_list()</a></code>
 </td>
 </tr>
 <tr>
