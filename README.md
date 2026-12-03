@@ -36,6 +36,10 @@ with 500 Hz low-stop filtering, 1-minute memory-safe sub-chunking,
 - **Interactive validation** via Shiny app with precision metrics
 - **Occupancy detection histories** (1/0 matrices per site per species;
   occasion length set in the config)
+- **Species list for your study area** with BirdNET’s location model
+  (latitude, longitude and season, as in the BirdNET Analyzer), used to
+  keep only the species that can occur there when the detections are
+  cleaned
 - **Activity, richness and diversity** from the detections and the
   recording effort: species thresholds from validation, activity
   patterns by hour or season, Hill numbers, species accumulation
@@ -387,6 +391,7 @@ and the details of each function.
 | A | 6 | `pam_build_occupancy()` | Builds detection matrices (occasion length from the config), effort, and site covariates |
 | A | 7 | `pam_count_history()` / `pam_count_histories()` | Counts of one or many species by site and occasion, with effort and covariates |
 | A | 7 | `pam_model_input()` / `pam_define_seasons()` / `pam_check_model_input()` | Input for `unmarked`, `ubms` or `spOccupancy`, for one or many species and seasons, checked before fitting |
+| A | Eco | `pam_species_list()` | Species expected at your study area (latitude, longitude, months) from BirdNET’s location model; set `processing: species_list_file` to keep only them in Stage 4 |
 | A | Eco | `pam_species_thresholds()` | One confidence threshold per species from the validation |
 | A | Eco | `pam_activity()` / `pam_richness()` | Activity patterns (hourly, with smooth kernel density curves) and species richness and diversity from the detections |
 | A | Eco | `pam_activity_grid()` / `pam_plot_heatmap()` | Detections per recorded hour by date and hour, drawn as a heatmap (similar to `birdnet_heatmap()` in birdnetTools) |
@@ -488,6 +493,7 @@ template, see step 3 above).
 | `processing` | `merge_gap_s` | 3 | Gap (seconds) for merging overlapping detections |
 | `processing` | `drop_outside_deployment` | `true` | Remove detections outside deployment windows |
 | `processing` | `species_thresholds_file` | `null` | CSV with `scientific_name` and `threshold`; see `pam_species_thresholds()` |
+| `processing` | `species_list_file` | `null` | Species to keep: a CSV with `scientific_name`, or one name per line; see `pam_species_list()` |
 | `occupancy` | `occasion_length_days` | 1 | Days per occasion; also the default time bin of the Stage 7 and ecological functions |
 | `occupancy` | `min_effort_hours` | 2 | Minimum recording hours in an occasion for it to count as surveyed |
 | `occupancy` | `min_detections` | 10 | Minimum total detections to include a species |

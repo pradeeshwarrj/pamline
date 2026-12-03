@@ -137,6 +137,7 @@ reference:
   - title: "Ecological products"
     desc: "Per-species thresholds and a site, time-bin and species table with recording effort; activity patterns and richness."
     contents:
+      - pam_species_list
       - pam_species_thresholds
       - pam_detection_table
       - pam_activity

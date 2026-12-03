@@ -59,6 +59,9 @@ pam_fwrite_local <- function(dt, path) {
 #'   `threshold`; overrides `min_confidence` for those species.
 #' @param seasons Optional data.table with `scientific_name`, `month_start`,
 #'   `month_end` (1-12; start > end wraps over the year end).
+#' @param species_list Optional character vector of species names to keep (for
+#'   example from [pam_species_list()]); a species on it or on
+#'   `pc$species_whitelist` is kept, any other species is removed.
 #' @return A list: `clean` (one row per event, with `confidence` = maximum,
 #'   `mean_confidence`, `n_windows`), `removed` (rows with `reason`), `steps`
 #'   (rule, n_before, n_removed).
@@ -73,7 +76,7 @@ pam_fwrite_local <- function(dt, path) {
 #' cleaned$removed$reason
 #' as.data.frame(cleaned$clean)[, c("species", "confidence", "n_windows", "start_time", "end_time")]
 #' @export
-pam_clean_detections <- function(det, pc, thresholds = NULL, seasons = NULL) {
+pam_clean_detections <- function(det, pc, thresholds = NULL, seasons = NULL, species_list = NULL) {
   det <- data.table::copy(det)
   acc <- new.env(parent = emptyenv())   # local accumulator (no `<<-`)
   acc$steps <- list(); acc$removed <- list()
@@ -101,7 +104,7 @@ pam_clean_detections <- function(det, pc, thresholds = NULL, seasons = NULL) {
     det <- rule(det, det$in_deployment %in% TRUE, "outside deployment window")
   }
 
-  wl <- unlist(pc$species_whitelist); bl <- unlist(pc$species_blacklist)
+  wl <- unique(c(unlist(pc$species_whitelist), species_list)); bl <- unlist(pc$species_blacklist)
   if (length(wl)) det <- rule(det, pam_match_species(det, wl), "species not on whitelist")
   if (length(bl)) det <- rule(det, !pam_match_species(det, bl), "species on blacklist")
 
@@ -186,7 +189,12 @@ pam_clean_detections <- function(det, pc, thresholds = NULL, seasons = NULL) {
 #' @return A list: `clean`, `removed`, `steps` (see `pam_clean_detections()`).
 #' @details Writes `detections_clean.csv`, `removed_detections.csv` (with the
 #'   reason for each removal) and `processing_steps.csv`. Times are written as
-#'   local-time text. Run with
+#'   local-time text. To keep only the species that can occur in your study
+#'   area, set `processing: species_list_file` to a species list made with
+#'   [pam_species_list()] (or any CSV with a `scientific_name` column, or text file
+#'   with one name per line). A species on that list or on
+#'   `processing: species_whitelist` is kept; the others are removed with the
+#'   reason "species not on whitelist". Run with
 #'   `pam_run_stage("04_process", pam_process_detections, cfg, run_id = "...")`.
 #' @examples
 #' ex <- pam_example_project()
@@ -218,7 +226,16 @@ pam_process_detections <- function(cfg, run_id = cfg$birdnet$run_id) {
   thr <- read_table(pc$species_thresholds_file, c("scientific_name", "threshold"))
   ss <- read_table(pc$species_season_file, c("scientific_name", "month_start", "month_end"))
 
-  res <- pam_clean_detections(det, pc, thresholds = thr, seasons = ss)
+  sl <- NULL
+  if (!is.null(pc$species_list_file)) {
+    sl_path <- pam_resolve_path(pc$species_list_file, root)
+    if (!is.null(sl_path)) {
+      if (!file.exists(sl_path)) rlang::abort(sprintf("File not found: %s", sl_path))
+      sl <- pam_read_species_list_file(sl_path)
+    }
+  }
+
+  res <- pam_clean_detections(det, pc, thresholds = thr, seasons = ss, species_list = sl)
 
   pam_fwrite_local(res$clean, file.path(out_dir, "detections_clean.csv"))
   pam_fwrite_local(res$removed, file.path(out_dir, "removed_detections.csv"))

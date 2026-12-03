@@ -97,6 +97,9 @@ processing:
   min_confidence: 0.5
   species_thresholds_file: null   # CSV with columns: scientific_name, threshold (pam_species_thresholds(cfg, write = TRUE) makes one)
   species_whitelist: []           # names matched against scientific name, common name or species
+  species_list_file: null         # keep only these species: a CSV with a scientific_name column, or a text file with one name per line.
+                                  # pam_species_list(cfg, write = TRUE) makes one for your study area (metadata/species_list.csv).
+                                  # A species on this list or on species_whitelist is kept
   species_blacklist: []
   date_range: []                  # e.g. ["2026-03-26", "2026-04-20"] ; empty = no limit
   species_season_file: null       # CSV with columns: scientific_name, month_start, month_end (1-12)
