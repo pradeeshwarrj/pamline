@@ -26,6 +26,13 @@ optional lines that start with a backslash (an Audacity label track).}
 needs a column mapping, see \code{\link[=pam_label_read]{pam_label_read()}}.}
 }
 }
+\details{
+This is a standalone tool for building training data for a custom BirdNET
+classifier. It is not a workflow stage and no workflow function calls it. Use
+\code{\link[=pam_label_app]{pam_label_app()}} or \code{\link[=pam_label_read]{pam_label_read()}} to get annotations, \code{\link[=pam_label_clips]{pam_label_clips()}} to cut
+them into one folder of clips per label, \code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}} to check that
+folder, and \code{\link[=pam_birdnet_train]{pam_birdnet_train()}} or \code{\link[=pam_train_app]{pam_train_app()}} to train.
+}
 \examples{
 f <- tempfile(fileext = ".txt")
 writeLines(c("1.0\t2.5\tGreat Tit", "3.0\t4.0\tBlackbird"), f)

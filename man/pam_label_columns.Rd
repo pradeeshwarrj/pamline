@@ -12,10 +12,17 @@ pam_label_columns()
 \description{
 Every annotation workflow in pamline (Raven selection tables, Audacity
 label tracks, generic spreadsheets) is converted into one canonical table
-with the columns returned by \code{pam_label_columns()}. One row is one labelled
+with the columns returned by \code{pam_label_columns()}. One row is one labeled
 sound: a time span in seconds (\code{start_s}, \code{end_s}) in a recording (\code{file}),
 optionally bounded in frequency (\code{low_hz}, \code{high_hz}), with the species
 and descriptive fields.
+}
+\details{
+This is a standalone tool for building training data for a custom BirdNET
+classifier. It is not a workflow stage and no workflow function calls it. Use
+\code{\link[=pam_label_app]{pam_label_app()}} or \code{\link[=pam_label_read]{pam_label_read()}} to get annotations, \code{\link[=pam_label_clips]{pam_label_clips()}} to cut
+them into one folder of clips per label, \code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}} to check that
+folder, and \code{\link[=pam_birdnet_train]{pam_birdnet_train()}} or \code{\link[=pam_train_app]{pam_train_app()}} to train.
 }
 \examples{
 pam_label_columns()

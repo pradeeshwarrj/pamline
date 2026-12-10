@@ -172,12 +172,27 @@ reference:
       - pam_export_darwincore
       - pam_validate_datapackage
 
-  - title: "Standalone tool — BirdNET model training (not a workflow stage)"
+  - title: "Custom classifier: annotate, export clips, train"
     desc: >
-      Train your own BirdNET classifier from R or in a point-and-click app.
-      Nothing in the workflow calls these functions; the trained model is used
-      by pointing the `birdnet:` section of the config at it.
+      A standalone tool, not a workflow stage: nothing in the workflow calls
+      these functions. Annotate recordings in an app or import Raven and
+      Audacity tables, cut the labelled sounds into one folder of clips per
+      label, then train your own BirdNET classifier on that folder, from R or
+      in a point-and-click app. The trained model is used by pointing the
+      `birdnet:` section of the config at it.
     contents:
+      - pam_label_app
+      - pam_label_read
+      - pam_label_write
+      - pam_label_detect_format
+      - pam_label_check
+      - pam_label_table
+      - pam_label_columns
+      - pam_label_merge
+      - pam_label_summary
+      - pam_label_class_name
+      - pam_label_windows
+      - pam_label_clips
       - pam_train_app
       - pam_birdnet_train_prepare
       - pam_birdnet_train
@@ -192,23 +207,6 @@ reference:
       - pam_birdnet_models
       - pam_birdnet_cleanup
       - pam_birdnet_benchmark
-
-  - title: "Annotation tables (labels)"
-    contents:
-      - pam_label_table
-      - pam_label_columns
-      - pam_label_read
-      - pam_label_write
-      - pam_label_detect_format
-      - pam_label_check
-      - pam_label_merge
-      - pam_label_summary
-      - pam_label_class_name
-      - pam_label_windows
-      - pam_label_clips
-      - pam_label_species_variants
-      - pam_label_species_template
-      - pam_label_rename
 
   - title: "Utilities"
     contents:

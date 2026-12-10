@@ -55,7 +55,7 @@ pam_label_union_len <- function(s, e) {
 #'
 #' **Annotation mode** (default). Annotations of the same species that are
 #' less than `merge_gap_s` apart form a group. A group that fits in `clip_s`
-#' gets one window of `clip_s` centred on it; at the start or end of a
+#' gets one window of `clip_s` centered on it; at the start or end of a
 #' recording the window is shifted inward, so it never runs past the file. A
 #' longer group is split into consecutive windows that start every
 #' `clip_s - overlap_s` seconds. A window is kept only if at least
@@ -80,6 +80,12 @@ pam_label_union_len <- function(s, e) {
 #' annotation (of any species) are returned with class `"noise"`. The choice is
 #' reproducible with `seed`.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param tbl An annotation table, see [pam_label_table()].
 #' @param durations Recording lengths in seconds: a named numeric vector
 #'   (names are file names) or a data frame with `file` and `duration_s`.
@@ -330,7 +336,7 @@ pam_label_clip_stem <- function(file) {
   substr(s, 1L, 80L)
 }
 
-#' Cut labelled clips for BirdNET training
+#' Cut labeled clips for BirdNET training
 #'
 #' Turns annotation tables and their recordings into a training folder: each
 #' annotated sound is cut to a fixed-length clip and saved in a folder named
@@ -339,7 +345,7 @@ pam_label_clip_stem <- function(file) {
 #'
 #' Windows are planned by [pam_label_windows()] (see there for the window
 #' rules, `mode`, noise and several-species handling). Clips are written
-#' straight into one sub-folder per label, as in Spectrolipi:
+#' straight into one sub-folder per label:
 #' `<out_dir>/<label>/<recording>_<start_ms>_<id8>.<ext>`. The label is the
 #' text of the table's species/label column (common name, or scientific name
 #' where there is only that), exactly as written, only trimmed and made safe
@@ -365,6 +371,12 @@ pam_label_clip_stem <- function(file) {
 #' audio is only accurate to tens of milliseconds, so those clips can be off by
 #' that much. Output is 16-bit; stereo is mixed to mono unless `mono = FALSE`.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param annotations An annotation table (see [pam_label_table()]) or the path
 #'   of an annotation file, read with [pam_label_read()].
 #' @param audio_dir Folder with the recordings (searched recursively; names are
@@ -401,7 +413,7 @@ pam_label_clip_stem <- function(file) {
 #'   [pam_birdnet_train_prepare()] on `out_dir`, `NULL` for a dry
 #'   run), `out_dir` and `test_dir`.
 #' @seealso [pam_label_windows()], [pam_label_read()],
-#'   [pam_birdnet_train_prepare()]
+#'   [pam_birdnet_train_prepare()], [pam_train_app()]
 #' @examples
 #' dir <- file.path(tempdir(), "clips_demo")
 #' dir.create(file.path(dir, "audio"), recursive = TRUE, showWarnings = FALSE)

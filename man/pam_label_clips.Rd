@@ -2,7 +2,7 @@
 % Please edit documentation in R/label_clips.R
 \name{pam_label_clips}
 \alias{pam_label_clips}
-\title{Cut labelled clips for BirdNET training}
+\title{Cut labeled clips for BirdNET training}
 \usage{
 pam_label_clips(
   annotations,
@@ -92,7 +92,7 @@ after its species, the layout \code{birdnet-train} and
 \details{
 Windows are planned by \code{\link[=pam_label_windows]{pam_label_windows()}} (see there for the window
 rules, \code{mode}, noise and several-species handling). Clips are written
-straight into one sub-folder per label, as in Spectrolipi:
+straight into one sub-folder per label:
 \verb{<out_dir>/<label>/<recording>_<start_ms>_<id8>.<ext>}. The label is the
 text of the table's species/label column (common name, or scientific name
 where there is only that), exactly as written, only trimmed and made safe
@@ -117,6 +117,12 @@ Clips of WAV recordings are cut sample-exactly. For flac, mp3, ogg and m4a
 the audio is decoded with av and trimmed afterwards; seeking in compressed
 audio is only accurate to tens of milliseconds, so those clips can be off by
 that much. Output is 16-bit; stereo is mixed to mono unless \code{mono = FALSE}.
+
+This is a standalone tool for building training data for a custom BirdNET
+classifier. It is not a workflow stage and no workflow function calls it. Use
+\code{\link[=pam_label_app]{pam_label_app()}} or \code{\link[=pam_label_read]{pam_label_read()}} to get annotations, \code{\link[=pam_label_clips]{pam_label_clips()}} to cut
+them into one folder of clips per label, \code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}} to check that
+folder, and \code{\link[=pam_birdnet_train]{pam_birdnet_train()}} or \code{\link[=pam_train_app]{pam_train_app()}} to train.
 }
 \examples{
 dir <- file.path(tempdir(), "clips_demo")
@@ -136,5 +142,5 @@ list.files(file.path(dir, "training"), recursive = TRUE)
 }
 \seealso{
 \code{\link[=pam_label_windows]{pam_label_windows()}}, \code{\link[=pam_label_read]{pam_label_read()}},
-\code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}}
+\code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}}, \code{\link[=pam_train_app]{pam_train_app()}}
 }

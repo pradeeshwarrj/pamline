@@ -2,11 +2,17 @@
 #'
 #' Every annotation workflow in pamline (Raven selection tables, Audacity
 #' label tracks, generic spreadsheets) is converted into one canonical table
-#' with the columns returned by `pam_label_columns()`. One row is one labelled
+#' with the columns returned by `pam_label_columns()`. One row is one labeled
 #' sound: a time span in seconds (`start_s`, `end_s`) in a recording (`file`),
 #' optionally bounded in frequency (`low_hz`, `high_hz`), with the species
 #' and descriptive fields.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @return `pam_label_columns()` returns the canonical column names, in order.
 #' @examples
 #' pam_label_columns()
@@ -87,8 +93,14 @@ pam_label_make_ids <- function(dt) {
 #'
 #' Ids that are already present are kept. New ids are a hash of the file,
 #' times, frequencies and species names, so re-importing the same annotations
-#' gives the same ids and `pam_label_merge()` can recognise them.
+#' gives the same ids and `pam_label_merge()` can recognize them.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param x A data frame or data.table, or `NULL` for an empty table.
 #' @return A [data.table::data.table] with the columns of
 #'   `pam_label_columns()` followed by any extra columns.
@@ -206,6 +218,12 @@ pam_label_match_audio <- function(files, idx) {
 #' `audio_dir` that have no annotation at all (`INFO`). File names are
 #' matched to audio case-insensitively and without the extension.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param tbl An annotation table, see [pam_label_table()].
 #' @param audio_dir Optional folder with the recordings (searched
 #'   recursively). Enables the missing-file and unmatched-audio checks.
@@ -311,6 +329,12 @@ pam_label_check <- function(tbl, audio_dir = NULL, durations = NULL, species = N
 #' alone (its old rows are dropped), and recordings that are not in `new` are
 #' kept. Merging never touches audio files.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param existing An annotation table, see [pam_label_table()].
 #' @param new An annotation table with new or revised annotations.
 #' @param mode `"merge"` (default) or `"replace"`, see Details.
@@ -337,15 +361,21 @@ pam_label_merge <- function(existing, new, mode = c("merge", "replace")) {
   pam_label_table(out)
 }
 
-#' Summarise an annotation table
+#' Summarize an annotation table
 #'
 #' Counts annotations per species and per recording.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param tbl An annotation table, see [pam_label_table()].
 #' @return A list with two data.tables: `by_species` (`species`, `n`,
 #'   `n_files`, `total_s`, the summed annotated time) and `by_file` (`file`,
 #'   `n`, `n_species`). The species name is `common_name`, or
-#'   `scientific_name` where there is no common name, or `"(unlabelled)"`.
+#'   `scientific_name` where there is no common name, or `"(unlabeled)"`.
 #' @examples
 #' tbl <- pam_label_table(data.frame(
 #'   file = c("a.wav", "a.wav", "b.wav"), start_s = c(1, 5, 2),
@@ -356,7 +386,7 @@ pam_label_merge <- function(existing, new, mode = c("merge", "replace")) {
 pam_label_summary <- function(tbl) {
   tbl <- pam_label_table(tbl)
   sp <- ifelse(!is.na(tbl$common_name), tbl$common_name,
-               ifelse(!is.na(tbl$scientific_name), tbl$scientific_name, "(unlabelled)"))
+               ifelse(!is.na(tbl$scientific_name), tbl$scientific_name, "(unlabeled)"))
   fl <- ifelse(is.na(tbl$file), "(no file)", tbl$file)
   dur <- tbl$end_s - tbl$start_s
   d <- data.table::data.table(species = sp, file = fl, dur = dur)
@@ -378,6 +408,12 @@ pam_label_summary <- function(tbl) {
 #' characters. Underscores inside a name become spaces, because the underscore
 #' joins the scientific and common name.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param common Common name (character vector).
 #' @param scientific Scientific name (character vector).
 #' @param style `"scientific_common"` (default, `Genus species_Common name`),

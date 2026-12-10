@@ -73,7 +73,7 @@ result can be inspected or tested.
 \details{
 \strong{Annotation mode} (default). Annotations of the same species that are
 less than \code{merge_gap_s} apart form a group. A group that fits in \code{clip_s}
-gets one window of \code{clip_s} centred on it; at the start or end of a
+gets one window of \code{clip_s} centered on it; at the start or end of a
 recording the window is shifted inward, so it never runs past the file. A
 longer group is split into consecutive windows that start every
 \code{clip_s - overlap_s} seconds. A window is kept only if at least
@@ -97,6 +97,12 @@ two species gives a window for each (\code{multi_species = "each"}). With
 per complete recording that stay at least \code{noise_margin_s} away from every
 annotation (of any species) are returned with class \code{"noise"}. The choice is
 reproducible with \code{seed}.
+
+This is a standalone tool for building training data for a custom BirdNET
+classifier. It is not a workflow stage and no workflow function calls it. Use
+\code{\link[=pam_label_app]{pam_label_app()}} or \code{\link[=pam_label_read]{pam_label_read()}} to get annotations, \code{\link[=pam_label_clips]{pam_label_clips()}} to cut
+them into one folder of clips per label, \code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}} to check that
+folder, and \code{\link[=pam_birdnet_train]{pam_birdnet_train()}} or \code{\link[=pam_train_app]{pam_train_app()}} to train.
 }
 \examples{
 tbl <- pam_label_table(data.frame(

@@ -144,6 +144,12 @@ pam_label_stem_from_table <- function(path) {
 #'     needs a column mapping, see [pam_label_read()].}
 #' }
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param path Path to the annotation file.
 #' @return A list with `format` (one of the four names above) and `reason`
 #'   (a short sentence saying why).
@@ -193,7 +199,7 @@ pam_label_detect_format <- function(path) {
 #' `.selections` or `.Table.1.selections` ending removed. A column called
 #' `common_name`, `species`, `annotation` or `label` (first one found) becomes
 #' `common_name`; `confidence` or `score` becomes `confidence`; `remarks`,
-#' `notes` or `comments` becomes `notes`. Columns that are not recognised are
+#' `notes` or `comments` becomes `notes`. Columns that are not recognized are
 #' kept after the canonical columns.
 #'
 #' **Audacity** label tracks have lines of start, end and label. A line that
@@ -213,6 +219,12 @@ pam_label_detect_format <- function(path) {
 #' A matched row gets the audio path relative to `audio_dir`. A row with no
 #' matching recording is kept and flagged.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param path Path to the annotation file.
 #' @param format `NULL` (detect it, see [pam_label_detect_format()]) or one of
 #'   `"raven"`, `"audacity"`, `"csv"` (generic), `"textgrid"`.
@@ -510,6 +522,12 @@ pam_label_clean_text <- function(dt) {
 #'   **unverified** against every Audacity version.
 #' * `"csv"`: a comma-separated copy of the table.
 #'
+#'
+#' @details This is a standalone tool for building training data for a custom BirdNET
+#'   classifier. It is not a workflow stage and no workflow function calls it. Use
+#'   [pam_label_app()] or [pam_label_read()] to get annotations, [pam_label_clips()] to cut
+#'   them into one folder of clips per label, [pam_birdnet_train_prepare()] to check that
+#'   folder, and [pam_birdnet_train()] or [pam_train_app()] to train.
 #' @param tbl An annotation table, see [pam_label_table()].
 #' @param path Output file. A folder for `format = "audacity"`, and for the
 #'   other formats when `by_file = TRUE`.

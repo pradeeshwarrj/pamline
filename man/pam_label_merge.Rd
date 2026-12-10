@@ -25,6 +25,12 @@ is already present replaces that row, and other new rows are added. With
 \code{mode = "replace"} every recording that appears in \code{new} is taken from \code{new}
 alone (its old rows are dropped), and recordings that are not in \code{new} are
 kept. Merging never touches audio files.
+
+This is a standalone tool for building training data for a custom BirdNET
+classifier. It is not a workflow stage and no workflow function calls it. Use
+\code{\link[=pam_label_app]{pam_label_app()}} or \code{\link[=pam_label_read]{pam_label_read()}} to get annotations, \code{\link[=pam_label_clips]{pam_label_clips()}} to cut
+them into one folder of clips per label, \code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}} to check that
+folder, and \code{\link[=pam_birdnet_train]{pam_birdnet_train()}} or \code{\link[=pam_train_app]{pam_train_app()}} to train.
 }
 \examples{
 old <- pam_label_table(data.frame(file = "a.wav", start_s = 1, end_s = 2,

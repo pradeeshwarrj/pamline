@@ -448,6 +448,8 @@ pam_train_parse_metrics <- function(text) {
 #' \dontrun{
 #' pam_birdnet_train_prepare("E:/training_clips")
 #' }
+#' @seealso [pam_label_app()] and [pam_label_clips()] make the labelled clips this tool
+#'   trains on (one folder of clips per label).
 #' @export
 pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) {
   if (!dir.exists(data_dir)) rlang::abort(sprintf("Training folder not found: %s", data_dir))
@@ -576,6 +578,8 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 #' @references Kahl, S., Wood, C. M., Eibl, M. and Klinck, H. (2021). BirdNET: A deep
 #'   learning solution for avian diversity monitoring. *Ecological Informatics*, 61,
 #'   101236. \doi{10.1016/j.ecoinf.2021.101236}
+#' @seealso [pam_label_app()] and [pam_label_clips()] make the labelled clips this tool
+#'   trains on (one folder of clips per label).
 #' @export
 pam_birdnet_train <- function(data_dir, output, params = list(), test_data = NULL,
                               load_params = NULL, cache_mode = NULL, cache_file = NULL,
@@ -849,6 +853,8 @@ pam_train_finish <- function(plan, status, elapsed, log_dir = NULL, quiet = FALS
 #' rep5 <- pam_birdnet_train_repeat("E:/clips", "E:/models/Check", n = 5)
 #' rep5$summary
 #' }
+#' @seealso [pam_label_app()] and [pam_label_clips()] make the labelled clips this tool
+#'   trains on (one folder of clips per label).
 #' @export
 pam_birdnet_train_repeat <- function(data_dir, output, n = 5L, params = list(), ...) {
   n <- as.integer(n)

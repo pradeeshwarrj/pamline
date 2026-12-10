@@ -34,6 +34,13 @@ and so on) get a trailing underscore and the result is cut to \code{max_chars}
 characters. Underscores inside a name become spaces, because the underscore
 joins the scientific and common name.
 }
+\details{
+This is a standalone tool for building training data for a custom BirdNET
+classifier. It is not a workflow stage and no workflow function calls it. Use
+\code{\link[=pam_label_app]{pam_label_app()}} or \code{\link[=pam_label_read]{pam_label_read()}} to get annotations, \code{\link[=pam_label_clips]{pam_label_clips()}} to cut
+them into one folder of clips per label, \code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}} to check that
+folder, and \code{\link[=pam_birdnet_train]{pam_birdnet_train()}} or \code{\link[=pam_train_app]{pam_train_app()}} to train.
+}
 \examples{
 pam_label_class_name("Common Chaffinch", "Fringilla coelebs")
 pam_label_class_name("Great Tit", "Parus major", style = "common")

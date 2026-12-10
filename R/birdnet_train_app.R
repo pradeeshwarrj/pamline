@@ -42,6 +42,8 @@
 #' \dontrun{
 #' pam_train_app(data_dir = "E:/clips", output_dir = "E:/models", lang = "en")
 #' }
+#' @seealso [pam_label_app()] and [pam_label_clips()] make the labelled clips this tool
+#'   trains on (one folder of clips per label).
 #' @export
 pam_train_app <- function(cfg = NULL, data_dir = NULL, output_dir = NULL, lang = NULL,
                           envdir = pam_birdnet_env_dir("training")) {

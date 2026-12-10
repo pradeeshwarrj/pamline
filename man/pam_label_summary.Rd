@@ -2,7 +2,7 @@
 % Please edit documentation in R/label_table.R
 \name{pam_label_summary}
 \alias{pam_label_summary}
-\title{Summarise an annotation table}
+\title{Summarize an annotation table}
 \usage{
 pam_label_summary(tbl)
 }
@@ -13,10 +13,17 @@ pam_label_summary(tbl)
 A list with two data.tables: \code{by_species} (\code{species}, \code{n},
 \code{n_files}, \code{total_s}, the summed annotated time) and \code{by_file} (\code{file},
 \code{n}, \code{n_species}). The species name is \code{common_name}, or
-\code{scientific_name} where there is no common name, or \code{"(unlabelled)"}.
+\code{scientific_name} where there is no common name, or \code{"(unlabeled)"}.
 }
 \description{
 Counts annotations per species and per recording.
+}
+\details{
+This is a standalone tool for building training data for a custom BirdNET
+classifier. It is not a workflow stage and no workflow function calls it. Use
+\code{\link[=pam_label_app]{pam_label_app()}} or \code{\link[=pam_label_read]{pam_label_read()}} to get annotations, \code{\link[=pam_label_clips]{pam_label_clips()}} to cut
+them into one folder of clips per label, \code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}} to check that
+folder, and \code{\link[=pam_birdnet_train]{pam_birdnet_train()}} or \code{\link[=pam_train_app]{pam_train_app()}} to train.
 }
 \examples{
 tbl <- pam_label_table(data.frame(

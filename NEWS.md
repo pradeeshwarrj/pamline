@@ -1,3 +1,12 @@
+# pamline (development version)
+
+## New features
+
+* **New `pam_label_app()`**, a Shiny app for annotating recordings on a spectrogram. Draw a box around a sound, set its species, scientific name, sound type, sex, life stage, confidence and notes, and move, resize, select and edit boxes singly or several at once. The time axis is in seconds (minutes and seconds once past a minute) and the frequency axis in kHz, with a tag on every box. You can zoom and scroll in time and frequency, undo and redo up to 100 changes, use keyboard shortcuts, and play the view or the selected box. Work is saved as you go and resumes from the project folder. It imports and exports Raven, Audacity and CSV, and *Export clips for training* shows the number of clips per label before it cuts them.
+* **New annotation-table functions.** `pam_label_table()` is the one table all formats are converted to. `pam_label_read()` reads Raven selection tables (including `Begin File` and `File Offset (s)`), Audacity label tracks and CSV files given a column mapping; it keeps every row and reports problems and recordings it cannot find. `pam_label_write()` writes Raven, Audacity or CSV. `pam_label_check()`, `pam_label_merge()`, `pam_label_summary()`, `pam_label_class_name()`, `pam_label_detect_format()` and `pam_label_columns()` check, combine and describe tables. The frequency lines of Audacity label tracks follow Audacity's documented format and are not verified against every Audacity version.
+* **New `pam_label_clips()`**, with `pam_label_windows()` for the planning step, cuts labeled sounds into one folder of clips per label, the layout the training tool needs. Windows are centered on the annotation and kept inside the recording; long annotations are cut into consecutive windows and close annotations of one species are merged, or whole recordings can be cut into tiles. Clips are 16-bit WAV or FLAC, sample-exact for WAV, with a manifest, optional background clips from fully annotated recordings, an optional held-out test folder, a dry run, and a choice of what to do with clips that already exist. The folder of each clip is the label exactly as written in the table.
+* **A standalone tool.** Like model training, the labeling tools are not a workflow stage: no workflow function calls them, and the config file has no section for them. `pam_train_app()`, `pam_birdnet_train_prepare()` and `pam_birdnet_train()` train on the folder they make.
+
 # pamline 1.1.0
 
 ## Species list for a study area

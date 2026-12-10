@@ -50,7 +50,7 @@ from \code{file}, or from the name of the table with a \verb{_selections},
 \code{.selections} or \code{.Table.1.selections} ending removed. A column called
 \code{common_name}, \code{species}, \code{annotation} or \code{label} (first one found) becomes
 \code{common_name}; \code{confidence} or \code{score} becomes \code{confidence}; \code{remarks},
-\code{notes} or \code{comments} becomes \code{notes}. Columns that are not recognised are
+\code{notes} or \code{comments} becomes \code{notes}. Columns that are not recognized are
 kept after the canonical columns.
 
 \strong{Audacity} label tracks have lines of start, end and label. A line that
@@ -69,6 +69,12 @@ Annotations are matched to recordings by file name when \code{audio_dir} is
 given: case-insensitive, extension optional, folders searched recursively.
 A matched row gets the audio path relative to \code{audio_dir}. A row with no
 matching recording is kept and flagged.
+
+This is a standalone tool for building training data for a custom BirdNET
+classifier. It is not a workflow stage and no workflow function calls it. Use
+\code{\link[=pam_label_app]{pam_label_app()}} or \code{\link[=pam_label_read]{pam_label_read()}} to get annotations, \code{\link[=pam_label_clips]{pam_label_clips()}} to cut
+them into one folder of clips per label, \code{\link[=pam_birdnet_train_prepare]{pam_birdnet_train_prepare()}} to check that
+folder, and \code{\link[=pam_birdnet_train]{pam_birdnet_train()}} or \code{\link[=pam_train_app]{pam_train_app()}} to train.
 }
 \examples{
 f <- file.path(tempdir(), "rec1_selections.txt")

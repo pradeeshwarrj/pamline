@@ -108,3 +108,7 @@ Kahl, S., Wood, C. M., Eibl, M. and Klinck, H. (2021). BirdNET: A deep
 learning solution for avian diversity monitoring. \emph{Ecological Informatics}, 61,
 101236. \doi{10.1016/j.ecoinf.2021.101236}
 }
+\seealso{
+\code{\link[=pam_label_app]{pam_label_app()}} and \code{\link[=pam_label_clips]{pam_label_clips()}} make the labelled clips this tool
+trains on (one folder of clips per label).
+}
