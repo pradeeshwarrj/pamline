@@ -341,7 +341,7 @@ pam_label_clip_stem <- function(file) {
 #' Turns annotation tables and their recordings into a training folder: each
 #' annotated sound is cut to a fixed-length clip and saved in a folder named
 #' after its species, the layout `birdnet-train` and
-#' [pam_birdnet_train_train()] expect. Original recordings are only read.
+#' [pam_birdnet_train()] expect. Original recordings are only read.
 #'
 #' Windows are planned by [pam_label_windows()] (see there for the window
 #' rules, `mode`, noise and several-species handling). Clips are written

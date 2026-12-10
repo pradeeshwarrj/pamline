@@ -243,7 +243,9 @@ pam_label_detect_format <- function(path) {
 #' @examples
 #' f <- file.path(tempdir(), "rec1_selections.txt")
 #' writeLines(c(
-#'   "Selection\tView\tChannel\tBegin Time (s)\tEnd Time (s)\tLow Freq (Hz)\tHigh Freq (Hz)\tcommon_name\tconfidence\tremarks",
+#'   paste(c("Selection", "View", "Channel", "Begin Time (s)", "End Time (s)",
+#'           "Low Freq (Hz)", "High Freq (Hz)", "common_name", "confidence", "remarks"),
+#'         collapse = "\t"),
 #'   "1\tSpectrogram 1\t1\t1.5\t2.4\t2000\t6000\tGreat Tit\t0.9\tclear",
 #'   "2\tSpectrogram 1\t1\t7.0\t8.1\t1500\t4000\tBlackbird\t0.8\t"
 #' ), f)

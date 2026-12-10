@@ -87,7 +87,7 @@ run), \code{out_dir} and \code{test_dir}.
 Turns annotation tables and their recordings into a training folder: each
 annotated sound is cut to a fixed-length clip and saved in a folder named
 after its species, the layout \code{birdnet-train} and
-\code{\link[=pam_birdnet_train_train]{pam_birdnet_train_train()}} expect. Original recordings are only read.
+\code{\link[=pam_birdnet_train]{pam_birdnet_train()}} expect. Original recordings are only read.
 }
 \details{
 Windows are planned by \code{\link[=pam_label_windows]{pam_label_windows()}} (see there for the window
