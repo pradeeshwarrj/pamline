@@ -34,5 +34,5 @@ utils::globalVariables(c(
   "stratum_size", "suff_effort", "sufficient", "thr_species", "threshold", "threshold_used",
   "time_str", "total_effort_hours", "tp", "tn", "true_species", "truncated", "valid_name",
   "value", "value.var", "verdict", "verified", "weight", "x.confidence", "x.deployment_id",
-  "x.latitude", "x.longitude", "x.recorder", "x.scientific_name"
+  "x.latitude", "x.longitude", "x.recorder", "x.scientific_name", "dur", "file"
 ))

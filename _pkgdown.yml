@@ -193,6 +193,23 @@ reference:
       - pam_birdnet_cleanup
       - pam_birdnet_benchmark
 
+  - title: "Annotation tables (labels)"
+    contents:
+      - pam_label_table
+      - pam_label_columns
+      - pam_label_read
+      - pam_label_write
+      - pam_label_detect_format
+      - pam_label_check
+      - pam_label_merge
+      - pam_label_summary
+      - pam_label_class_name
+      - pam_label_windows
+      - pam_label_clips
+      - pam_label_species_variants
+      - pam_label_species_template
+      - pam_label_rename
+
   - title: "Utilities"
     contents:
       - pam_audio_history
