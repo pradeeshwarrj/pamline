@@ -50,6 +50,10 @@ with 500 Hz low-stop filtering, 1-minute memory-safe sub-chunking,
 - **Standalone BirdNET training tool** (separate from the workflow):
   train your own classifier from R or in a point-and-click app, with
   per-class test results
+- **Standalone labeling tool for BirdNET training** (separate from the
+  workflow): annotate recordings on a spectrogram, import Raven or
+  Audacity tables, and cut one folder of clips per label for the
+  training tool
 - **Ecoacoustic Soundscape Indices** Dynamic computation of ACI, ADI,
   AEve, Bio, H, M, and NDSI.
 - **Soundscape Visualizations & HTML Reports** 24-hour diel profiles,
@@ -428,6 +432,30 @@ GPU. The app shows live progress and learning curves, per-class test
 results, earlier runs, a light and dark theme, and the `birdnet:` config
 lines for the new model. To use the model, set `birdnet$model_dir` and
 `birdnet$classifier_name` in your config.
+
+## Labeling recordings for training (standalone tool)
+
+Like the training tool, labeling is **separate from the workflow**: it is
+not a pipeline stage, and it is used only to make the training folder for
+the BirdNET training tool above. Annotate in the app, or import tables you
+already have, then cut clips into one folder per label.
+
+``` r
+# Point-and-click: draw boxes on the spectrogram, set species, export clips
+pamline::pam_label_app(folder = "E:/recordings", out_dir = "E:/label_project")
+
+# Or from code: tables from Raven or Audacity plus the audio
+tbl <- pamline::pam_label_read("E:/tables/rec1_selections.txt", audio_dir = "E:/recordings")
+pamline::pam_label_check(tbl, audio_dir = "E:/recordings")
+res <- pamline::pam_label_clips(tbl, audio_dir = "E:/recordings", out_dir = "E:/clips")
+
+# The clips folder is the training folder
+pamline::pam_train_app(data_dir = "E:/clips")
+```
+
+Each annotated sound is cut to a fixed-length clip and saved in a folder
+named after its label, the layout BirdNET-Analyzer expects. Original
+recordings are never changed.
 
 ## Outputs
 

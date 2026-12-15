@@ -308,3 +308,145 @@ gt_spec_alt: Spectrogram of the segment
 gt_err_empty: 'Pick the species you hear, or tick "No species from the list audible"'
 gt_err_conflict: 'You ticked "No species from the list audible" but also picked species. Fix one of them.'
 gt_all_done: All segments annotated
+
+# ---- pam_label_app(): annotation app (lab_ keys) ----
+lab_title: Label recordings
+lab_out_dir: Project folder (annotations and settings are saved here)
+lab_drop_hint: 'Drop recordings here (wav, flac, mp3, ogg, m4a) or click to choose'
+lab_browse_files: Browse files
+lab_browse_folder: Browse folder
+lab_recordings: Recordings
+lab_no_recordings: No recordings yet. Drop files above, or use Browse.
+lab_boxes_n: '%d boxes'
+lab_missing: file not found
+lab_mark_done: Mark as fully annotated
+lab_unmark_done: Fully annotated (click to undo)
+lab_done_hint: A fully annotated recording can supply background (noise) clips.
+lab_mode: Mode
+lab_mode_draw: Draw
+lab_mode_select: Select
+lab_window_s: Window (s)
+lab_nfft: FFT size
+lab_max_hz: Top frequency (Hz)
+lab_palette: Colors
+lab_pal_viridis: Color
+lab_pal_grey: Gray
+lab_contrast: Contrast (dB)
+lab_gain: Gain (dB)
+lab_prev: Previous window
+lab_next: Next window
+lab_window_of: 'Window %d of %d'
+lab_play_window: Play window
+lab_play_box: Play box
+lab_boxes: Boxes in this recording
+lab_col_n: '#'
+lab_col_start: Begin (s)
+lab_col_end: End (s)
+lab_col_low: Low (Hz)
+lab_col_high: High (Hz)
+lab_col_species: Species
+lab_no_boxes: No boxes yet. Draw one on the spectrogram.
+lab_editor: Selected box
+lab_no_selection: Select a box on the spectrogram or in the table to edit it.
+lab_species: Species or label
+lab_sound_type: Sound type
+lab_sex: Sex
+lab_life_stage: Life stage
+lab_confidence: Confidence (0 to 1)
+lab_notes: Notes
+lab_save: Save changes
+lab_delete: Delete box
+lab_undo: Undo last change
+lab_import: Import annotations
+lab_import_hint: Raven selection tables, Audacity labels or CSV files.
+lab_import_title: Import report
+lab_import_rows: '%d rows read, %d with a problem.'
+lab_import_unmatched: 'No loaded recording matches: %s'
+lab_import_merge: Merge with current boxes
+lab_import_replace: Replace the boxes of these recordings
+lab_import_apply: Import
+lab_import_failed: 'Could not read %s: %s'
+lab_export: Export
+lab_export_format: Format
+lab_exp_raven_file: Raven, one table per recording
+lab_exp_raven_all: Raven, one combined table
+lab_exp_audacity: Audacity labels
+lab_exp_csv: CSV
+lab_export_now: Export
+lab_exported: 'Exported to %s'
+lab_clips: Export clips for training
+lab_clips_mode: What to cut
+lab_clips_mode_annotation: Around each annotation
+lab_clips_mode_tile: Whole recordings in tiles (fully annotated recordings only)
+lab_clips_len: Clip length (s)
+lab_clips_naming: Folder names
+lab_naming_label: The label as written
+lab_naming_scientific_common: Scientific name_Common name
+lab_naming_scientific: Scientific name
+lab_naming_common: Common name
+lab_clips_noise: Add background (noise) clips from fully annotated recordings
+lab_clips_test: Share of recordings held out as a test set
+lab_clips_out: Clips folder
+lab_clips_preview: Preview
+lab_clips_run: Cut clips
+lab_clips_preview_n: '%d clips in %d label folders (%d rows skipped).'
+lab_clips_done: '%d clips written to %s.'
+lab_clips_issues: 'Training check: %s'
+lab_clips_ok: 'Training check: no problems found.'
+lab_clips_need_out: Choose a clips folder first.
+lab_clips_col_label: Label folder
+lab_clips_col_set: Set
+lab_clips_col_n: Clips
+lab_saved: Saved
+lab_need_out_dir: Choose a project folder first, so your work can be saved.
+lab_unsupported: 'Not an audio file this app can open: %s'
+lab_close: Close
+lab_name_in_use: 'Another recording already has the name %s'
+lab_invalid_box: Begin must be before end.
+lab_display_settings: Display settings
+lab_mode_zoom: Zoom
+lab_shortcuts: Shortcuts
+lab_zoom_time: 'Time:'
+lab_zoom_freq: 'Frequency:'
+lab_zoom_reset: Reset
+lab_scroll_time: Scroll through the recording
+lab_scroll_freq: Scroll through the frequencies
+lab_view_range: '%s to %s s of %s s'
+lab_redo: Redo
+lab_sci_name: Scientific name
+lab_col_sci: Scientific name
+lab_multi_hint: '%d boxes selected. Filled-in fields are applied to all of them.'
+lab_sc_1: 'D|Draw mode'
+lab_sc_2: 'S|Select mode'
+lab_sc_3: 'Z|Zoom mode (drag a rectangle to zoom to it)'
+lab_sc_4: 'Space|Play or pause what is in view'
+lab_sc_5: 'P|Play the selected box'
+lab_sc_6: 'Delete or Backspace|Delete the selected boxes'
+lab_sc_7: 'Ctrl+Z|Undo'
+lab_sc_8: 'Ctrl+Y or Ctrl+Shift+Z|Redo'
+lab_sc_9: 'Ctrl+A|Select all boxes in view'
+lab_sc_10: 'Esc|Clear the selection'
+lab_sc_11: 'Left or Right arrow|Pan time (with Shift: one view width)'
+lab_sc_12: '+ or -|Zoom time in or out'
+lab_sc_13: 'Enter|Save the editor'
+lab_sc_14: 'N or B|Next or previous box'
+lab_sc_15: 'Shift or Ctrl + click|Add a box to the selection or remove it'
+lab_sc_16: 'Mouse wheel|Pan time. Ctrl+wheel zooms time, Alt+wheel zooms frequency, Alt+Shift+wheel pans frequency'
+lab_sc_17: 'Drag in Select mode|Inside a box: move it. On an edge or corner: resize it'
+lab_show_labels: Show labels
+lab_label_text: Label text
+lab_lt_species: Species
+lab_lt_number: Number
+lab_lt_both: Number and species
+lab_show_grid: Grid lines
+lab_axis_time_s: Time (s)
+lab_axis_time_ms: Time (m:ss)
+lab_axis_time_hms: Time (h:mm:ss)
+lab_axis_freq: Frequency (kHz)
+
+lab_clips_next: 'Next, train a classifier on this folder: pamline::pam_train_app(data_dir = "%s")'
+
+lab_train_now: Train with these clips
+lab_train_started: The training tool is opening in a new browser tab.
+lab_train_failed: 'The training tool could not be started. Run this in R: %s'
+

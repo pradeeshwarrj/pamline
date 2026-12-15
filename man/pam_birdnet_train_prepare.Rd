@@ -35,3 +35,7 @@ silence.
 pam_birdnet_train_prepare("E:/training_clips")
 }
 }
+\seealso{
+\code{\link[=pam_label_app]{pam_label_app()}} and \code{\link[=pam_label_clips]{pam_label_clips()}} make the labelled clips this tool
+trains on (one folder of clips per label).
+}

@@ -34,6 +34,7 @@ clusterExport
 CMD
 codec
 Codecov
+Ctrl
 datapackage
 Denton
 detections
@@ -89,13 +90,14 @@ ORCID
 pam
 pamDP
 pamflow
+pamline's
 pamlineâ€™s
 pamlineÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s
-pamline's
 passband
 PCM
 PLoS
 POSIXct
+Praat
 pre
 PSOCK
 Rajagopal
@@ -123,6 +125,7 @@ Subfolder
 subfolders
 summarization
 SwiftOne
+TextGrid
 tflite
 Toro
 transcoding
