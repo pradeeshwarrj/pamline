@@ -1,6 +1,6 @@
 # Changelog
 
-## pamline (development version)
+## pamline 1.2.0
 
 ### New features
 
