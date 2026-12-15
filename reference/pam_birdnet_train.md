@@ -128,6 +128,14 @@ learning solution for avian diversity monitoring. *Ecological
 Informatics*, 61, 101236.
 [doi:10.1016/j.ecoinf.2021.101236](https://doi.org/10.1016/j.ecoinf.2021.101236)
 
+## See also
+
+[`pam_label_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_app.md)
+and
+[`pam_label_clips()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_clips.md)
+make the labelled clips this tool trains on (one folder of clips per
+label).
+
 ## Examples
 
 ``` r

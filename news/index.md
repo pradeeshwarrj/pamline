@@ -1,5 +1,65 @@
 # Changelog
 
+## pamline (development version)
+
+### New features
+
+- **New
+  [`pam_label_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_app.md)**,
+  a Shiny app for annotating recordings on a spectrogram. Draw a box
+  around a sound, set its species, scientific name, sound type, sex,
+  life stage, confidence and notes, and move, resize, select and edit
+  boxes singly or several at once. The time axis is in seconds (minutes
+  and seconds once past a minute) and the frequency axis in kHz, with a
+  tag on every box. You can zoom and scroll in time and frequency, undo
+  and redo up to 100 changes, use keyboard shortcuts, and play the view
+  or the selected box. Work is saved as you go and resumes from the
+  project folder. It imports and exports Raven, Audacity and CSV, and
+  *Export clips for training* shows the number of clips per label before
+  it cuts them.
+- **New annotation-table functions.**
+  [`pam_label_table()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_table.md)
+  is the one table all formats are converted to.
+  [`pam_label_read()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_read.md)
+  reads Raven selection tables (including `Begin File` and
+  `File Offset (s)`), Audacity label tracks and CSV files given a column
+  mapping; it keeps every row and reports problems and recordings it
+  cannot find.
+  [`pam_label_write()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_write.md)
+  writes Raven, Audacity or CSV.
+  [`pam_label_check()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_check.md),
+  [`pam_label_merge()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_merge.md),
+  [`pam_label_summary()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_summary.md),
+  [`pam_label_class_name()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_class_name.md),
+  [`pam_label_detect_format()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_detect_format.md)
+  and
+  [`pam_label_columns()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_columns.md)
+  check, combine and describe tables. The frequency lines of Audacity
+  label tracks follow Audacity’s documented format and are not verified
+  against every Audacity version.
+- **New
+  [`pam_label_clips()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_clips.md)**,
+  with
+  [`pam_label_windows()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_windows.md)
+  for the planning step, cuts labeled sounds into one folder of clips
+  per label, the layout the training tool needs. Windows are centered on
+  the annotation and kept inside the recording; long annotations are cut
+  into consecutive windows and close annotations of one species are
+  merged, or whole recordings can be cut into tiles. Clips are 16-bit
+  WAV or FLAC, sample-exact for WAV, with a manifest, optional
+  background clips from fully annotated recordings, an optional held-out
+  test folder, a dry run, and a choice of what to do with clips that
+  already exist. The folder of each clip is the label exactly as written
+  in the table.
+- **A standalone tool.** Like model training, the labeling tools are not
+  a workflow stage: no workflow function calls them, and the config file
+  has no section for them.
+  [`pam_train_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.md),
+  [`pam_birdnet_train_prepare()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_prepare.md)
+  and
+  [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md)
+  train on the folder they make.
+
 ## pamline 1.1.0
 
 ### Species list for a study area

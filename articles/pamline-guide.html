@@ -1176,6 +1176,16 @@ in the pamDP layout</td>
 <td>Any</td>
 <td>Follow audio files across the stages</td>
 </tr>
+<tr class="even">
+<td><code><a href="../reference/pam_label_app.html">pam_label_app()</a></code></td>
+<td>Label</td>
+<td>Annotation app (standalone, for BirdNET training)</td>
+</tr>
+<tr class="odd">
+<td><code>pam_label_clips(tbl, audio_dir, out_dir)</code></td>
+<td>Label</td>
+<td>Cut labeled clips, one folder per label</td>
+</tr>
 </tbody>
 </table>
 <p>Every function has a help page with an example you can run on
@@ -1321,6 +1331,118 @@ classifier several times to show how much the scores vary.</p>
 </tr>
 </tbody>
 </table>
+<div class="section level3">
+<h3 id="annotate-recordings-and-export-training-clips">Annotate recordings and export training clips<a class="anchor" aria-label="anchor" href="#annotate-recordings-and-export-training-clips"></a>
+</h3>
+<p>The clips a classifier is trained on come from recordings you have
+labeled. This is also a standalone tool: no stage calls it. You can
+annotate in an app, or use tables you already have from Raven or
+Audacity.</p>
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pam_label_app.html">pam_label_app</a></span><span class="op">(</span>folder <span class="op">=</span> <span class="st">"E:/recordings"</span>, out_dir <span class="op">=</span> <span class="st">"E:/label_project"</span><span class="op">)</span></span></code></pre></div>
+<p>In the app, add recordings by dropping them in or with <em>Browse
+files</em> and <em>Browse folder</em> (the recordings are only read,
+never changed). Draw a box around a sound in <em>Draw</em> mode, and use
+<em>Select</em> mode to pick, move or resize boxes and to select several
+at once. Type the species and, if you have it, the scientific name in
+the panel on the right. The time axis is in seconds and the frequency
+axis in kHz, and you can zoom and scroll in both. Everything is saved in
+the project folder as you work, so you can close the app and open it
+again with the same <code>out_dir</code>. The <em>Shortcuts</em> button
+lists the keys. <em>Export clips for training</em> cuts the clips, and
+<em>Train with these clips</em> opens the training app on the
+folder.</p>
+<p>If you already have tables, read them instead.
+<code><a href="../reference/pam_label_read.html">pam_label_read()</a></code> recognizes Raven selection tables,
+Audacity label tracks and CSV files, keeps every row, and reports
+problems and recordings it cannot find. The example below uses a
+generated recording and table, so it runs anywhere:</p>
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://pradeeshwarrj.github.io/pamline/">pamline</a></span><span class="op">)</span></span>
+<span><span class="va">dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"label_demo"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"audio"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">sr</span> <span class="op">&lt;-</span> <span class="fl">16000</span></span>
+<span><span class="va">tone</span> <span class="op">&lt;-</span> <span class="fu">tuneR</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tuneR/man/Wave.html" class="external-link">Wave</a></span><span class="op">(</span>left <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">8000</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="fl">2000</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="op">(</span><span class="va">sr</span> <span class="op">*</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="va">sr</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                    samp.rate <span class="op">=</span> <span class="va">sr</span>, bit <span class="op">=</span> <span class="fl">16</span><span class="op">)</span></span>
+<span><span class="fu">tuneR</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/tuneR/man/writeWave.html" class="external-link">writeWave</a></span><span class="op">(</span><span class="va">tone</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"audio"</span>, <span class="st">"rec1.wav"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_label_table.html">pam_label_table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  file <span class="op">=</span> <span class="st">"rec1.wav"</span>, start_s <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">12</span><span class="op">)</span>, end_s <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">13</span><span class="op">)</span>,</span>
+<span>  low_hz <span class="op">=</span> <span class="fl">1500</span>, high_hz <span class="op">=</span> <span class="fl">2500</span>,</span>
+<span>  common_name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Great Tit"</span>, <span class="st">"Blackbird"</span><span class="op">)</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/pam_label_check.html">pam_label_check</a></span><span class="op">(</span><span class="va">tbl</span>, audio_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"audio"</span><span class="op">)</span><span class="op">)</span>   <span class="co"># no rows: nothing wrong</span></span>
+<span><span class="co">#&gt; Empty data.table (0 rows and 3 cols): row,severity,problem</span></span>
+<span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pam_label_clips.html">pam_label_clips</a></span><span class="op">(</span><span class="va">tbl</span>, audio_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"audio"</span><span class="op">)</span>,</span>
+<span>                       out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"clips"</span><span class="op">)</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"clips"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "Blackbird/rec1_11000_00235b81.wav" "clips_manifest.csv"               </span></span>
+<span><span class="co">#&gt; [3] "Great Tit/rec1_3000_4865d7e0.wav"</span></span>
+<span><span class="fu"><a href="../reference/pam_birdnet_train_prepare.html">pam_birdnet_train_prepare</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">dir</span>, <span class="st">"clips"</span><span class="op">)</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">classes</span></span>
+<span><span class="co">#&gt;       class n_audio n_other n_subdirs is_noise</span></span>
+<span><span class="co">#&gt; 1 Blackbird       1       0         0    FALSE</span></span>
+<span><span class="co">#&gt; 2 Great Tit       1       0         0    FALSE</span></span></code></pre></div>
+<p>Each annotation gets a window of <code>clip_s</code> seconds (3 by
+default) centered on it, and a longer annotation is cut into consecutive
+windows. The clips go straight into one folder per label, named as the
+label is written in the table (made safe for Windows), and
+<code>clips_manifest.csv</code> lists every clip. Two spellings of a
+name give two folders, so correct the names in the table first.
+Recordings you mark as fully annotated can also give background clips
+(<code>noise = "per_file"</code>, in a folder called
+<code>noise</code>), and <code>test_fraction</code> holds whole
+recordings back for a test folder. <code>dry_run = TRUE</code> shows the
+plan without writing anything.</p>
+<p>The folder is then the training folder: check it with
+<code><a href="../reference/pam_birdnet_train_prepare.html">pam_birdnet_train_prepare()</a></code> and train with
+<code>pam_train_app(data_dir = ...)</code> or
+<code><a href="../reference/pam_birdnet_train.html">pam_birdnet_train()</a></code>, as above.</p>
+<table class="table">
+<colgroup>
+<col width="34%">
+<col width="65%">
+</colgroup>
+<thead><tr class="header">
+<th>Function</th>
+<th>Purpose</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code><a href="../reference/pam_label_app.html">pam_label_app()</a></code></td>
+<td>Annotation app</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/pam_label_read.html">pam_label_read()</a></code></td>
+<td>Read a Raven, Audacity or CSV table, with a report</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/pam_label_write.html">pam_label_write()</a></code></td>
+<td>Write Raven, Audacity or CSV</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/pam_label_check.html">pam_label_check()</a></code></td>
+<td>Find problems in a table</td>
+</tr>
+<tr class="odd">
+<td>
+<code><a href="../reference/pam_label_merge.html">pam_label_merge()</a></code>,
+<code><a href="../reference/pam_label_summary.html">pam_label_summary()</a></code>
+</td>
+<td>Combine tables; count by species and file</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/pam_label_windows.html">pam_label_windows()</a></code></td>
+<td>Plan the clip windows without touching audio</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/pam_label_clips.html">pam_label_clips()</a></code></td>
+<td>Cut the clips into one folder per label</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</div>
 </div>
 <div class="section level2">
 <h2 id="citing-birdnet-and-pamline">Citing BirdNET and pamline<a class="anchor" aria-label="anchor" href="#citing-birdnet-and-pamline"></a>

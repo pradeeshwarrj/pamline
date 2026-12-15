@@ -831,9 +831,9 @@
         </dt>
         <dd>Check a Data Package (datapackage.json and its CSV files)</dd>
       </dl></div><div class="section level2">
-      <h2 id="standalone-tool-birdnet-model-training-not-a-workflow-stage-">Standalone tool — BirdNET model training (not a workflow stage)<a class="anchor" aria-label="anchor" href="#standalone-tool-birdnet-model-training-not-a-workflow-stage-"></a></h2>
+      <h2 id="custom-classifier-annotate-export-clips-train">Custom classifier: annotate, export clips, train<a class="anchor" aria-label="anchor" href="#custom-classifier-annotate-export-clips-train"></a></h2>
 
-      <div class="section-desc"><p>Train your own BirdNET classifier from R or in a point-and-click app. Nothing in the workflow calls these functions; the trained model is used by pointing the <code>birdnet:</code> section of the config at it.</p></div>
+      <div class="section-desc"><p>A standalone tool, not a workflow stage: nothing in the workflow calls these functions. Annotate recordings in an app or import Raven and Audacity tables, cut the labelled sounds into one folder of clips per label, then train your own BirdNET classifier on that folder, from R or in a point-and-click app. The trained model is used by pointing the <code>birdnet:</code> section of the config at it.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -841,6 +841,90 @@
 
 
       <dl><dt>
+
+          <code><a href="pam_label_app.html">pam_label_app()</a></code>
+
+        </dt>
+        <dd>Annotate recordings on a spectrogram</dd>
+
+        <dt>
+
+          <code><a href="pam_label_read.html">pam_label_read()</a></code>
+
+        </dt>
+        <dd>Read an annotation file into the canonical table</dd>
+
+        <dt>
+
+          <code><a href="pam_label_write.html">pam_label_write()</a></code>
+
+        </dt>
+        <dd>Write an annotation table to a Raven, Audacity or CSV file</dd>
+
+        <dt>
+
+          <code><a href="pam_label_detect_format.html">pam_label_detect_format()</a></code>
+
+        </dt>
+        <dd>Detect the format of an annotation file</dd>
+
+        <dt>
+
+          <code><a href="pam_label_check.html">pam_label_check()</a></code>
+
+        </dt>
+        <dd>Check an annotation table</dd>
+
+        <dt>
+
+          <code><a href="pam_label_table.html">pam_label_table()</a></code>
+
+        </dt>
+        <dd>Build a canonical annotation table</dd>
+
+        <dt>
+
+          <code><a href="pam_label_columns.html">pam_label_columns()</a></code>
+
+        </dt>
+        <dd>Annotation table: columns and constructors</dd>
+
+        <dt>
+
+          <code><a href="pam_label_merge.html">pam_label_merge()</a></code>
+
+        </dt>
+        <dd>Merge annotation tables</dd>
+
+        <dt>
+
+          <code><a href="pam_label_summary.html">pam_label_summary()</a></code>
+
+        </dt>
+        <dd>Summarize an annotation table</dd>
+
+        <dt>
+
+          <code><a href="pam_label_class_name.html">pam_label_class_name()</a></code>
+
+        </dt>
+        <dd>Folder-safe class name for a species</dd>
+
+        <dt>
+
+          <code><a href="pam_label_windows.html">pam_label_windows()</a></code>
+
+        </dt>
+        <dd>Plan clip windows from annotations (no audio)</dd>
+
+        <dt>
+
+          <code><a href="pam_label_clips.html">pam_label_clips()</a></code>
+
+        </dt>
+        <dd>Cut labeled clips for BirdNET training</dd>
+
+        <dt>
 
           <code><a href="pam_train_app.html">pam_train_app()</a></code>
 

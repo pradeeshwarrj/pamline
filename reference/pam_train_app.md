@@ -71,6 +71,14 @@ The scores shown come from clips held out of the training folder and are
 therefore optimistic; give a separate test folder for a more honest
 estimate.
 
+## See also
+
+[`pam_label_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_app.md)
+and
+[`pam_label_clips()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_clips.md)
+make the labelled clips this tool trains on (one folder of clips per
+label).
+
 ## Examples
 
 ``` r

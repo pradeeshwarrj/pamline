@@ -261,11 +261,50 @@ publishing tools.
 - [`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)
   : Check a Data Package (datapackage.json and its CSV files)
 
-## Standalone tool — BirdNET model training (not a workflow stage)
+## Custom classifier: annotate, export clips, train
 
-Train your own BirdNET classifier from R or in a point-and-click app.
-Nothing in the workflow calls these functions; the trained model is used
-by pointing the `birdnet:` section of the config at it.
+A standalone tool, not a workflow stage: nothing in the workflow calls
+these functions. Annotate recordings in an app or import Raven and
+Audacity tables, cut the labelled sounds into one folder of clips per
+label, then train your own BirdNET classifier on that folder, from R or
+in a point-and-click app. The trained model is used by pointing the
+`birdnet:` section of the config at it.
+
+- [`pam_label_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_app.md)
+  : Annotate recordings on a spectrogram
+
+- [`pam_label_read()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_read.md)
+  : Read an annotation file into the canonical table
+
+- [`pam_label_write()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_write.md)
+  : Write an annotation table to a Raven, Audacity or CSV file
+
+- [`pam_label_detect_format()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_detect_format.md)
+  : Detect the format of an annotation file
+
+- [`pam_label_check()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_check.md)
+  : Check an annotation table
+
+- [`pam_label_table()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_table.md)
+  : Build a canonical annotation table
+
+- [`pam_label_columns()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_columns.md)
+  : Annotation table: columns and constructors
+
+- [`pam_label_merge()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_merge.md)
+  : Merge annotation tables
+
+- [`pam_label_summary()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_summary.md)
+  : Summarize an annotation table
+
+- [`pam_label_class_name()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_class_name.md)
+  : Folder-safe class name for a species
+
+- [`pam_label_windows()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_windows.md)
+  : Plan clip windows from annotations (no audio)
+
+- [`pam_label_clips()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_clips.md)
+  : Cut labeled clips for BirdNET training
 
 - [`pam_train_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_train_app.md)
   : Launch the BirdNET classifier training app

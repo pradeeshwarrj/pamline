@@ -55,6 +55,14 @@ A failed run is recorded and does not stop the others. With a fixed
 `test_data` folder every run is scored on the same clips, so the spread
 then reflects training randomness only.
 
+## See also
+
+[`pam_label_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_app.md)
+and
+[`pam_label_clips()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_clips.md)
+make the labelled clips this tool trains on (one folder of clips per
+label).
+
 ## Examples
 
 ``` r

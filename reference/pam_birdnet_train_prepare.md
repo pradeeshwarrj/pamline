@@ -38,6 +38,14 @@ length is not inspected. The Analyzer's documentation recommends
 3-second clips and a background class named noise, other, background or
 silence.
 
+## See also
+
+[`pam_label_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_app.md)
+and
+[`pam_label_clips()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_clips.md)
+make the labelled clips this tool trains on (one folder of clips per
+label).
+
 ## Examples
 
 ``` r

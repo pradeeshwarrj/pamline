@@ -85,6 +85,8 @@
 <li>
 <strong>Standalone BirdNET training tool</strong> (separate from the workflow): train your own classifier from R or in a point-and-click app, with per-class test results</li>
 <li>
+<strong>Standalone labeling tool for BirdNET training</strong> (separate from the workflow): annotate recordings on a spectrogram, import Raven or Audacity tables, and cut one folder of clips per label for the training tool</li>
+<li>
 <strong>Ecoacoustic Soundscape Indices</strong> Dynamic computation of ACI, ADI, AEve, Bio, H, M, and NDSI.</li>
 <li>
 <strong>Soundscape Visualizations &amp; HTML Reports</strong> 24-hour diel profiles, Day vs. Night comparisons, site covariate tables, and standalone HTML reports.</li>
@@ -574,45 +576,62 @@
 <p>It runs BirdNET-Analyzer’s own <code>birdnet-train</code> (version 2.4.0), so results match the Analyzer GUI, and it works on Windows without WSL or a GPU. The app shows live progress and learning curves, per-class test results, earlier runs, a light and dark theme, and the <code>birdnet:</code> config lines for the new model. To use the model, set <code>birdnet$model_dir</code> and <code>birdnet$classifier_name</code> in your config.</p>
 </div>
 <div class="section level2">
+<h2 id="labeling-recordings-for-training-standalone-tool">Labeling recordings for training (standalone tool)<a class="anchor" aria-label="anchor" href="#labeling-recordings-for-training-standalone-tool"></a>
+</h2>
+<p>Like the training tool, labeling is <strong>separate from the workflow</strong>: it is not a pipeline stage, and it is used only to make the training folder for the BirdNET training tool above. Annotate in the app, or import tables you already have, then cut clips into one folder per label.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Point-and-click: draw boxes on the spectrogram, set species, export clips</span></span>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_label_app.html">pam_label_app</a></span><span class="op">(</span>folder <span class="op">=</span> <span class="st">"E:/recordings"</span>, out_dir <span class="op">=</span> <span class="st">"E:/label_project"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Or from code: tables from Raven or Audacity plus the audio</span></span>
+<span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_label_read.html">pam_label_read</a></span><span class="op">(</span><span class="st">"E:/tables/rec1_selections.txt"</span>, audio_dir <span class="op">=</span> <span class="st">"E:/recordings"</span><span class="op">)</span></span>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_label_check.html">pam_label_check</a></span><span class="op">(</span><span class="va">tbl</span>, audio_dir <span class="op">=</span> <span class="st">"E:/recordings"</span><span class="op">)</span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_label_clips.html">pam_label_clips</a></span><span class="op">(</span><span class="va">tbl</span>, audio_dir <span class="op">=</span> <span class="st">"E:/recordings"</span>, out_dir <span class="op">=</span> <span class="st">"E:/clips"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The clips folder is the training folder</span></span>
+<span><span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_train_app.html">pam_train_app</a></span><span class="op">(</span>data_dir <span class="op">=</span> <span class="st">"E:/clips"</span><span class="op">)</span></span></code></pre></div>
+<p>Each annotated sound is cut to a fixed-length clip and saved in a folder named after its label, the layout BirdNET-Analyzer expects. Original recordings are never changed.</p>
+</div>
+<div class="section level2">
 <h2 id="outputs">Outputs<a class="anchor" aria-label="anchor" href="#outputs"></a>
 </h2>
-<div class="sourceCode" id="cb14"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>MyProject<span class="sc">/</span></span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>├── data<span class="sc">/</span></span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>│   ├── raw<span class="sc">/</span>                         <span class="co"># Original recorder dumps (never modified)</span></span>
-<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>│   ├── standardized<span class="sc">/</span>                <span class="co"># Standardized audio (from Stage 00)</span></span>
-<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>│   │   ├── G0059<span class="sc">/</span></span>
-<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>│   │   └── G0110<span class="sc">/</span></span>
-<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>│   ├── isolated<span class="sc">/</span>                    <span class="co"># Memos, logs, corrupt files (from Stage 00)</span></span>
-<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>│   ├── filtered<span class="sc">/</span>                    <span class="co"># Only if you run the optional filter (Stage 2)</span></span>
-<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a>│   ├── soundscape<span class="sc">/</span>run01<span class="sc">/</span></span>
-<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a>│   │   ├── soundscape_raw.csv</span>
-<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a>│   │   ├── soundscape_hourly.csv</span>
-<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a>│   │   ├── soundscape_diel_summary.csv</span>
-<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a>│   │   ├── soundscape_site_covariates.csv</span>
-<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a>│   │   ├── plots<span class="sc">/</span></span>
-<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a>│   │   │   ├── diel_hourly_aci.png</span>
-<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a>│   │   │   └── diel_phase_aci.png</span>
-<span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a>│   │   └── reports<span class="sc">/</span></span>
-<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a>│   │       └── Soundscape_Report_run01.html</span>
-<span id="cb14-19"><a href="#cb14-19" tabindex="-1"></a>│   ├── detections<span class="sc">/</span>run01<span class="sc">/</span></span>
-<span id="cb14-20"><a href="#cb14-20" tabindex="-1"></a>│   │   ├── batches<span class="sc">/</span></span>
-<span id="cb14-21"><a href="#cb14-21" tabindex="-1"></a>│   │   ├── processed<span class="sc">/</span></span>
-<span id="cb14-22"><a href="#cb14-22" tabindex="-1"></a>│   │   └── validation<span class="sc">/</span>              <span class="co"># Sampled events, clips and your verdicts (Stage 5)</span></span>
-<span id="cb14-23"><a href="#cb14-23" tabindex="-1"></a>│   ├── validation<span class="sc">/</span>ground_truth<span class="sc">/</span>     <span class="co"># Recall segments (Stage 5b)</span></span>
-<span id="cb14-24"><a href="#cb14-24" tabindex="-1"></a>│   └── occupancy<span class="sc">/</span>run01<span class="sc">/</span></span>
-<span id="cb14-25"><a href="#cb14-25" tabindex="-1"></a>│       ├── detection_matrices<span class="sc">/</span></span>
-<span id="cb14-26"><a href="#cb14-26" tabindex="-1"></a>│       ├── effort.csv</span>
-<span id="cb14-27"><a href="#cb14-27" tabindex="-1"></a>│       ├── site_covariates.csv</span>
-<span id="cb14-28"><a href="#cb14-28" tabindex="-1"></a>│       └── occupancy_summary.csv</span>
-<span id="cb14-29"><a href="#cb14-29" tabindex="-1"></a>├── metadata<span class="sc">/</span></span>
-<span id="cb14-30"><a href="#cb14-30" tabindex="-1"></a>│   ├── audio_headers.csv</span>
-<span id="cb14-31"><a href="#cb14-31" tabindex="-1"></a>│   └── audio_master.csv             <span class="co"># Every recording with deployment match and QC flags</span></span>
-<span id="cb14-32"><a href="#cb14-32" tabindex="-1"></a>├── outputs<span class="sc">/</span></span>
-<span id="cb14-33"><a href="#cb14-33" tabindex="-1"></a>│   ├── deployment_check.csv         <span class="co"># Deployment sheet checkpoint (pam_check_deployment_sheet)</span></span>
-<span id="cb14-34"><a href="#cb14-34" tabindex="-1"></a>│   ├── deployment_issues.csv</span>
-<span id="cb14-35"><a href="#cb14-35" tabindex="-1"></a>│   └── audio_summary_per_grid.csv</span>
-<span id="cb14-36"><a href="#cb14-36" tabindex="-1"></a>├── reports<span class="sc">/</span></span>
-<span id="cb14-37"><a href="#cb14-37" tabindex="-1"></a>└── logs<span class="sc">/</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>MyProject<span class="sc">/</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>├── data<span class="sc">/</span></span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>│   ├── raw<span class="sc">/</span>                         <span class="co"># Original recorder dumps (never modified)</span></span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>│   ├── standardized<span class="sc">/</span>                <span class="co"># Standardized audio (from Stage 00)</span></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>│   │   ├── G0059<span class="sc">/</span></span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>│   │   └── G0110<span class="sc">/</span></span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>│   ├── isolated<span class="sc">/</span>                    <span class="co"># Memos, logs, corrupt files (from Stage 00)</span></span>
+<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a>│   ├── filtered<span class="sc">/</span>                    <span class="co"># Only if you run the optional filter (Stage 2)</span></span>
+<span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a>│   ├── soundscape<span class="sc">/</span>run01<span class="sc">/</span></span>
+<span id="cb15-10"><a href="#cb15-10" tabindex="-1"></a>│   │   ├── soundscape_raw.csv</span>
+<span id="cb15-11"><a href="#cb15-11" tabindex="-1"></a>│   │   ├── soundscape_hourly.csv</span>
+<span id="cb15-12"><a href="#cb15-12" tabindex="-1"></a>│   │   ├── soundscape_diel_summary.csv</span>
+<span id="cb15-13"><a href="#cb15-13" tabindex="-1"></a>│   │   ├── soundscape_site_covariates.csv</span>
+<span id="cb15-14"><a href="#cb15-14" tabindex="-1"></a>│   │   ├── plots<span class="sc">/</span></span>
+<span id="cb15-15"><a href="#cb15-15" tabindex="-1"></a>│   │   │   ├── diel_hourly_aci.png</span>
+<span id="cb15-16"><a href="#cb15-16" tabindex="-1"></a>│   │   │   └── diel_phase_aci.png</span>
+<span id="cb15-17"><a href="#cb15-17" tabindex="-1"></a>│   │   └── reports<span class="sc">/</span></span>
+<span id="cb15-18"><a href="#cb15-18" tabindex="-1"></a>│   │       └── Soundscape_Report_run01.html</span>
+<span id="cb15-19"><a href="#cb15-19" tabindex="-1"></a>│   ├── detections<span class="sc">/</span>run01<span class="sc">/</span></span>
+<span id="cb15-20"><a href="#cb15-20" tabindex="-1"></a>│   │   ├── batches<span class="sc">/</span></span>
+<span id="cb15-21"><a href="#cb15-21" tabindex="-1"></a>│   │   ├── processed<span class="sc">/</span></span>
+<span id="cb15-22"><a href="#cb15-22" tabindex="-1"></a>│   │   └── validation<span class="sc">/</span>              <span class="co"># Sampled events, clips and your verdicts (Stage 5)</span></span>
+<span id="cb15-23"><a href="#cb15-23" tabindex="-1"></a>│   ├── validation<span class="sc">/</span>ground_truth<span class="sc">/</span>     <span class="co"># Recall segments (Stage 5b)</span></span>
+<span id="cb15-24"><a href="#cb15-24" tabindex="-1"></a>│   └── occupancy<span class="sc">/</span>run01<span class="sc">/</span></span>
+<span id="cb15-25"><a href="#cb15-25" tabindex="-1"></a>│       ├── detection_matrices<span class="sc">/</span></span>
+<span id="cb15-26"><a href="#cb15-26" tabindex="-1"></a>│       ├── effort.csv</span>
+<span id="cb15-27"><a href="#cb15-27" tabindex="-1"></a>│       ├── site_covariates.csv</span>
+<span id="cb15-28"><a href="#cb15-28" tabindex="-1"></a>│       └── occupancy_summary.csv</span>
+<span id="cb15-29"><a href="#cb15-29" tabindex="-1"></a>├── metadata<span class="sc">/</span></span>
+<span id="cb15-30"><a href="#cb15-30" tabindex="-1"></a>│   ├── audio_headers.csv</span>
+<span id="cb15-31"><a href="#cb15-31" tabindex="-1"></a>│   └── audio_master.csv             <span class="co"># Every recording with deployment match and QC flags</span></span>
+<span id="cb15-32"><a href="#cb15-32" tabindex="-1"></a>├── outputs<span class="sc">/</span></span>
+<span id="cb15-33"><a href="#cb15-33" tabindex="-1"></a>│   ├── deployment_check.csv         <span class="co"># Deployment sheet checkpoint (pam_check_deployment_sheet)</span></span>
+<span id="cb15-34"><a href="#cb15-34" tabindex="-1"></a>│   ├── deployment_issues.csv</span>
+<span id="cb15-35"><a href="#cb15-35" tabindex="-1"></a>│   └── audio_summary_per_grid.csv</span>
+<span id="cb15-36"><a href="#cb15-36" tabindex="-1"></a>├── reports<span class="sc">/</span></span>
+<span id="cb15-37"><a href="#cb15-37" tabindex="-1"></a>└── logs<span class="sc">/</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="configuration-reference">Configuration Reference<a class="anchor" aria-label="anchor" href="#configuration-reference"></a>

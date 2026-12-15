@@ -926,6 +926,8 @@ sets how many files are processed at the same time.
 | `pam_export_pamdp(cfg)` | Export | Deployments, media, observations and `datapackage.json` in the pamDP layout |
 | `pam_export_darwincore(cfg)` | Export | Darwin Core occurrence table for GBIF tools |
 | `pam_audio_history(cfg)` | Any | Follow audio files across the stages |
+| [`pam_label_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_app.md) | Label | Annotation app (standalone, for BirdNET training) |
+| `pam_label_clips(tbl, audio_dir, out_dir)` | Label | Cut labeled clips, one folder per label |
 
 Every function has a help page with an example you can run on
 [`pam_example_project()`](https://pradeeshwarrj.github.io/pamline/reference/pam_example_project.md).
@@ -1060,6 +1062,91 @@ birdnet:
 | [`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md) | Train one classifier |
 | [`pam_birdnet_train_repeat()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_repeat.md) | Train several times and summarize the scores |
 | [`pam_birdnet_train_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_metrics.md) | Read the scores from a training log |
+
+### Annotate recordings and export training clips
+
+The clips a classifier is trained on come from recordings you have
+labeled. This is also a standalone tool: no stage calls it. You can
+annotate in an app, or use tables you already have from Raven or
+Audacity.
+
+``` r
+pam_label_app(folder = "E:/recordings", out_dir = "E:/label_project")
+```
+
+In the app, add recordings by dropping them in or with *Browse files*
+and *Browse folder* (the recordings are only read, never changed). Draw
+a box around a sound in *Draw* mode, and use *Select* mode to pick, move
+or resize boxes and to select several at once. Type the species and, if
+you have it, the scientific name in the panel on the right. The time
+axis is in seconds and the frequency axis in kHz, and you can zoom and
+scroll in both. Everything is saved in the project folder as you work,
+so you can close the app and open it again with the same `out_dir`. The
+*Shortcuts* button lists the keys. *Export clips for training* cuts the
+clips, and *Train with these clips* opens the training app on the
+folder.
+
+If you already have tables, read them instead.
+[`pam_label_read()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_read.md)
+recognizes Raven selection tables, Audacity label tracks and CSV files,
+keeps every row, and reports problems and recordings it cannot find. The
+example below uses a generated recording and table, so it runs anywhere:
+
+``` r
+library(pamline)
+dir <- file.path(tempdir(), "label_demo")
+dir.create(file.path(dir, "audio"), recursive = TRUE, showWarnings = FALSE)
+sr <- 16000
+tone <- tuneR::Wave(left = round(8000 * sin(2 * pi * 2000 * (1:(sr * 20)) / sr)),
+                    samp.rate = sr, bit = 16)
+tuneR::writeWave(tone, file.path(dir, "audio", "rec1.wav"))
+
+tbl <- pam_label_table(data.frame(
+  file = "rec1.wav", start_s = c(4, 12), end_s = c(5, 13),
+  low_hz = 1500, high_hz = 2500,
+  common_name = c("Great Tit", "Blackbird")
+))
+pam_label_check(tbl, audio_dir = file.path(dir, "audio"))   # no rows: nothing wrong
+#> Empty data.table (0 rows and 3 cols): row,severity,problem
+
+res <- pam_label_clips(tbl, audio_dir = file.path(dir, "audio"),
+                       out_dir = file.path(dir, "clips"), quiet = TRUE)
+list.files(file.path(dir, "clips"), recursive = TRUE)
+#> [1] "Blackbird/rec1_11000_00235b81.wav" "clips_manifest.csv"               
+#> [3] "Great Tit/rec1_3000_4865d7e0.wav"
+pam_birdnet_train_prepare(file.path(dir, "clips"), quiet = TRUE)$classes
+#>       class n_audio n_other n_subdirs is_noise
+#> 1 Blackbird       1       0         0    FALSE
+#> 2 Great Tit       1       0         0    FALSE
+```
+
+Each annotation gets a window of `clip_s` seconds (3 by default)
+centered on it, and a longer annotation is cut into consecutive windows.
+The clips go straight into one folder per label, named as the label is
+written in the table (made safe for Windows), and `clips_manifest.csv`
+lists every clip. Two spellings of a name give two folders, so correct
+the names in the table first. Recordings you mark as fully annotated can
+also give background clips (`noise = "per_file"`, in a folder called
+`noise`), and `test_fraction` holds whole recordings back for a test
+folder. `dry_run = TRUE` shows the plan without writing anything.
+
+The folder is then the training folder: check it with
+[`pam_birdnet_train_prepare()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train_prepare.md)
+and train with `pam_train_app(data_dir = ...)` or
+[`pam_birdnet_train()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_train.md),
+as above.
+
+| Function | Purpose |
+|----|----|
+| [`pam_label_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_app.md) | Annotation app |
+| [`pam_label_read()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_read.md) | Read a Raven, Audacity or CSV table, with a report |
+| [`pam_label_write()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_write.md) | Write Raven, Audacity or CSV |
+| [`pam_label_check()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_check.md) | Find problems in a table |
+| [`pam_label_merge()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_merge.md), [`pam_label_summary()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_summary.md) | Combine tables; count by species and file |
+| [`pam_label_windows()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_windows.md) | Plan the clip windows without touching audio |
+| [`pam_label_clips()`](https://pradeeshwarrj.github.io/pamline/reference/pam_label_clips.md) | Cut the clips into one folder per label |
+
+------------------------------------------------------------------------
 
 ## Citing BirdNET and pamline
 
