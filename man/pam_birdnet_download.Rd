@@ -5,7 +5,7 @@
 \title{Download a BirdNET model}
 \usage{
 pam_birdnet_download(
-  model = c("birdnet_v3.0", "birdnet_v2.4"),
+  model = c("birdnet_v3.0", "birdnet_v2.4", "birdnet_v3.0_preview"),
   precision = NULL,
   dest = NULL,
   cfg = NULL,
@@ -15,48 +15,57 @@ pam_birdnet_download(
 )
 }
 \arguments{
-\item{model}{\code{"birdnet_v3.0"} or \code{"birdnet_v2.4"}.}
+\item{model}{\code{"birdnet_v3.0"}, \code{"birdnet_v2.4"} or \code{"birdnet_v3.0_preview"}.}
 
-\item{precision}{Model precision. v3.0: \code{"fp16_pruned"} (70 MB, default),
-\code{"fp16"} or \code{"fp32"}. v2.4: \code{"fp32"} (default), \code{"fp16"} or \code{"int8"}.}
+\item{precision}{Model precision. v3.0: \code{"fp32"} (about 350 MB, default) or
+\code{"fp16"} (about 170 MB). v2.4: \code{"fp32"} (default), \code{"fp16"} or \code{"int8"}.
+v3.0 preview: \code{"fp16_pruned"} (70 MB, default), \code{"fp16"} or \code{"fp32"}.}
 
 \item{dest}{Folder to download into (created if needed). Defaults to
 \code{cfg$birdnet$model_dir}; there is no other default.}
 
 \item{cfg}{Optional \code{pam_config} object, used only for \code{dest}.}
 
-\item{overwrite}{If TRUE, replace files that already exist.}
+\item{overwrite}{If TRUE, replace files that already exist (preview only).}
 
 \item{dry_run}{If TRUE, only show what would be downloaded.}
 
-\item{labels_lang}{Label language of the v2.4 model (default \code{"en_us"}).}
+\item{labels_lang}{Label language of the stock models (default \code{"en_us"}; the
+v3.0 list differs from the v2.4 list).}
 }
 \value{
 Invisibly, a list: \code{model}, \code{precision}, \code{dest}, \code{files},
-\code{classifier_name} (v3.0; \code{NA} for v2.4) and \code{config} (the \code{birdnet} settings to
-use). In an interactive session you are asked to confirm before anything is
-downloaded.
+\code{classifier_name} (preview only; \code{NA} otherwise) and \code{config} (the \code{birdnet}
+settings to use). In an interactive session you are asked to confirm before
+anything is downloaded.
 }
 \description{
 Fetches a BirdNET model into a folder of your choice so Stage 3 can use it.
-Two models are offered (see \code{pam_birdnet_models()}):
+Three models are offered (see \code{pam_birdnet_models()}):
 \itemize{
-\item \code{"birdnet_v3.0"}: BirdNET+ V3.0 preview 3.1, global, 11K species. The
-model and its labels are downloaded from Zenodo (record 20703646), the
-checksum is verified, and the labels CSV is converted to the
+\item \code{"birdnet_v3.0"}: the official BirdNET 3.0 (11,725 classes, Apache-2.0).
+The Python \code{birdnet} package downloads it into \verb{<dest>}, so it needs the
+environment of \code{pam_birdnet_setup("inference")}. Use it with
+\code{birdnet$model: birdnet_v3.0} and the same \code{birdnet$model_dir}.
+\item \code{"birdnet_v2.4"}: the stock BirdNET v2.4 model, downloaded the same way
+(Zenodo record 15050749). Use it with \code{birdnet$model: birdnet_v2.4}.
+\item \code{"birdnet_v3.0_preview"} (deprecated): BirdNET+ V3.0 preview 3.1, global,
+11K species. The model and its labels are downloaded from Zenodo (record
+20703646), the checksum is verified, and the labels CSV is converted to the
 \verb{<name>_Labels.txt} file Stage 3 expects. Use it as a custom classifier:
 \code{birdnet$model: custom}, \code{birdnet$model_dir} and \code{birdnet$classifier_name}
-(the name this function returns).
-\item \code{"birdnet_v2.4"}: the stock BirdNET v2.4 model. The Python \code{birdnet}
-package downloads it (Zenodo record 15050749) into \verb{<dest>}, so it needs
-the environment of \code{pam_birdnet_setup("inference")}. Use it with
-\code{birdnet$model: birdnet_v2.4} and the same \code{birdnet$model_dir}.
+(the name this function returns). It will be removed in the next release,
+and its labels differ from the final 3.0.
 }
 Nothing is written outside \code{dest}.
 }
 \details{
-BirdNET+ V3.0 is a developer preview; its files are hosted by the
-BirdNET team on Zenodo and may change. A changed file fails the checksum and
+Species lists, thresholds and validations made with the 2.4 model or
+with the preview do not carry over to the official 3.0: it has other classes
+in another order, and its scores are not on the 2.4 scale, so redo the
+confidence calibration (Stage 5c) when you change models. \code{pam_species_list()}
+still uses the BirdNET 2.4 location model. The preview files are hosted by the
+BirdNET team on Zenodo and may change; a changed file fails the checksum and
 is not installed.
 }
 \examples{

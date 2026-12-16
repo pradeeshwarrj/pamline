@@ -49,7 +49,8 @@ pam_detect_settings <- function(cfg) {
     if (fs::is_absolute_path(p)) as.character(p) else as.character(fs::path(root, p))
   }
   model <- pam_or(bc$model, "custom")
-  stock <- identical(model, "birdnet_v2.4")
+  stock <- model %in% c("birdnet_v2.4", "birdnet_v3.0")
+  stock_version <- if (identical(model, "birdnet_v3.0")) "3.0" else "2.4"
   model_dir <- resolve(bc$model_dir)
   if (stock) {
     # the stock model is downloaded by the birdnet package into model_dir (created
@@ -85,6 +86,16 @@ pam_detect_settings <- function(cfg) {
     rlang::abort(c(sprintf("birdnet$backend \"%s\" is not supported.", paste(backend, collapse = ",")),
                    i = "The birdnetR engine was removed. Delete the `backend` line or set it to \"birdnet\"."))
   }
+  py_batch_size <- if (is.null(bc$py_batch_size)) 1L else bc$py_batch_size
+  if (identical(model, "birdnet_v3.0")) {
+    if (identical(pam_or(bc$precision, "fp32"), "int8")) {
+      rlang::abort("BirdNET 3.0 has no int8 model: set birdnet$precision to \"fp32\" or \"fp16\".")
+    }
+    if (py_batch_size != 1L) {
+      rlang::warn("BirdNET 3.0 (TFLite) runs with py_batch_size = 1; ignoring the configured value.")
+      py_batch_size <- 1L
+    }
+  }
   env_dir <- if (is.null(bc$python_env)) pam_birdnet_env_dir("inference") else resolve(bc$python_env)
   w <- pam_birdnet_resolve_workers(bc$workers)
   s <- list(model_kind = if (stock) "stock" else "custom",
@@ -96,11 +107,14 @@ pam_detect_settings <- function(cfg) {
             bandpass_fmin = bc$bandpass_fmin, bandpass_fmax = bc$bandpass_fmax,
             python = pam_birdnet_python_path(env_dir), script = pam_birdnet_py_script(),
             workers = w$workers, worker_notes = w$notes,
-            py_batch_size = if (is.null(bc$py_batch_size)) 1L else bc$py_batch_size,
+            py_batch_size = py_batch_size,
             n_producers = if (is.null(bc$n_producers)) 1L else bc$n_producers,
             sigmoid_sensitivity = if (is.null(bc$sigmoid_sensitivity)) 1 else bc$sigmoid_sensitivity,
             device = if (is.null(bc$device)) "CPU" else bc$device,
-            model_version = if (is.null(bc$model_version)) "2.4" else bc$model_version)
+            library = pam_or(bc$library, "tflite"),
+            # stock models use their own version; a custom classifier's base (2.4 or 3.0) is read from the file
+            model_version = if (!is.null(bc$model_version)) bc$model_version else
+              if (stock) stock_version else "auto")
   s$top_k <- bc$top_k                                   # NULL = every species above the threshold
   s
 }

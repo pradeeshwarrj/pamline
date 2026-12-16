@@ -601,6 +601,23 @@ test_that("pam_detect_settings() runs the stock v2.4 model without classifier fi
   expect_equal(s$model_version, "2.4")
 })
 
+test_that("pam_detect_settings() runs the official v3.0 model as a stock model", {
+  dir <- withr::local_tempdir()
+  cfg <- make_detect_cfg(file.path(dir, "models"), classifier_name = "ignored")
+  cfg$birdnet$model <- "birdnet_v3.0"
+  cfg$birdnet$precision <- "fp16"
+  s <- pam_detect_settings(cfg)
+  expect_equal(s$model_kind, "stock")
+  expect_equal(s$model_version, "3.0")
+  expect_equal(s$precision, "fp16")
+  expect_equal(s$py_batch_size, 1L)
+  cfg$birdnet$py_batch_size <- 8
+  expect_warning(s <- pam_detect_settings(cfg), "py_batch_size")
+  expect_equal(s$py_batch_size, 1L)
+  cfg$birdnet$precision <- "int8"
+  expect_error(pam_detect_settings(cfg), "int8")
+})
+
 test_that("a custom classifier is the default and a missing file points to the download", {
   dir <- withr::local_tempdir()
   cfg <- make_detect_cfg(dir, classifier_name = "NotThere")

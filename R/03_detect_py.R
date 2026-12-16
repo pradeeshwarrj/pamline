@@ -75,8 +75,9 @@ pam_birdnet_py_args <- function(s, files_file = NULL, out_file = NULL, status_fi
       "--precision", s$precision, "--lang", s$lang, "--app-data", s$model_dir)
   } else {
     c(s$script, "--model", s$model_file, "--labels", s$labels_file,
-      "--version", s$model_version)
+      "--version", pam_or(s$model_version, "auto"))
   }
+  base <- c(base, "--library", pam_or(s$library, "tflite"))
   if (check) return(c(base, "--check"))
   fmin <- if (isTRUE(s$use_bandpass)) s$bandpass_fmin else 0L
   fmax <- if (isTRUE(s$use_bandpass)) s$bandpass_fmax else 15000L

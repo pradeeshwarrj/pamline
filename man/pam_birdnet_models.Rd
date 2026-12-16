@@ -10,13 +10,16 @@ pam_birdnet_models()
 A data.frame with columns \code{model}, \code{precision}, \code{size_mb} (approximate
 download), \code{url} (NA when the Python package downloads it), \code{md5} (NA when
 unknown), \code{classifier_name} (the name to use in the config; \code{NA} for the stock
-model) and \code{needs_python} (needs the environment of \code{pam_birdnet_setup()}).
+models) and \code{needs_python} (needs the environment of \code{pam_birdnet_setup()}).
 }
 \description{
-Lists the models \code{pam_birdnet_download()} can fetch. BirdNET v2.4 is the
-stock model of the Python \code{birdnet} package, which downloads it itself (from
-Zenodo record 15050749). BirdNET+ V3.0 (preview 3.1, global, 11K species) is
-downloaded from Zenodo record 20703646 and runs as a custom classifier.
+Lists the models \code{pam_birdnet_download()} can fetch. BirdNET v2.4 and the
+official BirdNET 3.0 (11,725 classes: 11,709 animal species and 16 non-animal
+sound classes; Apache-2.0) are stock models of the Python \code{birdnet} package,
+which downloads them itself. \code{birdnet_v3.0_preview} is the old BirdNET+ V3.0
+preview 3.1 (global, 11K species), downloaded from Zenodo record 20703646 and
+run as a custom classifier. It is deprecated and will be removed in the next
+release; its labels differ from the final 3.0.
 }
 \examples{
 pam_birdnet_models()

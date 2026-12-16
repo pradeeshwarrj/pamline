@@ -161,7 +161,7 @@ pam_read_species_list_file <- function(path) {
 #'   `weeks` and `threshold` record how it was made.
 #' @details A location model estimates where species occur; it is not a
 #'   checklist. Check the list against what you know of the study area. The model
-#'   knows the species of BirdNET v2.4. A custom classifier or BirdNET+ V3.0 can
+#'   knows the species of BirdNET v2.4. A custom classifier or BirdNET 3.0 can
 #'   use other names, so check that your species are on the list. Sounds that are
 #'   not species (for example human voice or engine) are never on it.
 #'

@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Run a BirdNET classifier on one batch of audio files for pamline.
 
-Uses the `birdnet` Python package (tested against 0.2.16, API < 0.3). pamline
+Uses the `birdnet` Python package (tested against 1.7.x; pamline needs >= 1.7). pamline
 starts this script in a separate process, once per batch of files, so a crash
 or a corrupt file cannot take down the R session.
 
 Inputs
     --files   text file, one audio path per line (UTF-8)
     --model   custom classifier (.tflite)      --labels  its labels file
+              (loaded with --version auto: the package reads the BirdNET base
+              model, 2.4 or 3.0, from the file)
+    --library TFLite interpreter: "tflite" (TensorFlow, the default) or "litert"
+              (ai-edge-litert, no TensorFlow needed). It is passed to every model
+              load. fp32 is recommended with litert: int8 results on litert differ
+              from TensorFlow (up to about 0.07 in confidence in the parity run).
     --stock   use the stock BirdNET model of --version instead (--precision,
               --lang); the package downloads it on first use, into --app-data
               when given. --download only fetches it and exits.
@@ -130,6 +136,8 @@ def build_parser():
     p.add_argument("--device", default="CPU")
     p.add_argument("--skip-validity-check", action="store_true",
                    help="skip the (slow) model/labels consistency check")
+    p.add_argument("--library", default="tflite", choices=["tflite", "litert"],
+                   help="TFLite interpreter (default tflite = TensorFlow; litert needs no TensorFlow)")
     p.add_argument("--check", action="store_true",
                    help="only load the model and report versions, then exit")
     return p
@@ -151,10 +159,11 @@ def load_model(args):
     import birdnet
     if args.stock:
         return birdnet.load("acoustic", args.version, "tf",
-                            precision=args.precision, lang=args.lang)
+                            precision=args.precision, lang=args.lang,
+                            library=args.library)
     return birdnet.load_custom(
         "acoustic", args.version, "tf", args.model, args.labels,
-        check_validity=not args.skip_validity_check)
+        check_validity=not args.skip_validity_check, library=args.library)
 
 
 def read_file_list(path):
@@ -241,19 +250,27 @@ def main(argv=None):
     kill_children_with_me()
     try:
         if args.download:
-            load_model(args)       # the package downloads the model on first use
-            from birdnet.utils.local_data import get_model_path
-            path = get_model_path("acoustic", args.version, "tf", args.precision)
+            model = load_model(args)       # the package downloads the model on first use
+            # the 3.0 files carry a content tag in their name, so ask the loaded model
+            path = getattr(model, "_model_path", None)
+            if path is None:
+                from birdnet.utils.local_data import get_model_root_dir
+                path = get_model_root_dir("acoustic", args.version, "tf")
             print(f"PAMDOWNLOAD model={path}")
             return EXIT_OK
         if args.check:
             from importlib import metadata
-            load_model(args)
+            model = load_model(args)
             try:
                 version = metadata.version("birdnet")
             except metadata.PackageNotFoundError:
                 version = "unknown"
-            print(f"PAMCHECK birdnet={version} python={sys.version.split()[0]}")
+            # BirdNET base model the file is built on (read by the package with --version auto)
+            import re
+            m = re.search(r"V(\d+)_(\d+)", type(model).__name__)
+            base = f"{m.group(1)}.{m.group(2)}" if m else "unknown"
+            print(f"PAMCHECK birdnet={version} base={base} library={args.library} "
+                  f"python={sys.version.split()[0]}")
             return EXIT_OK
         for needed in ("files", "out", "status"):
             if getattr(args, needed) is None:

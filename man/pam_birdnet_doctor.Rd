@@ -36,8 +36,9 @@ separate process, so this never loads Python into your R session.
 \details{
 Assumptions: on native Windows, TensorFlow has no GPU support, so
 pamline runs BirdNET on CPU there; a detected NVIDIA GPU is reported as
-information only. Run \code{pam_birdnet_setup()} to create missing
-environments.
+information only. An inference environment with \code{birdnet} older than 1.7
+is flagged; recreate it with \code{pam_birdnet_setup("inference", recreate = TRUE)}.
+Run \code{pam_birdnet_setup()} to create missing environments.
 }
 \examples{
 \dontrun{

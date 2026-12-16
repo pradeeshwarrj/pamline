@@ -478,7 +478,9 @@ step 3 above).
 | `birdnet` | `input` | `"standardized"` | Audio to scan: `"standardized"` or `"filtered"` |
 | `birdnet` | `model_dir` | `"models/custom_classifier"` | Folder with your `.tflite` model and `_Labels.txt` |
 | `birdnet` | `classifier_name` | `"CustomClassifier"` | Model file name without `.tflite` |
+| `birdnet` | `model` | `"custom"` | `"custom"` (your classifier), `"birdnet_v2.4"` or `"birdnet_v3.0"` (the official BirdNET 3.0, 11,725 classes): stock models are downloaded with `pam_birdnet_download()`. 3.0 scores are not on the 2.4 scale, so redo thresholds and calibration when you switch |
 | `birdnet` | `workers` | `null` | Worker processes; `null` = half of the physical cores |
+| `birdnet` | `library` | `"tflite"` | TFLite interpreter: `"tflite"` (TensorFlow) or `"litert"` (ai-edge-litert, no TensorFlow needed, faster on CPU in a parity test). Use `fp32` with `"litert"`: int8 results differ from TensorFlow |
 | `birdnet` | `min_confidence` | 0.3 | Minimum BirdNET score to keep |
 | `birdnet` | `chunk_size` | 100 | Files per batch; progress is saved after each batch |
 | `processing` | `min_confidence` | 0.5 | Minimum confidence kept after processing |

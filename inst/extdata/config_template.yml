@@ -68,13 +68,20 @@ filter:
 birdnet:
   run_id: "run01"
   input: "standardized"                     # "standardized" or "filtered"
-  model: "custom"                         # "custom" = your classifier below (also BirdNET+ V3.0 files);
-                                          # "birdnet_v2.4" = the stock BirdNET v2.4 model, downloaded into model_dir
+  model: "custom"                         # "custom" = your classifier below;
+                                          # "birdnet_v2.4" = the stock BirdNET v2.4 model, downloaded into model_dir;
+                                          # "birdnet_v3.0" = the official BirdNET 3.0 (11,725 classes), also downloaded
+                                          # into model_dir. Its scores are not on the 2.4 scale and its classes differ,
+                                          # so redo thresholds and calibration (Stage 5c) when you switch
   model_dir: "models/custom_classifier"   # relative paths are resolved against project_root
   classifier_name: "CustomClassifier"     # files: <name>.tflite and <name>_Labels.txt
-                                          # pam_birdnet_download() fetches BirdNET v2.4 and v3.0 files
-  precision: "fp32"                       # stock model only: "int8", "fp16" or "fp32"
-  lang: "en_us"                           # stock model only: language of the species names
+                                          # pam_birdnet_download() fetches the BirdNET v2.4 and v3.0 models
+  precision: "fp32"                       # stock model only: "int8", "fp16" or "fp32" (v3.0: "fp16" or "fp32")
+  lang: "en_us"                           # stock model only: language of the species names (v3.0 has its own list)
+  library: "tflite"         # interpreter for the TFLite models: "tflite" (TensorFlow, the default) or
+                            # "litert" (ai-edge-litert; about 4x faster on CPU in a parity test, needs no
+                            # TensorFlow in the environment). Use fp32 with "litert": int8 results on LiteRT
+                            # differ from TensorFlow (up to about 0.07 in confidence)
   labels_file: null         # set only if your labels file has a different name
   min_confidence: 0.3
   overlap_s: 0              # 0 to 3 seconds

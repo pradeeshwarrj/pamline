@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Species expected at a place and time of year, from BirdNET's location model.
 
-Uses the `birdnet` Python package (tested against 0.2.16, API < 0.3): its geo
+Uses the `birdnet` Python package (tested against 1.7.x; pamline needs >= 1.7): its geo
 ("meta") model gives, for a latitude, longitude and week of the year, the chance
 that each species of the BirdNET v2.4 species list occurs there, the same model
 the BirdNET Analyzer uses for its species list. pamline starts this script in

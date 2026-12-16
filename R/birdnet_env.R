@@ -31,7 +31,9 @@ pam_birdnet_python_path <- function(envdir) {
 #' Default pip requirements for each BirdNET component
 #'
 #' The inference component uses the `birdnet` Python package (the same API
-#' that `birdnetR` wraps; it brings in TensorFlow). The training
+#' that `birdnetR` wraps, version 1.7; the `tf` extra brings in TensorFlow, the
+#' default TFLite interpreter, and `birdnet$library = "litert"` can run the same
+#' models on ai-edge-litert instead). The training
 #' component uses BirdNET-Analyzer 3.0 with its `train` extra (Optuna, for
 #' autotune); pamline's training options follow that version. The soundscape component uses
 #' scikit-maad (and soundfile, to read WAV and FLAC) for the soundscape indices
@@ -42,8 +44,8 @@ pam_birdnet_python_path <- function(envdir) {
 #' @keywords internal
 #' @noRd
 pam_birdnet_default_requirements <- function() {
-  list(inference = c("birdnet>=0.2.16,<0.3"),
-       training = c("birdnet-analyzer[train]>=3.0,<3.1"),
+  list(inference = c("birdnet[tf]>=1.7,<1.8"),
+       training = c("birdnet-analyzer[train]>=3.0,<3.1", "birdnet>=1.6,<1.8"),
        soundscape = c("scikit-maad>=1.5,<2", "soundfile"))
 }
 
@@ -64,7 +66,7 @@ pam_birdnet_probe_script <- function() {
     "emit('python', platform.python_version())",
     "from importlib import metadata",
     "found = {}",
-    "for dist in ('tensorflow', 'birdnet', 'birdnet-analyzer', 'scikit-maad', 'soundfile'):",
+    "for dist in ('tensorflow', 'ai-edge-litert', 'onnxruntime', 'birdnet', 'birdnet-analyzer', 'scikit-maad', 'soundfile'):",
     "    try:",
     "        found[dist] = metadata.version(dist)",
     "    except Exception:",
@@ -186,8 +188,9 @@ pam_doctor_row <- function(check, status, detail) {
 #'   (`ok`/`warn`/`fail`/`info`) and `detail`. Class `pam_birdnet_doctor`.
 #' @details Assumptions: on native Windows, TensorFlow has no GPU support, so
 #'   pamline runs BirdNET on CPU there; a detected NVIDIA GPU is reported as
-#'   information only. Run `pam_birdnet_setup()` to create missing
-#'   environments.
+#'   information only. An inference environment with `birdnet` older than 1.7
+#'   is flagged; recreate it with `pam_birdnet_setup("inference", recreate = TRUE)`.
+#'   Run `pam_birdnet_setup()` to create missing environments.
 #' @examples
 #' \dontrun{
 #' pam_birdnet_doctor()
@@ -251,10 +254,20 @@ pam_birdnet_doctor <- function(envs = list(inference = pam_birdnet_env_dir("infe
       ver <- pr[[paste0("pkg_", pkg)]]
       missing <- is.null(ver) || identical(ver, "missing")
       old_analyzer <- !missing && pkg == "birdnet-analyzer" && !startsWith(ver, "3.")
-      add(paste0(comp, ":", pkg), if (missing || old_analyzer) "fail" else "ok",
+      old_birdnet <- !missing && comp == "inference" && pkg == "birdnet" &&
+        tryCatch(utils::compareVersion(ver, "1.7") < 0, error = function(e) FALSE)
+      add(paste0(comp, ":", pkg), if (missing || old_analyzer || old_birdnet) "fail" else "ok",
           if (missing) "not installed" else if (old_analyzer) {
             sprintf("%s; pamline trains with 3.0: run pam_birdnet_setup('training', recreate = TRUE)", ver)
+          } else if (old_birdnet) {
+            sprintf("%s; pamline needs birdnet 1.7 or newer: run pam_birdnet_setup('inference', recreate = TRUE)", ver)
           } else ver)
+    }
+    if (comp == "inference") {
+      for (pkg in c("ai-edge-litert", "onnxruntime")) {
+        ver <- pr[[paste0("pkg_", pkg)]]
+        if (!is.null(ver) && !identical(ver, "missing")) add(paste0(comp, ":", pkg), "info", ver)
+      }
     }
     if (!is.null(pr$tf_import)) add(paste0(comp, ":tensorflow_import"), "fail", pr$tf_import)
     if (!is.null(pr$tf_gpus)) {
@@ -270,12 +283,16 @@ pam_birdnet_doctor <- function(envs = list(inference = pam_birdnet_env_dir("infe
       add("model", "fail", paste(gsub("\\s*\n\\s*", " ", conditionMessage(s)),
                                  "See pam_birdnet_download()."))
     } else if (identical(s$model_kind, "stock")) {
-      f <- file.path(s$model_dir, "acoustic-models", "v2.4", "tf",
-                     sprintf("model-%s.tflite", s$precision))
-      add("model", if (file.exists(f)) "ok" else "warn",
-          if (file.exists(f)) sprintf("BirdNET v2.4 (%s) at %s", s$precision, f) else
-            sprintf("BirdNET v2.4 (%s) not downloaded yet: run pam_birdnet_download(\"birdnet_v2.4\", cfg = cfg)",
-                    s$precision))
+      ver <- s$model_version
+      id <- sprintf("birdnet_v%s", ver)
+      dir_tf <- file.path(s$model_dir, "acoustic-models", paste0("v", ver), "tf")
+      # the 3.0 files carry a content tag in their name: model-fp32-<tag>.tflite
+      f <- list.files(dir_tf, pattern = sprintf("^model-%s(-[0-9a-f]+)?\\.tflite$", s$precision),
+                      full.names = TRUE)
+      add("model", if (length(f)) "ok" else "warn",
+          if (length(f)) sprintf("BirdNET v%s (%s) at %s", ver, s$precision, f[1L]) else
+            sprintf("BirdNET v%s (%s) not downloaded yet: run pam_birdnet_download(\"%s\", cfg = cfg)",
+                    ver, s$precision, id))
     } else {
       add("model", "ok", sprintf("%s (%s)", s$classifier_name, s$model_dir))
     }
@@ -426,15 +443,18 @@ pam_birdnet_setup <- function(component = c("inference", "training", "soundscape
 
 #' BirdNET models that pamline can download
 #'
-#' Lists the models `pam_birdnet_download()` can fetch. BirdNET v2.4 is the
-#' stock model of the Python `birdnet` package, which downloads it itself (from
-#' Zenodo record 15050749). BirdNET+ V3.0 (preview 3.1, global, 11K species) is
-#' downloaded from Zenodo record 20703646 and runs as a custom classifier.
+#' Lists the models `pam_birdnet_download()` can fetch. BirdNET v2.4 and the
+#' official BirdNET 3.0 (11,725 classes: 11,709 animal species and 16 non-animal
+#' sound classes; Apache-2.0) are stock models of the Python `birdnet` package,
+#' which downloads them itself. `birdnet_v3.0_preview` is the old BirdNET+ V3.0
+#' preview 3.1 (global, 11K species), downloaded from Zenodo record 20703646 and
+#' run as a custom classifier. It is deprecated and will be removed in the next
+#' release; its labels differ from the final 3.0.
 #'
 #' @return A data.frame with columns `model`, `precision`, `size_mb` (approximate
 #'   download), `url` (NA when the Python package downloads it), `md5` (NA when
 #'   unknown), `classifier_name` (the name to use in the config; `NA` for the stock
-#'   model) and `needs_python` (needs the environment of `pam_birdnet_setup()`).
+#'   models) and `needs_python` (needs the environment of `pam_birdnet_setup()`).
 #' @examples
 #' pam_birdnet_models()
 #' @export
@@ -442,25 +462,43 @@ pam_birdnet_models <- function() {
   zen <- "https://zenodo.org/records/20703646/files/"
   v3 <- "BirdNET+_V3.0-preview3.1_Global_11K_"
   data.frame(
-    model = c("birdnet_v3.0", "birdnet_v3.0", "birdnet_v3.0",
+    model = c("birdnet_v3.0", "birdnet_v3.0",
+              "birdnet_v3.0_preview", "birdnet_v3.0_preview", "birdnet_v3.0_preview",
               "birdnet_v2.4", "birdnet_v2.4", "birdnet_v2.4"),
-    precision = c("fp16_pruned", "fp16", "fp32", "int8", "fp16", "fp32"),
-    size_mb = c(70.5, 270.5, 540.5, 46, 53, 77),
-    url = c(paste0(zen, v3, "FP16_pruned.tflite?download=1"),
+    precision = c("fp32", "fp16", "fp16_pruned", "fp16", "fp32", "int8", "fp16", "fp32"),
+    size_mb = c(350, 170, 70.5, 270.5, 540.5, 46, 53, 77),
+    url = c(NA_character_, NA_character_,
+            paste0(zen, v3, "FP16_pruned.tflite?download=1"),
             paste0(zen, v3, "FP16.tflite?download=1"),
             paste0(zen, v3, "FP32.tflite?download=1"),
             NA_character_, NA_character_, NA_character_),
-    md5 = c("8bf01e90e2ddf043fc3c161bb0fbbb9e",
+    md5 = c(NA_character_, NA_character_,
+            "8bf01e90e2ddf043fc3c161bb0fbbb9e",
             "f44dcd9b86294f0a0300098f348cf1b2",
             "d7fe09a7d7ffd786e470e655c55b95f6",
             NA_character_, NA_character_, NA_character_),
-    classifier_name = c(paste0(v3, "FP16_pruned"), paste0(v3, "FP16"), paste0(v3, "FP32"),
+    classifier_name = c(NA_character_, NA_character_,
+                        paste0(v3, "FP16_pruned"), paste0(v3, "FP16"), paste0(v3, "FP32"),
                         NA_character_, NA_character_, NA_character_),
-    needs_python = c(FALSE, FALSE, FALSE, TRUE, TRUE, TRUE),
+    needs_python = c(TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, TRUE),
     stringsAsFactors = FALSE)
 }
 
-#' Labels file of BirdNET+ V3.0 (internal)
+#' Label languages of the official BirdNET 3.0 model (internal)
+#'
+#' Same list as `birdnet.VALID_MODEL_LANGUAGES_V3_0` in the Python package
+#' (1.7); the 2.4 model has a different list.
+#'
+#' @return Character vector of language codes.
+#' @keywords internal
+#' @noRd
+pam_birdnet_v3_languages <- function() {
+  c("bg", "ca", "cs", "cy", "da", "de", "en_us", "es", "es_ec", "es_es", "es_mx",
+    "fa", "fi", "fr", "hr", "ja", "lt", "nl", "no", "pl", "pt", "pt_pt", "ru",
+    "sk", "sr", "sv", "tr", "uk", "zh")
+}
+
+#' Labels file of the BirdNET+ V3.0 preview (internal)
 #'
 #' @return A list with the Zenodo `url` and `md5` of the labels CSV.
 #' @keywords internal
@@ -541,36 +579,45 @@ pam_birdnet_labels_csv_to_txt <- function(csv_file, txt_file) {
 #' Download a BirdNET model
 #'
 #' Fetches a BirdNET model into a folder of your choice so Stage 3 can use it.
-#' Two models are offered (see `pam_birdnet_models()`):
+#' Three models are offered (see `pam_birdnet_models()`):
 #' \itemize{
-#'   \item `"birdnet_v3.0"`: BirdNET+ V3.0 preview 3.1, global, 11K species. The
-#'     model and its labels are downloaded from Zenodo (record 20703646), the
-#'     checksum is verified, and the labels CSV is converted to the
+#'   \item `"birdnet_v3.0"`: the official BirdNET 3.0 (11,725 classes, Apache-2.0).
+#'     The Python `birdnet` package downloads it into `<dest>`, so it needs the
+#'     environment of `pam_birdnet_setup("inference")`. Use it with
+#'     `birdnet$model: birdnet_v3.0` and the same `birdnet$model_dir`.
+#'   \item `"birdnet_v2.4"`: the stock BirdNET v2.4 model, downloaded the same way
+#'     (Zenodo record 15050749). Use it with `birdnet$model: birdnet_v2.4`.
+#'   \item `"birdnet_v3.0_preview"` (deprecated): BirdNET+ V3.0 preview 3.1, global,
+#'     11K species. The model and its labels are downloaded from Zenodo (record
+#'     20703646), the checksum is verified, and the labels CSV is converted to the
 #'     `<name>_Labels.txt` file Stage 3 expects. Use it as a custom classifier:
 #'     `birdnet$model: custom`, `birdnet$model_dir` and `birdnet$classifier_name`
-#'     (the name this function returns).
-#'   \item `"birdnet_v2.4"`: the stock BirdNET v2.4 model. The Python `birdnet`
-#'     package downloads it (Zenodo record 15050749) into `<dest>`, so it needs
-#'     the environment of `pam_birdnet_setup("inference")`. Use it with
-#'     `birdnet$model: birdnet_v2.4` and the same `birdnet$model_dir`.
+#'     (the name this function returns). It will be removed in the next release,
+#'     and its labels differ from the final 3.0.
 #' }
 #' Nothing is written outside `dest`.
 #'
-#' @param model `"birdnet_v3.0"` or `"birdnet_v2.4"`.
-#' @param precision Model precision. v3.0: `"fp16_pruned"` (70 MB, default),
-#'   `"fp16"` or `"fp32"`. v2.4: `"fp32"` (default), `"fp16"` or `"int8"`.
+#' @param model `"birdnet_v3.0"`, `"birdnet_v2.4"` or `"birdnet_v3.0_preview"`.
+#' @param precision Model precision. v3.0: `"fp32"` (about 350 MB, default) or
+#'   `"fp16"` (about 170 MB). v2.4: `"fp32"` (default), `"fp16"` or `"int8"`.
+#'   v3.0 preview: `"fp16_pruned"` (70 MB, default), `"fp16"` or `"fp32"`.
 #' @param dest Folder to download into (created if needed). Defaults to
 #'   `cfg$birdnet$model_dir`; there is no other default.
 #' @param cfg Optional `pam_config` object, used only for `dest`.
-#' @param overwrite If TRUE, replace files that already exist.
+#' @param overwrite If TRUE, replace files that already exist (preview only).
 #' @param dry_run If TRUE, only show what would be downloaded.
-#' @param labels_lang Label language of the v2.4 model (default `"en_us"`).
+#' @param labels_lang Label language of the stock models (default `"en_us"`; the
+#'   v3.0 list differs from the v2.4 list).
 #' @return Invisibly, a list: `model`, `precision`, `dest`, `files`,
-#'   `classifier_name` (v3.0; `NA` for v2.4) and `config` (the `birdnet` settings to
-#'   use). In an interactive session you are asked to confirm before anything is
-#'   downloaded.
-#' @details BirdNET+ V3.0 is a developer preview; its files are hosted by the
-#'   BirdNET team on Zenodo and may change. A changed file fails the checksum and
+#'   `classifier_name` (preview only; `NA` otherwise) and `config` (the `birdnet`
+#'   settings to use). In an interactive session you are asked to confirm before
+#'   anything is downloaded.
+#' @details Species lists, thresholds and validations made with the 2.4 model or
+#'   with the preview do not carry over to the official 3.0: it has other classes
+#'   in another order, and its scores are not on the 2.4 scale, so redo the
+#'   confidence calibration (Stage 5c) when you change models. `pam_species_list()`
+#'   still uses the BirdNET 2.4 location model. The preview files are hosted by the
+#'   BirdNET team on Zenodo and may change; a changed file fails the checksum and
 #'   is not installed.
 #' @examples
 #' pam_birdnet_models()
@@ -583,11 +630,13 @@ pam_birdnet_labels_csv_to_txt <- function(csv_file, txt_file) {
 #' pam_birdnet_download("birdnet_v2.4", cfg = cfg)
 #' }
 #' @export
-pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4"),
+pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4", "birdnet_v3.0_preview"),
                                  precision = NULL, dest = NULL, cfg = NULL,
                                  overwrite = FALSE, dry_run = FALSE,
                                  labels_lang = "en_us") {
   model <- match.arg(model)
+  preview <- identical(model, "birdnet_v3.0_preview")
+  stock_version <- c(birdnet_v3.0 = "3.0", birdnet_v2.4 = "2.4")[model]
   cat_models <- pam_birdnet_models()
   cat_models <- cat_models[cat_models$model == model, , drop = FALSE]
   if (is.null(precision)) {
@@ -598,6 +647,10 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4"),
                          paste(cat_models$precision, collapse = ", ")))
   }
   row <- cat_models[cat_models$precision == precision, , drop = FALSE]
+  if (identical(model, "birdnet_v3.0") && !labels_lang %in% pam_birdnet_v3_languages()) {
+    rlang::abort(sprintf("labels_lang \"%s\" is not offered for BirdNET 3.0; use one of: %s",
+                         labels_lang, paste(pam_birdnet_v3_languages(), collapse = ", ")))
+  }
 
   if (is.null(dest) && !is.null(cfg) && !is.null(cfg$birdnet$model_dir)) {
     dest <- cfg$birdnet$model_dir
@@ -607,18 +660,22 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4"),
     rlang::abort(c("`dest` is needed: the folder to download the model into.",
                    i = "For example: pam_birdnet_download(\"birdnet_v3.0\", dest = \"D:/my_project/models\"), or pass `cfg`."))
   }
+  if (preview) {
+    rlang::warn(c("\"birdnet_v3.0_preview\" is deprecated and will be removed in the next pamline release.",
+                  i = "Use the official model: pam_birdnet_download(\"birdnet_v3.0\"). Its labels differ from the preview's, so species lists, thresholds and validations made with the preview do not carry over."),
+                class = "pamline_deprecated")
+  }
 
-  v3 <- identical(model, "birdnet_v3.0")
-  size_mb <- row$size_mb + if (v3) 1 else 0
+  size_mb <- row$size_mb + if (preview) 1 else 0
   plan <- list(model = model, precision = precision, dest = dest,
-               files = if (v3) c(paste0(row$classifier_name, ".tflite"),
-                                 paste0(row$classifier_name, "_Labels.txt")) else
-                                   "acoustic-models/v2.4/tf (downloaded by the birdnet package)",
-               classifier_name = if (v3) row$classifier_name else NA_character_,
-               config = if (v3) {
+               files = if (preview) c(paste0(row$classifier_name, ".tflite"),
+                                      paste0(row$classifier_name, "_Labels.txt")) else
+                 sprintf("acoustic-models/v%s/tf (downloaded by the birdnet package)", stock_version),
+               classifier_name = if (preview) row$classifier_name else NA_character_,
+               config = if (preview) {
                  list(model = "custom", model_dir = dest, classifier_name = row$classifier_name)
                } else {
-                 list(model = "birdnet_v2.4", model_dir = dest, precision = precision, lang = labels_lang)
+                 list(model = model, model_dir = dest, precision = precision, lang = labels_lang)
                })
   cli::cli_alert_info("{model} ({precision}): about {round(size_mb)} MB into {dest}")
   if (dry_run) {
@@ -635,7 +692,7 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4"),
   }
   dir.create(dest, recursive = TRUE, showWarnings = FALSE)
 
-  if (v3) {
+  if (preview) {
     model_file <- file.path(dest, plan$files[1L])
     labels_file <- file.path(dest, plan$files[2L])
     have <- file.exists(model_file) &&
@@ -672,13 +729,13 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4"),
     }
     log_file <- tempfile(fileext = ".log")
     on.exit(unlink(log_file), add = TRUE)
-    status <- pam_run_command(py, c(script, "--stock", "--download", "--version", "2.4",
+    status <- pam_run_command(py, c(script, "--stock", "--download", "--version", stock_version,
                                     "--precision", precision, "--lang", labels_lang,
                                     "--app-data", dest), log_file)
     out <- if (file.exists(log_file)) readLines(log_file, warn = FALSE) else character()
     hit <- grep("^PAMDOWNLOAD ", out, value = TRUE)
     if (!identical(status, 0L) || !length(hit)) {
-      rlang::abort(c("BirdNET v2.4 could not be downloaded.",
+      rlang::abort(c(sprintf("BirdNET v%s could not be downloaded.", stock_version),
                      i = paste(utils::tail(out, 12L), collapse = "\n")))
     }
     plan$files <- sub("^PAMDOWNLOAD model=", "", hit[1L])

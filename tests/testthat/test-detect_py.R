@@ -127,9 +127,9 @@ real_files_settings <- function() {
 test_that("the model check reads the package version or reports the failure", {
   s <- real_files_settings()
   local_mocked_bindings(pam_run_command = function(bin, args, log_file, live = FALSE) {
-    writeLines(c("noise", "PAMCHECK birdnet=0.2.16 python=3.11.18"), log_file); 0L })
+    writeLines(c("noise", "PAMCHECK birdnet=1.7.0 base=2.4 library=tflite python=3.12.16"), log_file); 0L })
   r <- pam_birdnet_py_check(s)
-  expect_true(r$ok); expect_equal(r$birdnet_version, "0.2.16")
+  expect_true(r$ok); expect_equal(r$birdnet_version, "1.7.0")
   local_mocked_bindings(pam_run_command = function(bin, args, log_file, live = FALSE) {
     writeLines(c("ValueError: model has 17 outputs, but species list has 16 species!"), log_file); 2L })
   r <- pam_birdnet_py_check(s)
@@ -185,7 +185,8 @@ test_that("the birdnet backend resolves environment, workers and options", {
   expect_equal(s$top_k, 5)
   expect_equal(s$py_batch_size, 1L)
   expect_equal(s$device, "CPU")
-  expect_equal(s$model_version, "2.4")
+  expect_equal(s$model_version, "auto")                      # custom classifier: base read from the file
+  expect_equal(s$library, "tflite")
   # no top_k configured -> no limit
   s2 <- pam_detect_settings(make_cfg_for_settings(root, "birdnet", list(python_env = env)))
   expect_null(s2$top_k)
@@ -236,7 +237,7 @@ test_that("pam_detect runs the birdnet backend, writes batches, and resumes", {
 
   local_mocked_bindings(
     pam_detect_settings = function(cfg) settings_py(workers = 2L, worker_notes = "a note"),
-    pam_birdnet_py_check = function(s) list(ok = TRUE, birdnet_version = "0.2.16", message = ""),
+    pam_birdnet_py_check = function(s) list(ok = TRUE, birdnet_version = "1.7.0", message = ""),
     pam_birdnet_cleanup = function(...) invisible(data.frame(pid = integer(), killed = logical())))
   det_row <- data.frame(start_time = 0, end_time = 3, species_name = "Hypothymis azurea_Black-naped Monarch",
                         confidence = 0.9)
@@ -305,7 +306,7 @@ test_that("pam_detect logs when it stops leftover workers from an interrupted ru
   local_mocked_bindings(
     pam_detect_settings = function(cfg) settings_py(workers = 2L),
     pam_birdnet_cleanup = function(...) invisible(data.frame(pid = c(11L, 12L), killed = c(TRUE, TRUE))),
-    pam_birdnet_py_check = function(s) list(ok = TRUE, birdnet_version = "0.2.16", message = ""),
+    pam_birdnet_py_check = function(s) list(ok = TRUE, birdnet_version = "1.7.0", message = ""),
     pam_birdnet_run_batch_py = function(items, s) lapply(items, function(i) {
       list(rel = i$rel, ok = TRUE, message = "", seconds = 1, det = pam_birdnet_normalise(data.frame()))
     }))
@@ -346,6 +347,53 @@ test_that("a stock model passes --stock, precision, language and the model folde
 test_that("the config accepts only the known birdnet models and precisions", {
   expect_silent(pam_config_validate(list(birdnet = list(model = "custom", precision = "fp16"))))
   expect_silent(pam_config_validate(list(birdnet = list(model = "birdnet_v2.4"))))
-  expect_error(pam_config_validate(list(birdnet = list(model = "birdnet_v3.0"))), "birdnet\\$model")
+  expect_error(pam_config_validate(list(birdnet = list(model = "birdnet_v9"))), "birdnet\\$model")
   expect_error(pam_config_validate(list(birdnet = list(precision = "fp8"))), "precision")
+})
+
+test_that("the library option reaches the script, also in check mode", {
+  a <- pam_birdnet_py_args(settings_py(), "f", "o", "s")
+  expect_equal(arg_after(a, "--library"), "tflite")           # default
+  a <- pam_birdnet_py_args(settings_py(library = "litert"), "f", "o", "s")
+  expect_equal(arg_after(a, "--library"), "litert")
+  expect_equal(arg_after(pam_birdnet_py_args(settings_py(library = "litert"), check = TRUE),
+                         "--library"), "litert")
+  s <- settings_py(model_kind = "stock", precision = "fp32", lang = "en_us",
+                   model_dir = "D:/models", library = "litert")
+  expect_equal(arg_after(pam_birdnet_py_args(s, "f", "o", "s"), "--library"), "litert")
+})
+
+test_that("a custom classifier is loaded with version auto, a stock model with its version", {
+  a <- pam_birdnet_py_args(settings_py(model_version = "auto"), "f", "o", "s")
+  expect_equal(arg_after(a, "--version"), "auto")
+  s <- settings_py(model_kind = "stock", precision = "fp32", lang = "en_us",
+                   model_dir = "D:/models", model_version = "2.4")
+  expect_equal(arg_after(pam_birdnet_py_args(s, "f", "o", "s"), "--version"), "2.4")
+})
+
+test_that("a stock 3.0 model passes version 3.0 and the library", {
+  s <- settings_py(model_kind = "stock", precision = "fp32", lang = "en_us",
+                   model_dir = "D:/models", model_version = "3.0", library = "litert")
+  a <- pam_birdnet_py_args(s, "f", "o", "s")
+  expect_true("--stock" %in% a)
+  expect_equal(arg_after(a, "--version"), "3.0")
+  expect_equal(arg_after(a, "--library"), "litert")
+  expect_equal(arg_after(a, "--batch-size"), "1")
+})
+
+test_that("the config validates birdnet_v3.0, its precision and its language", {
+  expect_silent(pam_config_validate(list(birdnet = list(model = "birdnet_v3.0"))))
+  expect_silent(pam_config_validate(list(birdnet = list(model = "birdnet_v3.0", precision = "fp16", lang = "de"))))
+  expect_error(pam_config_validate(list(birdnet = list(model = "birdnet_v3.0", precision = "int8"))), "precision")
+  expect_error(pam_config_validate(list(birdnet = list(model = "birdnet_v3.0", lang = "af"))), "lang")
+  # af is a v2.4 language: the 2.4 model still accepts what it did before
+  expect_silent(pam_config_validate(list(birdnet = list(model = "birdnet_v2.4", lang = "af"))))
+  expect_error(pam_config_validate(list(birdnet = list(model = "birdnet_v9"))), "birdnet\\$model")
+})
+
+test_that("the config accepts only the known birdnet libraries", {
+  expect_silent(pam_config_validate(list(birdnet = list(library = "tflite"))))
+  expect_silent(pam_config_validate(list(birdnet = list(library = "litert"))))
+  expect_error(pam_config_validate(list(birdnet = list(library = "onnx"))), "birdnet\\$library")
+  expect_error(pam_config_validate(list(birdnet = list(library = c("tflite", "litert")))), "birdnet\\$library")
 })

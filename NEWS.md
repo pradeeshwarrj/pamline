@@ -1,3 +1,17 @@
+# pamline 1.3.0
+
+## Official BirdNET 3.0
+
+* **`birdnet: model: "birdnet_v3.0"` runs the official BirdNET 3.0** (11,725 classes: 11,709 animal species and 16 non-animal sound classes; Apache-2.0) as a stock model, like `"birdnet_v2.4"`. `pam_birdnet_download("birdnet_v3.0", cfg = cfg)` has the Python package download it into `model_dir` (fp32 about 350 MB, fp16 about 170 MB; there is no int8 file). `precision` and `lang` follow the 3.0 model's lists, `library` applies, and TFLite runs 3.0 with `py_batch_size = 1`. It needs the birdnet 1.7 inference environment.
+* **3.0 does not continue 2.4.** It has other classes in another order, and its scores are not on the 2.4 scale. Species lists, thresholds and validations made with 2.4 or with the old preview do not carry over: redo the calibration of Stage 5c when you change models. `pam_species_list()` still uses the BirdNET 2.4 location model.
+* **The BirdNET+ V3.0 preview 3.1 is deprecated.** Its download is now `pam_birdnet_download("birdnet_v3.0_preview")`, which warns, still works and is used as a custom classifier. It will be removed in the next release, and its labels differ from the final 3.0. `pam_birdnet_models()` lists it under that name.
+
+## birdnet 1.7
+
+* **Stage 3 runs on the `birdnet` Python package 1.7** (was 0.2.16). `pam_birdnet_setup("inference")` installs `birdnet[tf]>=1.7,<1.8`, and `pam_birdnet_doctor()` flags an inference environment with an older birdnet; run `pam_birdnet_setup("inference", recreate = TRUE)` to update it. The training environment also gets `birdnet>=1.6,<1.8`. In a test on stock fp32, a custom classifier and the same files, 1.7 gave the same detections as 0.2.16 (confidence differences up to 0.000004).
+* **New `birdnet: library`** (`"tflite"`, the default, or `"litert"`) chooses the interpreter that runs the TFLite models. LiteRT needs no TensorFlow in the environment and was about 4 times faster on CPU in a test; fp32 and custom classifiers gave the same detections as TensorFlow. Use fp32 with LiteRT: int8 results differ from TensorFlow (confidence differences up to about 0.07).
+* **Custom classifiers are loaded with `version = "auto"`**: the package reads from the file whether the classifier is built on BirdNET 2.4 or 3.0. `model_version` in the config still overrides it. The doctor probe also reports `ai-edge-litert` and `onnxruntime` when installed.
+
 # pamline 1.2.0
 
 ## New features
