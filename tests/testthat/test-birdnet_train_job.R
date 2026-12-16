@@ -78,7 +78,7 @@ test_that("a plan checks the inputs and builds the command", {
   env <- fake_train_env()
   data <- withr::local_tempdir()
   out <- file.path(withr::local_tempdir(), "M")
-  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--epochs")
+  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--birdnet --epochs")
   plan <- pam_train_plan(data, out, params = list(epochs = 5L), envdir = env)
   expect_equal(plan$args[1], data)
   expect_true("--epochs" %in% plan$args)
@@ -98,7 +98,7 @@ test_that("a plan checks the inputs and builds the command", {
 test_that("a plan refuses options the installed Analyzer does not list", {
   env <- fake_train_env()
   data <- withr::local_tempdir()
-  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--epochs")
+  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--birdnet --epochs")
   expect_error(pam_train_plan(data, file.path(withr::local_tempdir(), "M"),
                               params = list(mixup = TRUE), envdir = env), "does not list these options")
 })
@@ -107,20 +107,21 @@ test_that("a cache in load mode needs the cache file, and the training folder is
   env <- fake_train_env()
   cache <- withr::local_tempfile(fileext = ".npz"); file.create(cache)
   out <- file.path(withr::local_tempdir(), "M")
-  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--cache_mode --cache_file")
+  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--birdnet --save_cache_to")
   plan <- pam_train_plan(NULL, out, cache_mode = "load", cache_file = cache, envdir = env)
-  expect_equal(plan$args[1], cache)                      # the trainer still needs a positional input
-  expect_true(all(c("--cache_mode", "load", "--cache_file", cache) %in% plan$args))
+  expect_equal(plan$args[1], cache)                      # the cache file is the trainer's input
+  expect_false(any(c("--cache_mode", "--cache_file", "--save_cache_to") %in% plan$args))
   expect_error(pam_train_plan(NULL, out, cache_mode = "load",
                               cache_file = file.path(tempdir(), "missing.npz"), envdir = env),
                "Cache file not found")
   data <- withr::local_tempdir()
   plan2 <- pam_train_plan(data, file.path(withr::local_tempdir(), "M2"), cache_mode = "load",
                           cache_file = cache, envdir = env)
-  expect_equal(plan2$args[1], data)
+  expect_equal(plan2$args[1], cache)                     # the training folder is not read
   # saving defaults to a cache next to the model
   plan3 <- pam_train_plan(data, out, cache_mode = "save", envdir = env)
-  expect_equal(plan3$args[which(plan3$args == "--cache_file") + 1L], paste0(out, "_cache.npz"))
+  expect_equal(plan3$args[which(plan3$args == "--save_cache_to") + 1L], paste0(out, "_cache.npz"))
+  expect_equal(plan3$args[1], data)
 })
 
 # --- finish: wrap up a run -----------------------------------------------------------------------
@@ -132,7 +133,7 @@ test_that("finishing a run checks the files, reads the metrics and writes the re
                load_params = NULL, cache_mode = NULL, params = list(epochs = 3L))
   writeLines(c("Training on 33 samples, validating on 8 samples.", "Epoch 1/3",
                "...Done. Best AUPRC: 0.5, Best AUROC: 0.6, Best Loss: 3.0 (epoch 3/3)"), plan$log_file)
-  file.create(paste0(out, c(".tflite", "_Labels.txt", "_Params.csv", "_sample_counts.csv")))
+  file.create(paste0(out, c(".tflite", "_Labels.txt", ".birdnet.train-params.csv", "_sample_counts.csv")))
   elapsed <- as.difftime(2, units = "mins")
 
   expect_silent(res <- pam_train_finish(plan, 0L, elapsed, quiet = TRUE))

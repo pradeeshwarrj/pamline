@@ -5,18 +5,19 @@
 
 #' Default values shown in the training app (internal)
 #'
-#' These are the BirdNET-Analyzer 2.4.0 defaults, the same ones the Analyzer GUI
-#' starts with. The app passes the values it shows explicitly, so a run is
+#' These are the BirdNET-Analyzer 3.0 defaults for the 2.4 base model that
+#' pamline trains on (the learning rate is the one the Analyzer measured for
+#' that model). The app passes the values it shows explicitly, so a run is
 #' reproducible from its `_run.yml`.
 #'
 #' @return A named list.
 #' @keywords internal
 #' @noRd
 pam_train_defaults <- function() {
-  list(epochs = 50L, batch_size = 32L, learning_rate = 0.0001, hidden_units = 0L,
+  list(epochs = 50L, batch_size = 32L, learning_rate = 0.01, hidden_units = 0L,
        dropout = 0, val_split = 0.2, crop_mode = "center", crop_overlap = 0,
        fmin = 0L, fmax = 15000L, audio_speed = 1, ups_mode = "repeat", ups_ratio = 0,
-       focal_gamma = 2, focal_alpha = 0.25, at_trials = 50L, at_exec = 1L,
+       focal_gamma = 2, focal_alpha = 0.25, at_trials = 50L, at_splits = 1L,
        save_mode = "replace", out_format = "tflite", clf_name = "CustomClassifier")
 }
 
@@ -147,7 +148,7 @@ pam_train_progress <- function(text, n_classes = NA_integer_) {
     if (length(m)) m[length(m)] else NA_character_
   }
 
-  dl <- last_match("Downloading model:\\s*[0-9]+%")
+  dl <- last_match("Downloading[^\n:]*:\\s*[0-9]+%")
   if (!is.na(dl)) out$download_pct <- as.numeric(sub(".*?([0-9]+)%$", "\\1", dl, perl = TRUE))
   # class names can contain apostrophes (Swainson's Thrush), so match up to the closing "':"
   # tqdm can print the final 100% line more than once, so count distinct class names
@@ -159,15 +160,28 @@ pam_train_progress <- function(text, n_classes = NA_integer_) {
     out$epoch <- nums[1L]; out$n_epochs <- nums[2L]
   }
 
-  out$done <- grepl("Best AUPRC:", txt, fixed = TRUE)
+  # BirdNET-Analyzer 3.0 says where the classifier was saved as its last line;
+  # 2.4.0 ended with its "Best AUPRC" summary
+  out$done <- has("The classifier is saved in") || has("Best AUPRC:")
+  final_fit <- has("Training with a learning rate of")
   out$phase <- if (out$done) "done"
-  else if (has("Saving model")) "saving"
-  else if (has("Training model")) "training"
-  else if (has("Building model")) "building"
+  else if (has("Saving model") || has("Model Evaluation:") ||
+           (final_fit && grepl("end of the best epoch|: early stopping", txt))) "saving"
+  else if (final_fit || has("Training model")) "training"
+  else if (has("Building model") || has("Done. Loaded")) "building"
   else if (has("...loading from cache:")) "cache"
-  else if (has("Loading training data")) "loading"
+  else if (has("Loading training data") || has("- loading '")) "loading"
   else if (!is.na(out$download_pct)) "downloading"
   else "starting"
+  # autotune trials print epochs too; only the final training's epochs count
+  if (final_fit) {
+    starts <- gregexpr("Training with a learning rate of", txt, fixed = TRUE)[[1L]]
+    ep_final <- regmatches(substring(txt, starts[length(starts)]),
+                           gregexpr("Epoch [0-9]+/[0-9]+", substring(txt, starts[length(starts)])))[[1L]]
+    if (!length(ep_final)) out$epoch <- NA_integer_
+  } else if (!has("Training model")) {
+    out$epoch <- NA_integer_; out$n_epochs <- NA_integer_
+  }
 
   out$fraction <- switch(out$phase,
     starting = 0, downloading = 0,
@@ -237,8 +251,8 @@ pam_train_validate_inputs <- function(x) {
     if (is.na(g) || g < 0 || is.na(a) || a <= 0 || a >= 1) add("err_focal")
   }
   if (isTRUE(x$autotune)) {
-    tr_n <- num(x$at_trials); ex <- num(x$at_exec)
-    if (is.na(tr_n) || tr_n < 1 || is.na(ex) || ex < 1) add("err_autotune")
+    tr_n <- num(x$at_trials); sp <- num(x$at_splits)
+    if (is.na(tr_n) || tr_n < 1 || is.na(sp) || sp < 1 || sp != round(sp)) add("err_autotune")
   }
   runs <- num(x$n_runs)
   if (is.na(runs) || runs < 1 || runs != round(runs)) add("err_runs")
@@ -255,9 +269,9 @@ pam_train_validate_inputs <- function(x) {
 #' settings unless autotune is on, and the thread count unless one is entered.
 #'
 #' @param x Named list of form values: `train_dir`, `test_dir`, `out_dir`,
-#'   `clf_name`, `out_format`, `cache_mode`, `cache_file`, `fmin`, `fmax`,
-#'   `audio_speed`, `crop_mode`, `crop_overlap`, `autotune`, `at_trials`,
-#'   `at_exec`, `epochs`, `batch_size`, `learning_rate`, `hidden_units`,
+#'   `clf_name`, `out_format` ("tflite", "raven" or "both"), `cache_mode`,
+#'   `cache_file`, `fmin`, `fmax`, `audio_speed`, `crop_mode`, `crop_overlap`,
+#'   `autotune`, `at_trials`, `at_splits` (cross-validation folds), `epochs`, `batch_size`, `learning_rate`, `hidden_units`,
 #'   `dropout`, `val_split`, `label_smoothing`, `ups_mode`, `ups_ratio`,
 #'   `mixup`, `focal`, `f_gamma`, `f_alpha`, `save_mode`, `threads`.
 #' @return A list: `data_dir`, `test_data`, `cache_mode`, `cache_file`, `params`.
@@ -274,7 +288,8 @@ pam_train_params_from_inputs <- function(x) {
     audio_speed = as.numeric(x$audio_speed),
     label_smoothing = isTRUE(x$label_smoothing), mixup = isTRUE(x$mixup),
     upsampling_mode = tolower(txt(x$ups_mode)), upsampling_ratio = as.numeric(x$ups_ratio),
-    model_save_mode = txt(x$save_mode), model_format = txt(x$out_format),
+    model_save_mode = txt(x$save_mode),
+    model_formats = if (identical(txt(x$out_format), "both")) c("tflite", "raven") else txt(x$out_format),
     focal_loss = isTRUE(x$focal))
   if (txt(x$crop_mode) %in% c("segments", "smart")) p$overlap <- as.numeric(x$crop_overlap)
   if (isTRUE(x$focal)) {
@@ -284,7 +299,7 @@ pam_train_params_from_inputs <- function(x) {
   p$autotune <- isTRUE(x$autotune)
   if (isTRUE(x$autotune)) {
     p$autotune_trials <- int(x$at_trials)
-    p$autotune_executions_per_trial <- int(x$at_exec)
+    p$autotune_n_splits <- int(x$at_splits)
   }
   th <- x$threads
   if (!is.null(th) && length(th) == 1L && !is.na(th)) p$threads <- int(th)

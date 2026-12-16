@@ -426,9 +426,10 @@ res <- pamline::pam_birdnet_train("E:/clips", "E:/models/MyModel",
 res$evaluation$classes                                     # precision, recall, F1, AUPRC, AUROC per class
 ```
 
-It runs BirdNET-Analyzer’s own `birdnet-train` (version 2.4.0), so
+It runs BirdNET-Analyzer’s own `birdnet-train` (version 3.0), so
 results match the Analyzer GUI, and it works on Windows without WSL or a
-GPU. The app shows live progress and learning curves, per-class test
+GPU. Classifiers are trained on the BirdNET 2.4 base model, the one
+Stage 3 runs custom classifiers on. The app shows live progress and learning curves, per-class test
 results, earlier runs, a light and dark theme, and the `birdnet:` config
 lines for the new model. To use the model, set `birdnet$model_dir` and
 `birdnet$classifier_name` in your config.

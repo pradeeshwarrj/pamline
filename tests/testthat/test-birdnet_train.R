@@ -6,10 +6,19 @@ make_class <- function(root, cls, n, ext = ".wav") {
   invisible(d)
 }
 
-test_that("a plain run passes only the paths and leaves defaults to the Analyzer", {
+test_that("a plain run passes the paths and the 2.4 base model, nothing else", {
   a <- pam_birdnet_train_args("data", "out/Model")
-  expect_equal(a, c("data", "-o", "out/Model"))
-  expect_length(pam_birdnet_train_flags(a), 0L)
+  expect_equal(a, c("data", "-o", "out/Model", "--birdnet", "2.4"))
+  expect_equal(pam_birdnet_train_flags(a), "--birdnet")
+})
+
+test_that("another base model can be chosen, also as a number", {
+  a <- pam_birdnet_train_args("d", "o", params = list(birdnet = "3.0"))
+  expect_equal(a[which(a == "--birdnet") + 1L], "3.0")
+  expect_equal(sum(a == "--birdnet"), 1L)
+  a <- pam_birdnet_train_args("d", "o", params = list(birdnet = 2.4))
+  expect_equal(a[which(a == "--birdnet") + 1L], "2.4")
+  expect_error(pam_birdnet_train_args("d", "o", params = list(birdnet = "2.3")), "one of")
 })
 
 test_that("user parameters become flags; on/off switches have no negative form", {
@@ -30,14 +39,32 @@ test_that("NULL in params is ignored", {
   expect_false("--epochs" %in% a)
 })
 
-test_that("model format, test data and cache options are passed", {
-  a <- pam_birdnet_train_args("d", "o", params = list(model_format = "both"),
+test_that("model formats, test data and cache options are passed", {
+  a <- pam_birdnet_train_args("d", "o", params = list(model_formats = c("tflite", "raven")),
                               test_data = "t", cache_mode = "save", cache_file = "c.npz")
-  expect_equal(a[which(a == "--model_format") + 1L], "both")
+  i <- which(a == "--model_formats")
+  expect_equal(a[i + 1:2], c("tflite", "raven"))
   expect_equal(a[which(a == "--test_data") + 1L], "t")
-  expect_equal(a[which(a == "--cache_mode") + 1L], "save")
-  expect_equal(a[which(a == "--cache_file") + 1L], "c.npz")
-  expect_false("--cache_mode" %in% pam_birdnet_train_args("d", "o"))
+  expect_equal(a[which(a == "--save_cache_to") + 1L], "c.npz")
+  expect_equal(a[1L], "d")
+  expect_false("--save_cache_to" %in% pam_birdnet_train_args("d", "o"))
+})
+
+test_that("loading a cache makes the cache file the input and drops the test folder", {
+  a <- pam_birdnet_train_args("d", "o", test_data = "t", cache_mode = "load", cache_file = "c.npz")
+  expect_equal(a[1:3], c("c.npz", "-o", "o"))
+  expect_false("--test_data" %in% a)
+  expect_false("--save_cache_to" %in% a)
+})
+
+test_that("parameter names of earlier pamline versions are still read", {
+  a <- pam_birdnet_train_args("d", "o", params = list(model_format = "both"))
+  expect_equal(a[which(a == "--model_formats") + 1:2], c("tflite", "raven"))
+  a <- pam_birdnet_train_args("d", "o", params = list(model_format = "raven",
+                                                     autotune_executions_per_trial = 2L))
+  expect_equal(a[which(a == "--model_formats") + 1L], "raven")
+  expect_false(any(grepl("executions", a)))
+  expect_false("--model_format" %in% a)
 })
 
 test_that("load_params is passed through when given", {
@@ -47,11 +74,12 @@ test_that("load_params is passed through when given", {
 
 test_that("invalid parameters are rejected with clear errors", {
   expect_error(pam_birdnet_train_args("d", "o", params = list(epochz = 5)), "Unknown training parameter")
-  expect_error(pam_birdnet_train_args("d", "o", params = list(model_formats = "tflite")), "Unknown training parameter")
+  expect_error(pam_birdnet_train_args("d", "o", params = list(model_formatz = "tflite")), "Unknown training parameter")
   expect_error(pam_birdnet_train_args("d", "o", params = list(epochs = 2.5)), "whole number")
   expect_error(pam_birdnet_train_args("d", "o", params = list(epochs = "a")), "whole number")
   expect_error(pam_birdnet_train_args("d", "o", params = list(crop_mode = "left")), "one of")
-  expect_error(pam_birdnet_train_args("d", "o", params = list(model_format = "onnx")), "one of")
+  expect_error(pam_birdnet_train_args("d", "o", params = list(model_formats = "onnx")), "one of")
+  expect_error(pam_birdnet_train_args("d", "o", params = list(autotune_metric = "AUPRC")), "one of")
   expect_error(pam_birdnet_train_args("d", "o", params = list(mixup = "yes")), "TRUE or FALSE")
   expect_error(pam_birdnet_train_args("d", "o", params = list(learning_rate = Inf)), "finite")
   expect_error(pam_birdnet_train_args("d", "o", params = list(crop_mode = c("center", "first"))), "single value")
@@ -59,16 +87,16 @@ test_that("invalid parameters are rejected with clear errors", {
   expect_error(pam_birdnet_train_args("d", "o", cache_mode = "reuse"), "cache_mode")
 })
 
-test_that("every option pamline can emit is a flag the 2.4.0 parser defines", {
-  # the exact flags documented for BirdNET-Analyzer 2.4.0
-  v240 <- c("--epochs", "--val_split", "--learning_rate", "--batch_size", "--threads",
+test_that("every option pamline can emit is a flag the 3.0 parser defines", {
+  # flags of BirdNET-Analyzer 3.0.0 `birdnet-train` that pamline exposes
+  v300 <- c("--birdnet", "--epochs", "--val_split", "--learning_rate", "--batch_size", "--threads",
             "--crop_mode", "--overlap", "--fmin", "--fmax", "--audio_speed", "--hidden_units",
             "--dropout", "--focal-loss", "--focal-loss-gamma", "--focal-loss-alpha",
             "--label_smoothing", "--mixup", "--upsampling_ratio", "--upsampling_mode",
-            "--model_save_mode", "--model_format", "--autotune", "--autotune_trials",
-            "--autotune_executions_per_trial")
+            "--model_save_mode", "--model_formats", "--autotune", "--autotune_trials",
+            "--autotune_n_splits", "--autotune_n_repeats", "--autotune_metric")
   flags <- vapply(pam_train_param_spec(), `[[`, character(1), "flag")
-  expect_setequal(unname(flags), v240)
+  expect_setequal(unname(flags), v300)
 })
 
 test_that("unsupported flags are detected from help text", {
@@ -144,9 +172,9 @@ test_that("train succeeds, writes a run record, and refuses to overwrite", {
   data <- withr::local_tempdir(); env <- fake_env()
   out <- file.path(withr::local_tempdir(), "models", "M")
   local_mocked_bindings(
-    pam_birdnet_train_help = function(bin) "--epochs",
+    pam_birdnet_train_help = function(bin) "--birdnet --epochs",
     pam_run_command = function(bin, args, log_file, live = FALSE) {
-      for (suffix in c(".tflite", "_Labels.txt", "_Params.csv", "_sample_counts.csv")) {
+      for (suffix in c(".tflite", "_Labels.txt", ".birdnet.train-params.csv", "_sample_counts.csv")) {
         file.create(paste0(out, suffix))
       }
       0L
@@ -158,6 +186,7 @@ test_that("train succeeds, writes a run record, and refuses to overwrite", {
   rec <- yaml::read_yaml(paste0(out, "_run.yml"))
   expect_equal(rec$exit_status, 0L)
   expect_equal(rec$params$epochs, 5L)
+  expect_equal(rec$birdnet, "2.4")
   expect_error(pam_birdnet_train(data, out, envdir = env), "already exists")
   expect_equal(suppressMessages(pam_birdnet_train(data, out, envdir = env, overwrite = TRUE))$status, "ok")
 })
@@ -166,7 +195,7 @@ test_that("train reports failure without erroring when the trainer fails", {
   data <- withr::local_tempdir(); env <- fake_env()
   out <- file.path(withr::local_tempdir(), "M")
   local_mocked_bindings(
-    pam_birdnet_train_help = function(bin) "--epochs",
+    pam_birdnet_train_help = function(bin) "--birdnet --epochs",
     pam_run_command = function(bin, args, log_file, live = FALSE) {
       writeLines(c("loading", "Traceback: boom"), log_file)
       1L
@@ -179,13 +208,62 @@ test_that("train reports failure without erroring when the trainer fails", {
 test_that("train stops when the installed Analyzer lacks a requested option", {
   data <- withr::local_tempdir(); env <- fake_env()
   out <- file.path(withr::local_tempdir(), "M")
-  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--epochs")
+  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--birdnet --epochs")
   expect_error(pam_birdnet_train(data, out, params = list(mixup = TRUE), envdir = env),
                "does not list these options")
 })
 
 
-# --- metrics reader (fixture follows the format printed by BirdNET-Analyzer 2.4.0) ---
+# --- metrics reader (fixtures follow the format printed by BirdNET-Analyzer 3.0.0 and 2.4.0) ---
+
+fixture_log_v3 <- function(autotune = FALSE) {
+  ep <- function(i, n, val_auprc, val_auroc = 0.8, val_loss = 0.5) {
+    c(sprintf("Epoch %d/%d", i, n),
+      sprintf(paste0("21/21 \u2501\u2501\u2501 0s 3ms/step - AUPRC: 0.%d000 - AUROC: 0.7000 - loss: 0.9000",
+                     " - val_AUPRC: %.4f - val_AUROC: %.4f - val_loss: %.4f - learning_rate: 0.0100"),
+              i, val_auprc, val_auroc, val_loss))
+  }
+  c(" - loading 'Parus major': 100%|##########| 20/20 [00:03<00:00,  6.1f/s]",
+    "...Done. Loaded 829 training samples and 17 labels.",
+    "...Loaded 120 test samples.",
+    if (autotune) c("[I 2026-12-15] Trial 0 finished with value: 0.4", ep(1, 50, 0.99), ep(2, 50, 0.98)),
+    "...Training with a learning rate of 0.01.",
+    ep(1, 50, 0.5000, 0.70, 0.9), ep(2, 50, 0.6000, 0.75, 0.8), ep(3, 50, 0.6005, 0.76, 0.7),
+    ep(4, 50, 0.5900, 0.74, 0.75),
+    "Epoch 4: early stopping",
+    "Restoring model weights from the end of the best epoch: 2.",
+    "",
+    "Model Evaluation:",
+    "=================",
+    "The classifier is saved in /models/M.tflite")
+}
+
+test_that("metrics are read from a BirdNET-Analyzer 3.0 log", {
+  m <- pam_train_parse_metrics(paste(fixture_log_v3(), collapse = "\n"))
+  expect_equal(m$history$epoch, 1:4)
+  expect_equal(m$history$val_auprc, c(0.5, 0.6, 0.6005, 0.59))
+  expect_equal(m$best$epoch, 2L)                       # the epoch early stopping kept
+  expect_equal(m$best$n_epochs, 4L)
+  expect_equal(c(m$best$auprc, m$best$auroc, m$best$loss), c(0.6, 0.75, 0.8))
+  expect_equal(c(m$n_train, m$n_labels), c(829L, 17L))
+  expect_true(is.na(m$n_val))
+  expect_equal(m$evaluated_on, "test")
+})
+
+test_that("without the early stopping line the best epoch follows its rule", {
+  txt <- paste(setdiff(fixture_log_v3(), "Restoring model weights from the end of the best epoch: 2."),
+               collapse = "\n")
+  expect_equal(pam_train_parse_metrics(txt)$best$epoch, 2L)   # 0.6005 is not 0.001 better
+  expect_equal(pam_train_parse_metrics(txt, "val_AUROC")$best$epoch, 3L)
+  no_test <- paste(setdiff(fixture_log_v3(), "Model Evaluation:"), collapse = "\n")
+  expect_equal(pam_train_parse_metrics(no_test)$evaluated_on, "validation")
+})
+
+test_that("autotune trial epochs are not read as the final training", {
+  m <- pam_train_parse_metrics(paste(fixture_log_v3(autotune = TRUE), collapse = "\n"))
+  expect_equal(nrow(m$history), 4L)
+  expect_equal(m$best$auprc, 0.6)
+})
 
 fixture_log <- function() {
   c("WARNING: All log messages before absl::InitializeLog() is called are written to STDERR",
@@ -249,7 +327,7 @@ test_that("train returns the parsed metrics from its log", {
   data <- withr::local_tempdir(); env <- fake_env()
   out <- file.path(withr::local_tempdir(), "M")
   local_mocked_bindings(
-    pam_birdnet_train_help = function(bin) "--epochs",
+    pam_birdnet_train_help = function(bin) "--birdnet --epochs",
     pam_run_command = function(bin, args, log_file, live = FALSE) {
       writeLines(fixture_log(), log_file)
       file.create(paste0(out, ".tflite"))
@@ -260,7 +338,7 @@ test_that("train returns the parsed metrics from its log", {
   expect_equal(res$metrics$best$auprc, 0.0611)
   rec <- yaml::read_yaml(paste0(out, "_run.yml"))
   expect_equal(rec$best$auroc, 0.5939)
-  expect_equal(rec$effective$n_train, 658L)       # epochs and split are not in _Params.csv
+  expect_equal(rec$effective$n_train, 658L)       # epochs and split are not in the params file
   expect_equal(rec$effective$n_val, 171L)
   expect_equal(rec$effective$n_epochs, 3L)
 })
@@ -387,7 +465,7 @@ test_that("train returns the test evaluation written during the run", {
   data <- withr::local_tempdir(); test <- withr::local_tempdir(); env <- fake_env()
   run <- function(out, test_data, write_csv = TRUE) {
     local_mocked_bindings(
-      pam_birdnet_train_help = function(bin) "--epochs --test_data",
+      pam_birdnet_train_help = function(bin) "--birdnet --epochs --test_data",
       pam_run_command = function(bin, args, log_file, live = FALSE) {
         file.create(paste0(out, ".tflite"))
         if (write_csv) writeLines(evaluation_csv_lines(), paste0(out, "_evaluation.csv"))
@@ -412,7 +490,7 @@ test_that("an evaluation file left by an earlier run is ignored", {
   writeLines(evaluation_csv_lines(), old)
   Sys.setFileTime(old, Sys.time() - 3600)
   local_mocked_bindings(
-    pam_birdnet_train_help = function(bin) "--epochs",
+    pam_birdnet_train_help = function(bin) "--birdnet --epochs",
     pam_run_command = function(bin, args, log_file, live = FALSE) {
       file.create(paste0(out, ".tflite")); 0L
     })
@@ -435,7 +513,7 @@ test_that("a cache given without the extension is found and passed with it", {
   dir_out <- withr::local_tempdir()
   cache <- file.path(dir_out, "clips")
   file.create(paste0(cache, ".npz"))
-  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--cache_mode --cache_file")
+  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--birdnet --save_cache_to")
   plan <- pam_train_plan(NULL, file.path(dir_out, "M"), cache_mode = "load", cache_file = cache, envdir = env)
   expect_equal(plan$cache_file, paste0(cache, ".npz"))
   expect_true(paste0(cache, ".npz") %in% plan$args)
@@ -461,12 +539,27 @@ test_that("the trainer's cache messages are recognised", {
   expect_false(pam_train_cache_notes("Loading training data...")$mismatch)
 })
 
+test_that("the 3.0 cache messages are recognised", {
+  log <- c("The training data cache holds BirdNET 3.0 embeddings; training on that version instead of 2.4.",
+           "...Done. Loaded 829 training samples and 17 labels.",
+           "...Training with a learning rate of 0.1.")
+  n <- pam_train_cache_notes(log)
+  expect_true(n$used)
+  expect_true(n$mismatch)
+  expect_match(n$cache_settings, "^The training data cache holds BirdNET 3.0")
+  same <- pam_train_cache_notes(log[-1L])
+  expect_true(same$used)
+  expect_false(same$mismatch)
+  read_audio <- pam_train_cache_notes(c(" - loading 'A': 100%", "...Done. Loaded 5 training samples and 1 labels."))
+  expect_false(read_audio$used)
+})
+
 test_that("train reports the cache notes from its log", {
   data <- withr::local_tempdir(); env <- fake_env()
   out <- file.path(withr::local_tempdir(), "M")
   cache <- file.path(withr::local_tempdir(), "c.npz"); file.create(cache)
   local_mocked_bindings(
-    pam_birdnet_train_help = function(bin) "--cache_mode --cache_file",
+    pam_birdnet_train_help = function(bin) "--birdnet --save_cache_to",
     pam_run_command = function(bin, args, log_file, live = FALSE) {
       writeLines(c("\t...loading from cache: x",
                    "\t...WARNING: Cache preprocessing parameters don't match current settings!"), log_file)
@@ -480,14 +573,14 @@ test_that("train reports the cache notes from its log", {
 test_that("a plain cache file name is placed next to the model, not in the working directory", {
   env <- fake_env()
   dir_out <- withr::local_tempdir()
-  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--cache_mode --cache_file")
+  local_mocked_bindings(pam_birdnet_train_help = function(bin) "--birdnet --save_cache_to")
   plan <- pam_train_plan(withr::local_tempdir(), file.path(dir_out, "M"), cache_mode = "save",
                          cache_file = "clips", envdir = env)
   same_path <- function(a, b) identical(normalizePath(a, winslash = "/", mustWork = FALSE),
                                         normalizePath(b, winslash = "/", mustWork = FALSE))
   expected <- file.path(dir_out, "clips.npz")
   expect_true(same_path(plan$cache_file, expected))
-  expect_true(same_path(plan$args[which(plan$args == "--cache_file") + 1L], expected))
+  expect_true(same_path(plan$args[which(plan$args == "--save_cache_to") + 1L], expected))
   absolute <- file.path(withr::local_tempdir(), "abs.npz")
   plan2 <- pam_train_plan(withr::local_tempdir(), file.path(dir_out, "M2"), cache_mode = "save",
                           cache_file = absolute, envdir = env)

@@ -23,34 +23,38 @@ pam_birdnet_train(
 \code{pam_birdnet_train_prepare()} first.}
 
 \item{output}{Output path prefix, e.g. \code{"E:/models/MyModel"}. The Analyzer
-writes \verb{<output>.tflite}, \verb{<output>_Labels.txt}, \verb{<output>_Params.csv}
-and \verb{<output>_sample_counts.csv}. pamline adds \verb{<output>_run.yml} (what
+writes \verb{<output>.tflite}, \verb{<output>_Labels.txt},
+\verb{<output>.birdnet.train-params.csv} and \verb{<output>_sample_counts.csv}. pamline adds \verb{<output>_run.yml} (what
 was run) and \verb{<output>_train.log} (everything the trainer printed) and
 uses \verb{<output>_cache.npz} only if you set \code{cache_mode}.}
 
 \item{params}{Named list of training parameters. Names:
-epochs, val_split, learning_rate, batch_size, threads, crop_mode,
-overlap, fmin, fmax, audio_speed, hidden_units, dropout, focal_loss,
-focal_loss_gamma, focal_loss_alpha, label_smoothing, mixup,
-upsampling_ratio, upsampling_mode, model_save_mode, model_format
-("tflite", "raven" or "both"), autotune, autotune_trials,
-autotune_executions_per_trial. Yes/no options are on/off switches:
-\code{TRUE} turns them on, \code{FALSE} leaves them off.
-Anything you do not set is left to the installed Analyzer, so a plain
-run uses the same defaults as that version's own command line. The values
-it actually used are written to \verb{<output>_Params.csv}.}
+birdnet (the base model, "2.4" or "3.0"; see Details), epochs,
+val_split, learning_rate, batch_size, threads, crop_mode, overlap, fmin,
+fmax, audio_speed, hidden_units, dropout, focal_loss, focal_loss_gamma,
+focal_loss_alpha, label_smoothing, mixup, upsampling_ratio,
+upsampling_mode, model_save_mode, model_formats (one or more of
+"tflite", "raven" and "detached"), autotune, autotune_trials,
+autotune_n_splits, autotune_n_repeats, autotune_metric ("val_AUPRC" or
+"val_AUROC"). Yes/no options are on/off switches: \code{TRUE} turns them on,
+\code{FALSE} leaves them off. Anything you do not set is left to the
+installed Analyzer, so a plain run uses the same defaults as its own
+command line. The values it actually used are written to
+\verb{<output>.birdnet.train-params.csv}.}
 
 \item{test_data}{Optional separate test folder; if NULL the Analyzer holds
 out \code{val_split} of the training data.}
 
-\item{load_params}{Optional path to an earlier run's parameters file, passed
-as \code{--load_params}. Only Analyzer versions that provide that option accept
-it; otherwise pamline stops with a clear message.}
+\item{load_params}{Optional path to an earlier run's
+\code{.birdnet.train-params.csv}, passed as \code{--load_params}: its values become
+the defaults, and \code{params} still overrides them.}
 
-\item{cache_mode}{NULL (default), "save" or "load": passed as \code{--cache_mode}.
-Left off by default so a plain run behaves exactly like the Analyzer. With
-"load" the features are read from \code{cache_file} instead of the audio (the
-training folder may then be NULL).}
+\item{cache_mode}{NULL (default), "save" or "load". Left off by default so a
+plain run behaves exactly like the Analyzer. "save" keeps the processed
+clips in \code{cache_file} (\code{--save_cache_to}). "load" trains on \code{cache_file}
+instead of the audio: the clips, test clips, frequency range, speed and
+cropping come from the cache, so \code{data_dir} may be NULL and \code{test_data}
+is not used.}
 
 \item{cache_file}{Cache file for \code{cache_mode}; defaults to \verb{<output>_cache.npz}. A
 relative path is taken relative to the folder of \code{output}, not the working directory.}
@@ -75,9 +79,9 @@ with precision, recall, F1, AUPRC and AUROC; otherwise NULL) and, when a cache
 was used, \code{cache} (what the trainer reported: see \code{pam_train_cache_notes()}).
 }
 \description{
-Runs BirdNET-Analyzer's own \code{birdnet-train} command inside pamline's
-training environment, so the trained model is the same kind of file the
-Analyzer GUI produces. The training runs in a separate process: an error
+Runs BirdNET-Analyzer's own \code{birdnet-train} command (version 3.0) inside
+pamline's training environment, so the trained model is the same kind of
+file the Analyzer GUI produces. The training runs in a separate process: an error
 or crash cannot take down your R session.
 }
 \details{
@@ -86,12 +90,20 @@ function calls it. Use the trained model by pointing the \verb{birdnet:} section
 the config at it.
 
 This is a standalone tool, not a pipeline stage: it needs no config file
-and nothing in the workflow calls it. Assumptions: BirdNET-Analyzer is installed in the training
-environment and provides the \code{birdnet-train} command. Hyperparameter
-autotuning needs the Analyzer's \code{train} extra
-(\code{pam_birdnet_setup("training", packages = "birdnet-analyzer[train]", recreate = TRUE)}). Before running, pamline checks that every option it
-passes appears in the installed \code{birdnet-train --help} and stops with a
-clear message if one does not.
+and nothing in the workflow calls it. Assumptions: BirdNET-Analyzer 3.0
+with its \code{train} extra is installed in the training environment
+(\code{pam_birdnet_setup("training")}) and provides the \code{birdnet-train}
+command. Before running, pamline checks that every option it passes
+appears in the installed \code{birdnet-train --help} and stops with a clear
+message if one does not.
+
+Base model: the Analyzer trains on the BirdNET 3.0 model unless told
+otherwise, but Stage 3 of the workflow runs custom classifiers on the 2.4
+model. pamline therefore passes \code{birdnet = "2.4"} unless you set another.
+A classifier trained on "3.0" cannot be used in Stage 3. When the
+learning rate is not set, the Analyzer uses the one measured for the base
+model (0.01 for 2.4, 0.1 for 3.0). On first use the Analyzer downloads
+the base model (about 125 MB for 2.4).
 }
 \examples{
 \dontrun{
@@ -100,7 +112,7 @@ res <- pam_birdnet_train("E:/training_clips", "E:/models/MyModel",
                          params = list(epochs = 100, hidden_units = 512))
 # reproduce an earlier run from its parameters file
 pam_birdnet_train("E:/training_clips", "E:/models/Rerun",
-                  load_params = "E:/models/BirdNet_v2_custom_Params.csv")
+                  load_params = "E:/models/MyModel.birdnet.train-params.csv")
 }
 }
 \references{

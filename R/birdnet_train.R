@@ -1,20 +1,24 @@
 #' Training parameters and their command-line flags (internal)
 #'
 #' One entry per `birdnet-train` option pamline exposes, using the option names
-#' of BirdNET-Analyzer 2.4.0. `name` is the R-side name (used in the `params`
+#' of BirdNET-Analyzer 3.0. `name` is the R-side name (used in the `params`
 #' list), `flag` the exact command-line flag. No defaults are stored: options
 #' the user does not set are left to the installed Analyzer, so an unmodified
-#' run matches that version's own defaults. Yes/no options are on/off switches
-#' in 2.4.0: they are passed when TRUE and omitted when FALSE.
+#' run matches that version's own defaults. The one exception is `birdnet`, the
+#' base model: pamline passes `--birdnet 2.4` unless another is set (see
+#' `pam_birdnet_train_args()`). Yes/no options are passed as the bare flag when
+#' TRUE and left out when FALSE (the Analyzer's own default is off for all of
+#' them). `model_formats` takes one or more of its choices.
 #'
 #' @return A named list of parameter specifications.
 #' @keywords internal
 #' @noRd
 pam_train_param_spec <- function() {
-  s <- function(name, flag, type, choices = NULL) {
-    list(name = name, flag = flag, type = type, choices = choices)
+  s <- function(name, flag, type, choices = NULL, multiple = FALSE) {
+    list(name = name, flag = flag, type = type, choices = choices, multiple = multiple)
   }
   spec <- list(
+    s("birdnet", "--birdnet", "chr", c("2.4", "3.0")),
     s("epochs", "--epochs", "int"),
     s("val_split", "--val_split", "dbl"),
     s("learning_rate", "--learning_rate", "dbl"),
@@ -35,10 +39,12 @@ pam_train_param_spec <- function() {
     s("upsampling_ratio", "--upsampling_ratio", "dbl"),
     s("upsampling_mode", "--upsampling_mode", "chr", c("repeat", "linear", "mean", "smote")),
     s("model_save_mode", "--model_save_mode", "chr", c("replace", "append")),
-    s("model_format", "--model_format", "chr", c("tflite", "raven", "both")),
+    s("model_formats", "--model_formats", "chr", c("tflite", "raven", "detached"), multiple = TRUE),
     s("autotune", "--autotune", "lgl"),
     s("autotune_trials", "--autotune_trials", "int"),
-    s("autotune_executions_per_trial", "--autotune_executions_per_trial", "int")
+    s("autotune_n_splits", "--autotune_n_splits", "int"),
+    s("autotune_n_repeats", "--autotune_n_repeats", "int"),
+    s("autotune_metric", "--autotune_metric", "chr", c("val_AUPRC", "val_AUROC"))
   )
   stats::setNames(spec, vapply(spec, `[[`, character(1), "name"))
 }
@@ -77,8 +83,8 @@ pam_train_format_param <- function(spec, value) {
       if (!is.null(spec$choices) && !all(value %in% spec$choices)) {
         bad(sprintf("must be one of: %s", paste(spec$choices, collapse = ", ")))
       }
-      if (length(value) > 1L) bad("must be a single value")
-      c(spec$flag, value)
+      if (length(value) > 1L && !isTRUE(spec$multiple)) bad("must be a single value")
+      c(spec$flag, unique(value))
     }
   )
 }
@@ -87,16 +93,24 @@ pam_train_format_param <- function(spec, value) {
 #'
 #' Pure function (no I/O), so it can be tested. Only the parameters the user
 #' set are passed; everything else is left to the installed Analyzer. The
-#' values the Analyzer actually used are written to its `_Params.csv`.
+#' values the Analyzer actually used are written to its
+#' `.birdnet.train-params.csv`.
+#'
+#' The base model is always passed: `--birdnet 2.4` unless `params$birdnet`
+#' says otherwise. The Analyzer itself defaults to the newest base model
+#' (3.0), but Stage 3 of the workflow runs custom classifiers on the 2.4 model,
+#' so a classifier trained on 3.0 cannot be used there.
 #'
 #' @param data_dir Training folder (one sub-folder per class).
 #' @param output Output path prefix for the trained classifier.
 #' @param params Named list of parameter values (see `pam_train_param_spec()`).
-#'   A NULL value is ignored.
-#' @param load_params Path to a previous run's parameters file, or NULL (only
-#'   works with Analyzer versions that provide `--load_params`).
+#'   A NULL value is ignored. The name `model_format` of earlier pamline
+#'   versions is still read: "both" becomes tflite and raven.
+#' @param load_params Path to a previous run's `.birdnet.train-params.csv`, or NULL.
 #' @param test_data Optional separate test folder.
-#' @param cache_mode NULL, "save" or "load" (the Analyzer's `--cache_mode`).
+#' @param cache_mode NULL, "save" or "load". "save" writes the processed clips
+#'   to `cache_file` (`--save_cache_to`); "load" trains on `cache_file` instead of
+#'   the training folder (the cache file is the trainer's input).
 #' @param cache_file Cache file path, used with `cache_mode`.
 #' @return Character vector of arguments.
 #' @keywords internal
@@ -108,6 +122,7 @@ pam_birdnet_train_args <- function(data_dir, output, params = list(), load_param
   if (length(params) && (is.null(names(params)) || any(!nzchar(names(params))))) {
     rlang::abort("`params` must be a named list")
   }
+  params <- pam_train_legacy_params(params)
   unknown <- setdiff(names(params), names(spec))
   if (length(unknown)) {
     rlang::abort(c("Unknown training parameter(s):", stats::setNames(unknown, rep("x", length(unknown))),
@@ -117,16 +132,46 @@ pam_birdnet_train_args <- function(data_dir, output, params = list(), load_param
     rlang::abort("`cache_mode` must be NULL, \"save\" or \"load\"")
   }
   values <- params[!vapply(params, is.null, logical(1))]
+  if (is.null(values[["birdnet"]])) values$birdnet <- "2.4"
+  values <- values[c("birdnet", setdiff(names(values), "birdnet"))]
 
   param_args <- unlist(lapply(names(values), function(nm) {
     pam_train_format_param(spec[[nm]], values[[nm]])
   }), use.names = FALSE)
 
-  c(data_dir, "-o", output,
-    if (!is.null(test_data)) c("--test_data", test_data),
-    if (!is.null(cache_mode)) c("--cache_mode", cache_mode, "--cache_file", cache_file),
+  input <- if (identical(cache_mode, "load")) cache_file else data_dir
+  c(input, "-o", output,
+    if (!is.null(test_data) && !identical(cache_mode, "load")) c("--test_data", test_data),
+    if (identical(cache_mode, "save")) c("--save_cache_to", cache_file),
     if (!is.null(load_params)) c("--load_params", load_params),
     param_args)
+}
+
+#' Read parameter names of earlier pamline versions (internal)
+#'
+#' `model_format` ("tflite", "raven" or "both") became `model_formats`, and
+#' `autotune_executions_per_trial` is gone from the Analyzer (dropped here). A
+#' numeric `birdnet` (2.4) is turned into the text the Analyzer expects.
+#'
+#' @param params Named list of parameter values.
+#' @return The list with current names.
+#' @keywords internal
+#' @noRd
+pam_train_legacy_params <- function(params) {
+  if (!length(params)) return(params)
+  if (!is.null(params[["model_format"]])) {
+    old <- params[["model_format"]]
+    if (is.null(params[["model_formats"]])) {
+      params$model_formats <- if (identical(old, "both")) c("tflite", "raven") else old
+    }
+  }
+  params$model_format <- NULL
+  params$autotune_executions_per_trial <- NULL
+  b <- params[["birdnet"]]
+  if (is.numeric(b) && length(b) == 1L && !is.na(b)) {
+    params$birdnet <- sprintf("%.1f", b)
+  }
+  params
 }
 
 #' Flags used in an argument vector (internal)
@@ -352,25 +397,35 @@ pam_run_command <- function(bin, args, log_file, live = FALSE) {
 #' reading the log by hand.
 #'
 #' @param log_file Path to a training log (`<output>_train.log`).
+#' @param metric The validation score the run kept its best epoch by:
+#'   "val_AUPRC" (the Analyzer's default) or "val_AUROC" (its
+#'   `autotune_metric`).
 #' @return A list: `history` (data.frame with `epoch`, `auprc`, `auroc`, `loss`,
 #'   `val_auprc`, `val_auroc`, `val_loss`, `learning_rate`), `best` (list with
-#'   `auprc`, `auroc`, `loss`, `epoch`, `n_epochs`; NA when not printed),
-#'   `n_train`, `n_val`, `n_labels` (NA if not found) and `evaluated_on`
-#'   ("validation" or "test").
-#' @details The log format is the one printed by BirdNET-Analyzer 2.4.0. If the
-#'   trainer prints something else, the fields come back empty or NA rather
-#'   than guessed. Terminal progress bars and TensorFlow messages in the log
-#'   are ignored.
+#'   the validation `auprc`, `auroc` and `loss` of the kept epoch, `epoch` and
+#'   `n_epochs`, the number of epochs run; NA when there is no history),
+#'   `n_train` (training clips loaded, before the validation split), `n_val`,
+#'   `n_labels` (NA if not found) and `evaluated_on` ("test" when the
+#'   Analyzer evaluated a test set, otherwise "validation").
+#' @details The log format is the one printed by BirdNET-Analyzer 3.0. The
+#'   epoch the classifier keeps is the one early stopping names; when it names
+#'   none, the epoch with the best score, as early stopping counts it (an
+#'   improvement of at least 0.001). With autotune, only the final training
+#'   after the search is read. Logs of BirdNET-Analyzer 2.4.0 are still read.
+#'   If the trainer prints something else, the fields come back empty or NA
+#'   rather than guessed. Terminal progress bars and TensorFlow messages in the
+#'   log are ignored.
 #' @examples
 #' \dontrun{
 #' m <- pam_birdnet_train_metrics("E:/models/MyModel_train.log")
 #' m$best$auprc
 #' }
 #' @export
-pam_birdnet_train_metrics <- function(log_file) {
+pam_birdnet_train_metrics <- function(log_file, metric = c("val_AUPRC", "val_AUROC")) {
+  metric <- match.arg(metric)
   if (!file.exists(log_file)) rlang::abort(sprintf("Log file not found: %s", log_file))
   text <- paste(readLines(log_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  pam_train_parse_metrics(text)
+  pam_train_parse_metrics(text, metric)
 }
 
 #' Read training metrics from the text of a `birdnet-train` log (internal)
@@ -379,18 +434,28 @@ pam_birdnet_train_metrics <- function(log_file) {
 #' epochs finish.
 #'
 #' @param text The log text (a single string).
+#' @param metric "val_AUPRC" or "val_AUROC" (see `pam_birdnet_train_metrics()`).
 #' @return The list described in `pam_birdnet_train_metrics()`.
 #' @keywords internal
 #' @noRd
-pam_train_parse_metrics <- function(text) {
+pam_train_parse_metrics <- function(text, metric = "val_AUPRC") {
   text <- gsub("\r", "\n", text, fixed = TRUE)
   num <- "[0-9][0-9.eE+-]*"
+  grab <- function(pattern, i = 2L, from = text) {
+    m <- regmatches(from, regexec(pattern, from, perl = TRUE))[[1L]]
+    if (length(m) >= i) as.integer(m[i]) else NA_integer_
+  }
+
+  # with autotune every trial prints its epochs too; the final training starts
+  # after the last "Training with a learning rate" line
+  final <- gregexpr("Training with a learning rate of", text, fixed = TRUE)[[1L]]
+  fit_text <- if (final[1L] > 0L) substring(text, final[length(final)]) else text
 
   # per-epoch lines: training and validation metrics together
   pat <- sprintf(paste0("(?<![_A-Za-z])AUPRC: (%s) - AUROC: (%s) - loss: (%s) - ",
                         "val_AUPRC: (%s) - val_AUROC: (%s) - val_loss: (%s)",
                         "(?: - learning_rate: (%s))?"), num, num, num, num, num, num, num)
-  hits <- regmatches(text, gregexpr(pat, text, perl = TRUE))[[1L]]
+  hits <- regmatches(fit_text, gregexpr(pat, fit_text, perl = TRUE))[[1L]]
   history <- if (length(hits)) {
     g <- utils::strcapture(pat, hits,
                            data.frame(auprc = numeric(), auroc = numeric(), loss = numeric(),
@@ -404,27 +469,35 @@ pam_train_parse_metrics <- function(text) {
                learning_rate = numeric())
   }
 
-  # final summary line
-  best_pat <- sprintf(paste0("Best AUPRC: (%s), Best AUROC: (%s), Best Loss: (%s) ",
-                             "\\(epoch ([0-9]+)/([0-9]+)\\)"), num, num, num)
-  bm <- regmatches(text, regexec(best_pat, text, perl = TRUE))[[1L]]
-  best <- if (length(bm) == 6L) {
-    list(auprc = as.numeric(bm[2L]), auroc = as.numeric(bm[3L]), loss = as.numeric(bm[4L]),
-         epoch = as.integer(bm[5L]), n_epochs = as.integer(bm[6L]))
-  } else {
-    list(auprc = NA_real_, auroc = NA_real_, loss = NA_real_,
-         epoch = NA_integer_, n_epochs = NA_integer_)
+  best <- list(auprc = NA_real_, auroc = NA_real_, loss = NA_real_,
+               epoch = NA_integer_, n_epochs = NA_integer_)
+  # BirdNET-Analyzer 2.4.0 printed its own summary line
+  old_pat <- sprintf(paste0("Best AUPRC: (%s), Best AUROC: (%s), Best Loss: (%s) ",
+                            "\\(epoch ([0-9]+)/([0-9]+)\\)"), num, num, num)
+  bm <- regmatches(text, regexec(old_pat, text, perl = TRUE))[[1L]]
+  if (length(bm) == 6L) {
+    best <- list(auprc = as.numeric(bm[2L]), auroc = as.numeric(bm[3L]), loss = as.numeric(bm[4L]),
+                 epoch = as.integer(bm[5L]), n_epochs = as.integer(bm[6L]))
+  } else if (nrow(history)) {
+    k <- grab("end of the best epoch: ([0-9]+)", from = fit_text)
+    if (is.na(k) || k < 1L || k > nrow(history)) {
+      score <- history[[if (identical(metric, "val_AUROC")) "val_auroc" else "val_auprc"]]
+      k <- 1L
+      for (i in seq_along(score)[-1L]) if (score[i] > score[k] + 0.001) k <- i
+    }
+    best <- list(auprc = history$val_auprc[k], auroc = history$val_auroc[k],
+                 loss = history$val_loss[k], epoch = k, n_epochs = nrow(history))
   }
 
-  grab <- function(pattern, i = 2L) {
-    m <- regmatches(text, regexec(pattern, text, perl = TRUE))[[1L]]
-    if (length(m) >= i) as.integer(m[i]) else NA_integer_
-  }
+  n_train <- grab("Training on ([0-9]+) samples")
+  if (is.na(n_train)) n_train <- grab("Loaded ([0-9]+) training samples")
+  tested <- grepl("Model Evaluation:", text, fixed = TRUE) &&
+    !grepl("Using validation metrics", text, fixed = TRUE)
   list(history = history, best = best,
-       n_train = grab("Training on ([0-9]+) samples"),
+       n_train = n_train,
        n_val = grab("validating on ([0-9]+) samples"),
        n_labels = grab("Loaded [0-9]+ training samples and ([0-9]+) labels"),
-       evaluated_on = if (grepl("Using validation metrics", text, fixed = TRUE)) "validation" else "test")
+       evaluated_on = if (tested) "test" else "validation")
 }
 
 #' Check a training dataset before training
@@ -507,9 +580,9 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 
 #' Train a custom BirdNET classifier from R
 #'
-#' Runs BirdNET-Analyzer's own `birdnet-train` command inside pamline's
-#' training environment, so the trained model is the same kind of file the
-#' Analyzer GUI produces. The training runs in a separate process: an error
+#' Runs BirdNET-Analyzer's own `birdnet-train` command (version 3.0) inside
+#' pamline's training environment, so the trained model is the same kind of
+#' file the Analyzer GUI produces. The training runs in a separate process: an error
 #' or crash cannot take down your R session.
 #'
 #' This is a standalone tool: it is not a stage of the workflow and no workflow
@@ -519,30 +592,34 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 #' @param data_dir Training folder with one sub-folder per class. Use
 #'   `pam_birdnet_train_prepare()` first.
 #' @param output Output path prefix, e.g. `"E:/models/MyModel"`. The Analyzer
-#'   writes `<output>.tflite`, `<output>_Labels.txt`, `<output>_Params.csv`
-#'   and `<output>_sample_counts.csv`. pamline adds `<output>_run.yml` (what
+#'   writes `<output>.tflite`, `<output>_Labels.txt`,
+#'   `<output>.birdnet.train-params.csv` and `<output>_sample_counts.csv`. pamline adds `<output>_run.yml` (what
 #'   was run) and `<output>_train.log` (everything the trainer printed) and
 #'   uses `<output>_cache.npz` only if you set `cache_mode`.
 #' @param params Named list of training parameters. Names:
-#'   epochs, val_split, learning_rate, batch_size, threads, crop_mode,
-#'   overlap, fmin, fmax, audio_speed, hidden_units, dropout, focal_loss,
-#'   focal_loss_gamma, focal_loss_alpha, label_smoothing, mixup,
-#'   upsampling_ratio, upsampling_mode, model_save_mode, model_format
-#'   ("tflite", "raven" or "both"), autotune, autotune_trials,
-#'   autotune_executions_per_trial. Yes/no options are on/off switches:
-#'   `TRUE` turns them on, `FALSE` leaves them off.
-#'   Anything you do not set is left to the installed Analyzer, so a plain
-#'   run uses the same defaults as that version's own command line. The values
-#'   it actually used are written to `<output>_Params.csv`.
+#'   birdnet (the base model, "2.4" or "3.0"; see Details), epochs,
+#'   val_split, learning_rate, batch_size, threads, crop_mode, overlap, fmin,
+#'   fmax, audio_speed, hidden_units, dropout, focal_loss, focal_loss_gamma,
+#'   focal_loss_alpha, label_smoothing, mixup, upsampling_ratio,
+#'   upsampling_mode, model_save_mode, model_formats (one or more of
+#'   "tflite", "raven" and "detached"), autotune, autotune_trials,
+#'   autotune_n_splits, autotune_n_repeats, autotune_metric ("val_AUPRC" or
+#'   "val_AUROC"). Yes/no options are on/off switches: `TRUE` turns them on,
+#'   `FALSE` leaves them off. Anything you do not set is left to the
+#'   installed Analyzer, so a plain run uses the same defaults as its own
+#'   command line. The values it actually used are written to
+#'   `<output>.birdnet.train-params.csv`.
 #' @param test_data Optional separate test folder; if NULL the Analyzer holds
 #'   out `val_split` of the training data.
-#' @param load_params Optional path to an earlier run's parameters file, passed
-#'   as `--load_params`. Only Analyzer versions that provide that option accept
-#'   it; otherwise pamline stops with a clear message.
-#' @param cache_mode NULL (default), "save" or "load": passed as `--cache_mode`.
-#'   Left off by default so a plain run behaves exactly like the Analyzer. With
-#'   "load" the features are read from `cache_file` instead of the audio (the
-#'   training folder may then be NULL).
+#' @param load_params Optional path to an earlier run's
+#'   `.birdnet.train-params.csv`, passed as `--load_params`: its values become
+#'   the defaults, and `params` still overrides them.
+#' @param cache_mode NULL (default), "save" or "load". Left off by default so a
+#'   plain run behaves exactly like the Analyzer. "save" keeps the processed
+#'   clips in `cache_file` (`--save_cache_to`). "load" trains on `cache_file`
+#'   instead of the audio: the clips, test clips, frequency range, speed and
+#'   cropping come from the cache, so `data_dir` may be NULL and `test_data`
+#'   is not used.
 #' @param cache_file Cache file for `cache_mode`; defaults to `<output>_cache.npz`. A
 #'   relative path is taken relative to the folder of `output`, not the working directory.
 #' @param envdir Training environment folder (from `pam_birdnet_setup("training")`).
@@ -559,13 +636,20 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 #'   with precision, recall, F1, AUPRC and AUROC; otherwise NULL) and, when a cache
 #'   was used, `cache` (what the trainer reported: see `pam_train_cache_notes()`).
 #' @details This is a standalone tool, not a pipeline stage: it needs no config file
-#'   and nothing in the workflow calls it. Assumptions: BirdNET-Analyzer is installed in the training
-#'   environment and provides the `birdnet-train` command. Hyperparameter
-#'   autotuning needs the Analyzer's `train` extra
-#'   (`pam_birdnet_setup("training", packages = "birdnet-analyzer[train]",
-#'   recreate = TRUE)`). Before running, pamline checks that every option it
-#'   passes appears in the installed `birdnet-train --help` and stops with a
-#'   clear message if one does not.
+#'   and nothing in the workflow calls it. Assumptions: BirdNET-Analyzer 3.0
+#'   with its `train` extra is installed in the training environment
+#'   (`pam_birdnet_setup("training")`) and provides the `birdnet-train`
+#'   command. Before running, pamline checks that every option it passes
+#'   appears in the installed `birdnet-train --help` and stops with a clear
+#'   message if one does not.
+#'
+#'   Base model: the Analyzer trains on the BirdNET 3.0 model unless told
+#'   otherwise, but Stage 3 of the workflow runs custom classifiers on the 2.4
+#'   model. pamline therefore passes `birdnet = "2.4"` unless you set another.
+#'   A classifier trained on "3.0" cannot be used in Stage 3. When the
+#'   learning rate is not set, the Analyzer uses the one measured for the base
+#'   model (0.01 for 2.4, 0.1 for 3.0). On first use the Analyzer downloads
+#'   the base model (about 125 MB for 2.4).
 #' @examples
 #' \dontrun{
 #' prep <- pam_birdnet_train_prepare("E:/training_clips")
@@ -573,7 +657,7 @@ pam_birdnet_train_prepare <- function(data_dir, min_clips = 20L, quiet = FALSE) 
 #'                          params = list(epochs = 100, hidden_units = 512))
 #' # reproduce an earlier run from its parameters file
 #' pam_birdnet_train("E:/training_clips", "E:/models/Rerun",
-#'                   load_params = "E:/models/BirdNet_v2_custom_Params.csv")
+#'                   load_params = "E:/models/MyModel.birdnet.train-params.csv")
 #' }
 #' @references Kahl, S., Wood, C. M., Eibl, M. and Klinck, H. (2021). BirdNET: A deep
 #'   learning solution for avian diversity monitoring. *Ecological Informatics*, 61,
@@ -633,8 +717,8 @@ pam_train_plan <- function(data_dir, output, params = list(), test_data = NULL,
   loading_cache <- identical(cache_mode, "load")
   if (loading_cache) {
     if (!file.exists(cache_file)) rlang::abort(sprintf("Cache file not found: %s", cache_file))
-    # features come from the cache; the trainer still needs a positional input
-    input <- if (!is.null(data_dir) && dir.exists(data_dir)) data_dir else cache_file
+    # the cache file is the trainer's input; the training folder is not read
+    input <- cache_file
   } else {
     if (is.null(data_dir) || !dir.exists(data_dir)) {
       rlang::abort(sprintf("Training folder not found: %s", paste(data_dir, collapse = "")))
@@ -667,7 +751,8 @@ pam_train_plan <- function(data_dir, output, params = list(), test_data = NULL,
   if (length(unsupported)) {
     rlang::abort(c("The installed BirdNET-Analyzer does not list these options:",
                    stats::setNames(unsupported, rep("x", length(unsupported))),
-                   i = "Check `birdnet-train --help` in the training environment (version change, or the 'train' extra for autotune)."))
+                   i = paste("pamline trains with BirdNET-Analyzer 3.0. Run pam_birdnet_setup('training',",
+                             "recreate = TRUE) to update the environment, then pam_birdnet_doctor().")))
   }
   list(bin = bin, args = args, log_file = paste0(output, "_train.log"), output = output,
        model_file = model_file, data_dir = data_dir, test_data = test_data,
@@ -733,15 +818,15 @@ pam_train_read_evaluation <- function(output, newer_than = NULL) {
 
 #' Read what the trainer said about the cache (internal)
 #'
-#' With `cache_mode = "load"` the Analyzer takes the clips, the frequency range,
-#' the speed and the cropping from the cache file. If those differ from the
-#' current settings it only prints a warning and goes on with the cache's values;
-#' if the cache file is missing it quietly reads the training folder instead.
+#' With `cache_mode = "load"` the Analyzer trains on the cache file: the clips,
+#' test clips, frequency range, speed and cropping all come from it, without a
+#' message. It only says so when the cache was made on another BirdNET base
+#' model than the one asked for, and then trains on the cache's base model.
 #'
 #' @param text The training log as one string.
 #' @return A list: `used` (TRUE if the features were loaded from the cache),
-#'   `mismatch` (TRUE if the Analyzer warned that the cache settings differ),
-#'   `cache_settings` (the lines it printed about the cache, trimmed) and
+#'   `mismatch` (TRUE if the cache's base model differs from the one asked
+#'   for), `cache_settings` (the lines it printed about that, trimmed) and
 #'   `missing` (TRUE if it did not find the cache file).
 #' @keywords internal
 #' @noRd
@@ -749,9 +834,14 @@ pam_train_cache_notes <- function(text) {
   text <- paste(text, collapse = "\n")
   txt <- gsub("\r", "\n", pam_train_strip_ansi(text), fixed = TRUE)
   lines <- trimws(strsplit(txt, "\n", fixed = TRUE)[[1L]])
-  list(used = any(grepl("...loading from cache:", lines, fixed = TRUE)),
-       mismatch = any(grepl("Cache preprocessing parameters don't match", lines, fixed = TRUE)),
-       cache_settings = lines[grepl("^Cache: ", lines)],
+  version_note <- grepl("^The training data cache holds BirdNET", lines)
+  old_note <- grepl("^Cache: ", lines)                 # BirdNET-Analyzer 2.4.0
+  list(used = any(grepl("...loading from cache:", lines, fixed = TRUE)) ||
+         (any(grepl("Loaded [0-9]+ training samples", lines)) &&
+            !any(grepl("^ ?- loading '", lines))),
+       mismatch = any(version_note) ||
+         any(grepl("Cache preprocessing parameters don't match", lines, fixed = TRUE)),
+       cache_settings = lines[version_note | old_note],
        missing = any(grepl("...cache file not found:", lines, fixed = TRUE)))
 }
 
@@ -772,13 +862,16 @@ pam_train_finish <- function(plan, status, elapsed, log_dir = NULL, quiet = FALS
   output <- plan$output; params <- plan$params; log_file <- plan$log_file
   model_file <- plan$model_file
 
-  expected <- c(model = ".tflite", labels = "_Labels.txt", params = "_Params.csv",
+  expected <- c(model = ".tflite", labels = "_Labels.txt", params = ".birdnet.train-params.csv",
                 counts = "_sample_counts.csv")
   files <- vapply(expected, function(suffix) file.exists(paste0(output, suffix)), logical(1))
-  fmt <- if (is.null(params$model_format)) "tflite" else params$model_format
-  ok <- identical(as.integer(status), 0L) && (!(fmt %in% c("tflite", "both")) || files[["model"]])
+  fmt <- pam_train_legacy_params(params)[["model_formats"]]
+  if (is.null(fmt)) fmt <- "tflite"
+  ok <- identical(as.integer(status), 0L) && (!("tflite" %in% fmt) || files[["model"]])
 
-  metrics <- tryCatch(pam_birdnet_train_metrics(log_file), error = function(e) NULL)
+  metric <- params[["autotune_metric"]]
+  metric <- if (identical(metric, "val_AUROC")) metric else "val_AUPRC"
+  metrics <- tryCatch(pam_birdnet_train_metrics(log_file, metric), error = function(e) NULL)
   # also present when the test clips came from a cache; ignore a file left by an earlier run
   evaluation <- pam_train_read_evaluation(output, newer_than = Sys.time() - elapsed - 60)
   log_text <- if (file.exists(log_file)) paste(readLines(log_file, warn = FALSE), collapse = "\n") else ""
@@ -790,6 +883,7 @@ pam_train_finish <- function(plan, status, elapsed, log_dir = NULL, quiet = FALS
     elapsed_min = round(as.numeric(elapsed, units = "mins"), 2), exit_status = status,
     data_dir = plan$data_dir, output = output, test_data = plan$test_data,
     load_params = plan$load_params, cache_mode = plan$cache_mode, params = params,
+    birdnet = if ("--birdnet" %in% plan$args) plan$args[match("--birdnet", plan$args) + 1L],
     command = paste(c(shQuote(plan$bin), plan$args), collapse = " "),
     files_present = as.list(files),
     best = if (is.null(metrics)) NULL else metrics$best,

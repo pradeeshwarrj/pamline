@@ -68,11 +68,33 @@ test_that("progress without a class count still advances", {
   expect_equal(p$fraction, 0.1)
 })
 
+test_that("progress follows a BirdNET-Analyzer 3.0 run", {
+  dl <- "Downloading acoustic model v2.4 (pb):  40%|####      | 50.0M/125M [00:10<00:15, 5.0MiB/s]\r"
+  p <- pam_train_progress(dl)
+  expect_equal(c(p$phase, p$download_pct), c("downloading", "40"))
+  load <- paste0(dl, " - loading 'A': 100%|##########| 3/3 [00:01<00:00]\n")
+  expect_equal(pam_train_progress(load, n_classes = 2L)$phase, "loading")
+  loaded <- paste0(load, "...Done. Loaded 6 training samples and 2 labels.\n")
+  p <- pam_train_progress(loaded, n_classes = 2L)
+  expect_equal(p$phase, "building")
+  trial <- paste0(loaded, "Epoch 7/50\n")              # an autotune trial, not the final training
+  expect_true(is.na(pam_train_progress(trial)$epoch))
+  fit <- paste0(trial, "...Training with a learning rate of 0.01.\nEpoch 1/50\nEpoch 2/50\n")
+  p <- pam_train_progress(fit)
+  expect_equal(c(p$phase, p$epoch, p$n_epochs), c("training", "2", "50"))
+  stopped <- paste0(fit, "Epoch 2: early stopping\nRestoring model weights from the end of the best epoch: 1.\n")
+  expect_equal(pam_train_progress(stopped)$phase, "saving")
+  done <- paste0(stopped, "The classifier is saved in /m/M.tflite\n")
+  p <- pam_train_progress(done)
+  expect_true(p$done)
+  expect_true(p$stopped_early)
+})
+
 test_that("metrics can be read from partial text while a run is in progress", {
   m <- pam_train_parse_metrics(raw_log_fixture("training"))
   expect_equal(nrow(m$history), 1L)
   expect_equal(m$history$val_auprc, 0.0612)
-  expect_true(is.na(m$best$auprc))
+  expect_equal(c(m$best$auprc, m$best$epoch), c(0.0612, 1))   # the best so far
   m <- pam_train_parse_metrics(raw_log_fixture("end"))
   expect_equal(nrow(m$history), 3L)
   expect_equal(m$best$auprc, 0.07)
@@ -81,11 +103,12 @@ test_that("metrics can be read from partial text while a run is in progress", {
 
 # --- form values -> options --------------------------------------------------------------
 
-test_that("the defaults match the Analyzer 2.4.0 settings", {
+test_that("the defaults match the Analyzer 3.0 settings for the 2.4 base model", {
   d <- pam_train_defaults()
   expect_equal(d$epochs, 50L)
   expect_equal(d$batch_size, 32L)
-  expect_equal(d$learning_rate, 0.0001)
+  expect_equal(d$learning_rate, 0.01)
+  expect_equal(c(d$at_trials, d$at_splits), c(50L, 1L))
   expect_equal(d$val_split, 0.2)
   expect_equal(c(d$fmin, d$fmax), c(0L, 15000L))
   expect_equal(c(d$crop_mode, d$ups_mode, d$save_mode, d$out_format), c("center", "repeat", "replace", "tflite"))
@@ -127,6 +150,7 @@ test_that("conditional settings are only checked when they apply", {
   expect_true("err_focal" %in% v(focal = TRUE, f_gamma = -5))
   expect_false("err_autotune" %in% v(autotune = FALSE, at_trials = 0))
   expect_true("err_autotune" %in% v(autotune = TRUE, at_trials = 0))
+  expect_true("err_autotune" %in% v(autotune = TRUE, at_splits = 1.5))
 })
 
 test_that("a cache in load mode needs the cache file and not the training folder", {
@@ -143,19 +167,20 @@ test_that("form values become training options, passing only what applies", {
   expect_null(o$test_data); expect_null(o$cache_mode); expect_null(o$cache_file)
   p <- o$params
   expect_equal(p$epochs, 50L)
-  expect_equal(p$learning_rate, 0.0001)
+  expect_equal(p$learning_rate, 0.01)
   expect_equal(p$crop_mode, "center")
-  expect_equal(c(p$model_format, p$model_save_mode, p$upsampling_mode), c("tflite", "replace", "repeat"))
+  expect_equal(c(p$model_formats, p$model_save_mode, p$upsampling_mode), c("tflite", "replace", "repeat"))
+  expect_null(p$birdnet)                               # the 2.4 base model is added by the command builder
   expect_false(p$focal_loss); expect_false(p$mixup); expect_false(p$autotune)
   expect_null(p$overlap); expect_null(p$focal_loss_gamma); expect_null(p$autotune_trials); expect_null(p$threads)
 
   p <- pam_train_params_from_inputs(form_values(crop_mode = "segments", crop_overlap = 1.5, focal = TRUE,
                                                 f_gamma = 3, f_alpha = 0.4, autotune = TRUE, at_trials = 20,
-                                                at_exec = 2, threads = 6, ups_mode = "smote",
+                                                at_splits = 3, threads = 6, ups_mode = "smote",
                                                 mixup = TRUE, label_smoothing = TRUE))$params
   expect_equal(p$overlap, 1.5)
   expect_equal(c(p$focal_loss_gamma, p$focal_loss_alpha), c(3, 0.4))
-  expect_equal(c(p$autotune_trials, p$autotune_executions_per_trial), c(20L, 2L))
+  expect_equal(c(p$autotune_trials, p$autotune_n_splits), c(20L, 3L))
   expect_equal(p$threads, 6L)
   expect_equal(p$upsampling_mode, "smote")
   expect_true(p$mixup); expect_true(p$label_smoothing)
@@ -178,7 +203,9 @@ test_that("the options from the form always build a valid command", {
     out_format = "both", save_mode = "append"))$params
   args <- pam_birdnet_train_args("data", "out/M", all_on)
   flags <- pam_birdnet_train_flags(args)
-  expect_true(all(c("--epochs", "--focal-loss", "--mixup", "--autotune", "--model_format") %in% flags))
+  expect_true(all(c("--epochs", "--focal-loss", "--mixup", "--autotune", "--model_formats",
+                    "--autotune_n_splits") %in% flags))
+  expect_equal(args[which(args == "--model_formats") + 1:2], c("tflite", "raven"))
   expect_false(any(grepl("^--no-", flags)))
   plain <- pam_birdnet_train_args("data", "out/M", pam_train_params_from_inputs(form_values())$params)
   expect_false(any(c("--focal-loss", "--mixup", "--autotune", "--overlap") %in% plain))

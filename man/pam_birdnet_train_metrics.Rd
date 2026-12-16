@@ -4,17 +4,23 @@
 \alias{pam_birdnet_train_metrics}
 \title{Read training metrics from a \code{birdnet-train} log}
 \usage{
-pam_birdnet_train_metrics(log_file)
+pam_birdnet_train_metrics(log_file, metric = c("val_AUPRC", "val_AUROC"))
 }
 \arguments{
 \item{log_file}{Path to a training log (\verb{<output>_train.log}).}
+
+\item{metric}{The validation score the run kept its best epoch by:
+"val_AUPRC" (the Analyzer's default) or "val_AUROC" (its
+\code{autotune_metric}).}
 }
 \value{
 A list: \code{history} (data.frame with \code{epoch}, \code{auprc}, \code{auroc}, \code{loss},
 \code{val_auprc}, \code{val_auroc}, \code{val_loss}, \code{learning_rate}), \code{best} (list with
-\code{auprc}, \code{auroc}, \code{loss}, \code{epoch}, \code{n_epochs}; NA when not printed),
-\code{n_train}, \code{n_val}, \code{n_labels} (NA if not found) and \code{evaluated_on}
-("validation" or "test").
+the validation \code{auprc}, \code{auroc} and \code{loss} of the kept epoch, \code{epoch} and
+\code{n_epochs}, the number of epochs run; NA when there is no history),
+\code{n_train} (training clips loaded, before the validation split), \code{n_val},
+\code{n_labels} (NA if not found) and \code{evaluated_on} ("test" when the
+Analyzer evaluated a test set, otherwise "validation").
 }
 \description{
 Extracts the per-epoch history and the final summary that the Analyzer
@@ -22,10 +28,14 @@ prints, so runs can be compared (for example with the Analyzer GUI) without
 reading the log by hand.
 }
 \details{
-The log format is the one printed by BirdNET-Analyzer 2.4.0. If the
-trainer prints something else, the fields come back empty or NA rather
-than guessed. Terminal progress bars and TensorFlow messages in the log
-are ignored.
+The log format is the one printed by BirdNET-Analyzer 3.0. The
+epoch the classifier keeps is the one early stopping names; when it names
+none, the epoch with the best score, as early stopping counts it (an
+improvement of at least 0.001). With autotune, only the final training
+after the search is read. Logs of BirdNET-Analyzer 2.4.0 are still read.
+If the trainer prints something else, the fields come back empty or NA
+rather than guessed. Terminal progress bars and TensorFlow messages in the
+log are ignored.
 }
 \examples{
 \dontrun{

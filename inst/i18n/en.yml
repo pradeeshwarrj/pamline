@@ -49,8 +49,8 @@ crop_smart: Smart
 lbl_crop_overlap: Segment overlap (seconds)
 lbl_autotune: Use autotune
 lbl_at_trials: Number of trials
-lbl_at_exec: Runs per trial
-help_autotune: Autotune tries many settings and needs the 'train' extra of BirdNET-Analyzer. It can take a long time.
+lbl_at_splits: Folds per trial
+help_autotune: Autotune tries many settings and keeps the best. It can take a long time. With more than one fold, each setting is scored by cross-validation, which is slower but steadier.
 lbl_epochs: Epochs
 lbl_batch_size: Batch size
 lbl_learning_rate: Learning rate
@@ -83,7 +83,7 @@ status_finished: Training finished.
 status_failed: Training failed. See the log below.
 run_of: Run %d of %d
 phase_starting: Starting. The first start can take a minute.
-phase_downloading: 'Downloading the base BirdNET model (first run only, about 224 MB): %s'
+phase_downloading: 'Downloading the base BirdNET model (first run only, about 125 MB): %s'
 phase_loading: 'Loading training clips: class %d of %d'
 phase_loading_unknown: Loading training clips...
 phase_building: Building the classifier...
@@ -107,7 +107,7 @@ results_empty: Results appear here when a training has finished.
 res_ok: Training finished
 res_failed: Training failed
 res_best: 'Best validation scores: AUPRC %s, AUROC %s (epoch %d of %d).'
-res_split: '%d clips were used for training and %d for validation.'
+res_split: '%d clips were loaded for training. Part of them was held out to score each epoch (the validation split).'
 res_early: Training stopped before the set number of epochs.
 res_note_validation: These scores come from clips held out of the training folder, so they are optimistic. Give a separate test folder for a more honest estimate.
 res_files: Files written
@@ -148,7 +148,7 @@ err_speed: Audio speed must be greater than 0.
 err_overlap: Segment overlap must be between 0 and 2.9 seconds.
 err_ups_ratio: Upsampling ratio must be between 0 and 1.
 err_focal: 'Focal loss: gamma must be 0 or more and alpha between 0 and 1.'
-err_autotune: Autotune needs at least 1 trial and 1 run per trial.
+err_autotune: Autotune needs at least 1 trial and a whole number of folds, 1 or more.
 err_runs: Number of runs must be a whole number of 1 or more.
 err_threads: CPU threads must be a whole number of 1 or more, or empty.
 tab_train: Train
@@ -193,9 +193,9 @@ tbl_tn: TN
 help_cache_save: The cache holds the training and test clips as processed with the frequency, speed and cropping settings below. The name gets the ending .npz if it has none.
 help_cache_load: The clips, test clips, frequency range, speed and cropping come from the cache, so those settings and the test folder in this form are not used. The training folder is not read.
 phase_cache: Loading the saved cache...
-res_cache_mismatch: The cache was made with different frequency, speed or cropping settings than the form shows. Training used the clips as saved in the cache, with the settings listed here.
+res_cache_mismatch: The cache was made on another BirdNET base model, so training used that model, as the trainer said here.
 res_cache_missing: The cache file was not found, so the clips were read from the training folder instead.
-res_split_test: '%d clips were used for training. The %d test clips were not trained on; they were used to score each epoch and the final model.'
+res_split_test: '%d clips were loaded for training, with part held out to score each epoch. The test clips were not trained on; they scored the final model.'
 # ---- shared by the review apps -----------------------------------------------------
 btn_save_next: Save and next
 btn_prev: Previous

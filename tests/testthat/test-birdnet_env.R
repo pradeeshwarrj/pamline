@@ -69,7 +69,7 @@ test_that("setup dry run returns the plan and creates nothing", {
   plan <- pam_birdnet_setup("training", python_version = "3.11", envdir = dir, dry_run = TRUE)
   expect_equal(plan$envdir, dir)
   expect_equal(plan$python_version, "3.11")
-  expect_true("birdnet-analyzer" %in% plan$packages)
+  expect_true(any(startsWith(plan$packages, "birdnet-analyzer[train]>=3.0")))
   expect_false(dir.exists(dir))
 })
 

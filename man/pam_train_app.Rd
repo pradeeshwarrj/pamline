@@ -49,10 +49,11 @@ the config at it.
 
 Training runs in a separate process, so the app stays responsive and
 Stop ends the training and everything it started. Closing the app also stops
-a running training. The settings shown are the BirdNET-Analyzer 2.4.0
-defaults; each value you see is the value used, and it is recorded in the
-run's \verb{_run.yml}. The first training downloads the base BirdNET model
-(about 224 MB) once.
+a running training. Training uses BirdNET-Analyzer 3.0 on the BirdNET 2.4
+base model, the one Stage 3 runs custom classifiers on. The settings shown
+are the Analyzer's defaults for that model; each value you see is the
+value used, and it is recorded in the run's \verb{_run.yml}. The first training
+downloads the base model (about 125 MB) once.
 
 The scores shown come from clips held out of the training folder and are
 therefore optimistic; give a separate test folder for a more honest

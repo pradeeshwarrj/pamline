@@ -32,7 +32,8 @@ pam_birdnet_python_path <- function(envdir) {
 #'
 #' The inference component uses the `birdnet` Python package (the same API
 #' that `birdnetR` wraps; it brings in TensorFlow). The training
-#' component uses the BirdNET-Analyzer package. The soundscape component uses
+#' component uses BirdNET-Analyzer 3.0 with its `train` extra (Optuna, for
+#' autotune); pamline's training options follow that version. The soundscape component uses
 #' scikit-maad (and soundfile, to read WAV and FLAC) for the soundscape indices
 #' of Stage 2b. They are kept in separate environments because the TensorFlow
 #' pins may conflict with the scientific Python packages.
@@ -42,7 +43,7 @@ pam_birdnet_python_path <- function(envdir) {
 #' @noRd
 pam_birdnet_default_requirements <- function() {
   list(inference = c("birdnet>=0.2.16,<0.3"),
-       training = c("birdnet-analyzer"),
+       training = c("birdnet-analyzer[train]>=3.0,<3.1"),
        soundscape = c("scikit-maad>=1.5,<2", "soundfile"))
 }
 
@@ -249,8 +250,11 @@ pam_birdnet_doctor <- function(envs = list(inference = pam_birdnet_env_dir("infe
     for (pkg in need[[comp]]) {
       ver <- pr[[paste0("pkg_", pkg)]]
       missing <- is.null(ver) || identical(ver, "missing")
-      add(paste0(comp, ":", pkg), if (missing) "fail" else "ok",
-          if (missing) "not installed" else ver)
+      old_analyzer <- !missing && pkg == "birdnet-analyzer" && !startsWith(ver, "3.")
+      add(paste0(comp, ":", pkg), if (missing || old_analyzer) "fail" else "ok",
+          if (missing) "not installed" else if (old_analyzer) {
+            sprintf("%s; pamline trains with 3.0: run pam_birdnet_setup('training', recreate = TRUE)", ver)
+          } else ver)
     }
     if (!is.null(pr$tf_import)) add(paste0(comp, ":tensorflow_import"), "fail", pr$tf_import)
     if (!is.null(pr$tf_gpus)) {

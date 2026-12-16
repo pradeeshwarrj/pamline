@@ -56,7 +56,7 @@ form_values <- function(train_dir = tempdir(), out_dir = tempdir(), ...) {
                out_format = d$out_format, cache_mode = "none", cache_file = "", fmin = d$fmin,
                fmax = d$fmax, audio_speed = d$audio_speed, crop_mode = d$crop_mode,
                crop_overlap = d$crop_overlap, autotune = FALSE, at_trials = d$at_trials,
-               at_exec = d$at_exec, epochs = d$epochs, batch_size = d$batch_size,
+               at_splits = d$at_splits, epochs = d$epochs, batch_size = d$batch_size,
                learning_rate = d$learning_rate, hidden_units = d$hidden_units,
                dropout = d$dropout, val_split = d$val_split, label_smoothing = FALSE,
                ups_mode = d$ups_mode, ups_ratio = d$ups_ratio, mixup = FALSE, focal = FALSE,

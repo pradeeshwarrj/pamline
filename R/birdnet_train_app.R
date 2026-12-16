@@ -27,10 +27,11 @@
 #'   to `shiny::runApp()`.
 #' @details Training runs in a separate process, so the app stays responsive and
 #'   Stop ends the training and everything it started. Closing the app also stops
-#'   a running training. The settings shown are the BirdNET-Analyzer 2.4.0
-#'   defaults; each value you see is the value used, and it is recorded in the
-#'   run's `_run.yml`. The first training downloads the base BirdNET model
-#'   (about 224 MB) once.
+#'   a running training. Training uses BirdNET-Analyzer 3.0 on the BirdNET 2.4
+#'   base model, the one Stage 3 runs custom classifiers on. The settings shown
+#'   are the Analyzer's defaults for that model; each value you see is the
+#'   value used, and it is recorded in the run's `_run.yml`. The first training
+#'   downloads the base model (about 125 MB) once.
 #'
 #'   The scores shown come from clips held out of the training folder and are
 #'   therefore optimistic; give a separate test folder for a more honest
@@ -126,8 +127,8 @@ pam_train_app <- function(cfg = NULL, data_dir = NULL, output_dir = NULL, lang =
                  grid(
                    shiny::div(shiny::tags$label(`for` = "at_trials", class = "pam-card-title pam-sub", tr("lbl_at_trials")),
                               number("at_trials", d$at_trials, min = 1, step = 1)),
-                   shiny::div(shiny::tags$label(`for` = "at_exec", class = "pam-card-title pam-sub", tr("lbl_at_exec")),
-                              number("at_exec", d$at_exec, min = 1, step = 1))))),
+                   shiny::div(shiny::tags$label(`for` = "at_splits", class = "pam-card-title pam-sub", tr("lbl_at_splits")),
+                              number("at_splits", d$at_splits, min = 1, step = 1))))),
              kind = "group"),
         shiny::conditionalPanel(
           "!input.autotune",
@@ -254,7 +255,7 @@ pam_train_app <- function(cfg = NULL, data_dir = NULL, output_dir = NULL, lang =
            cache_file = input$cache_file, fmin = input$fmin, fmax = input$fmax,
            audio_speed = input$audio_speed, crop_mode = input$crop_mode,
            crop_overlap = input$crop_overlap, autotune = input$autotune, at_trials = input$at_trials,
-           at_exec = input$at_exec, epochs = input$epochs, batch_size = input$batch_size,
+           at_splits = input$at_splits, epochs = input$epochs, batch_size = input$batch_size,
            learning_rate = input$learning_rate, hidden_units = input$hidden_units,
            dropout = input$dropout, val_split = input$val_split,
            label_smoothing = input$label_smoothing, ups_mode = input$ups_mode,
@@ -424,7 +425,7 @@ pam_train_app <- function(cfg = NULL, data_dir = NULL, output_dir = NULL, lang =
     output$files_table <- shiny::renderTable({
       res <- rv$last
       shiny::req(res)
-      files <- data.frame(file = basename(paste0(res$output, c(".tflite", "_Labels.txt", "_Params.csv", "_sample_counts.csv"))),
+      files <- data.frame(file = basename(paste0(res$output, c(".tflite", "_Labels.txt", ".birdnet.train-params.csv", "_sample_counts.csv"))),
                           present = ifelse(res$files, tr("yes"), tr("no")), stringsAsFactors = FALSE)
       names(files) <- c(tr("tbl_file"), tr("tbl_present"))
       files
@@ -440,7 +441,9 @@ pam_train_app <- function(cfg = NULL, data_dir = NULL, output_dir = NULL, lang =
         shiny::h4(if (identical(res$status, "ok")) tr("res_ok") else tr("res_failed")),
         if (has_best) shiny::p(tr("res_best", sprintf("%.3f", m$best$auprc), sprintf("%.3f", m$best$auroc),
                                   m$best$epoch, m$best$n_epochs)),
-        if (has_best) shiny::p(tr(if (is.null(res$evaluation)) "res_split" else "res_split_test", m$n_train, m$n_val)),
+        if (has_best && !is.na(m$n_train)) {
+          shiny::p(tr(if (is.null(res$evaluation)) "res_split" else "res_split_test", m$n_train))
+        },
         if (isTRUE(res$cache$mismatch)) shiny::div(
           class = "alert alert-warning", role = "alert",
           shiny::strong(tr("res_cache_mismatch")),

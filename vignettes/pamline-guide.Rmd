@@ -1009,6 +1009,11 @@ per-class results; without one, scores come from clips held out of the training
 folder and are optimistic. `pam_birdnet_train_repeat()` trains the same
 classifier several times to show how much the scores vary.
 
+Training runs BirdNET-Analyzer 3.0 on the BirdNET 2.4 base model, the model
+Stage 3 runs custom classifiers on. The Analyzer can also train on its 3.0
+model (`params = list(birdnet = "3.0")`), but such a classifier cannot be used
+in Stage 3.
+
 To use the trained model, point the config at it:
 
 ``` yaml
