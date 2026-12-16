@@ -1,9 +1,9 @@
 # Train a custom BirdNET classifier from R
 
-Runs BirdNET-Analyzer's own `birdnet-train` command inside pamline's
-training environment, so the trained model is the same kind of file the
-Analyzer GUI produces. The training runs in a separate process: an error
-or crash cannot take down your R session.
+Runs BirdNET-Analyzer's own `birdnet-train` command (version 3.0) inside
+pamline's training environment, so the trained model is the same kind of
+file the Analyzer GUI produces. The training runs in a separate process:
+an error or crash cannot take down your R session.
 
 ## Usage
 
@@ -34,24 +34,27 @@ pam_birdnet_train(
 - output:
 
   Output path prefix, e.g. `"E:/models/MyModel"`. The Analyzer writes
-  `<output>.tflite`, `<output>_Labels.txt`, `<output>_Params.csv` and
-  `<output>_sample_counts.csv`. pamline adds `<output>_run.yml` (what
-  was run) and `<output>_train.log` (everything the trainer printed) and
-  uses `<output>_cache.npz` only if you set `cache_mode`.
+  `<output>.tflite`, `<output>_Labels.txt`,
+  `<output>.birdnet.train-params.csv` and `<output>_sample_counts.csv`.
+  pamline adds `<output>_run.yml` (what was run) and
+  `<output>_train.log` (everything the trainer printed) and uses
+  `<output>_cache.npz` only if you set `cache_mode`.
 
 - params:
 
-  Named list of training parameters. Names: epochs, val_split,
-  learning_rate, batch_size, threads, crop_mode, overlap, fmin, fmax,
-  audio_speed, hidden_units, dropout, focal_loss, focal_loss_gamma,
-  focal_loss_alpha, label_smoothing, mixup, upsampling_ratio,
-  upsampling_mode, model_save_mode, model_format ("tflite", "raven" or
-  "both"), autotune, autotune_trials, autotune_executions_per_trial.
+  Named list of training parameters. Names: birdnet (the base model,
+  "2.4" or "3.0"; see Details), epochs, val_split, learning_rate,
+  batch_size, threads, crop_mode, overlap, fmin, fmax, audio_speed,
+  hidden_units, dropout, focal_loss, focal_loss_gamma, focal_loss_alpha,
+  label_smoothing, mixup, upsampling_ratio, upsampling_mode,
+  model_save_mode, model_formats (one or more of "tflite", "raven" and
+  "detached"), autotune, autotune_trials, autotune_n_splits,
+  autotune_n_repeats, autotune_metric ("val_AUPRC" or "val_AUROC").
   Yes/no options are on/off switches: `TRUE` turns them on, `FALSE`
   leaves them off. Anything you do not set is left to the installed
-  Analyzer, so a plain run uses the same defaults as that version's own
-  command line. The values it actually used are written to
-  `<output>_Params.csv`.
+  Analyzer, so a plain run uses the same defaults as its own command
+  line. The values it actually used are written to
+  `<output>.birdnet.train-params.csv`.
 
 - test_data:
 
@@ -60,16 +63,18 @@ pam_birdnet_train(
 
 - load_params:
 
-  Optional path to an earlier run's parameters file, passed as
-  `--load_params`. Only Analyzer versions that provide that option
-  accept it; otherwise pamline stops with a clear message.
+  Optional path to an earlier run's `.birdnet.train-params.csv`, passed
+  as `--load_params`: its values become the defaults, and `params` still
+  overrides them.
 
 - cache_mode:
 
-  NULL (default), "save" or "load": passed as `--cache_mode`. Left off
-  by default so a plain run behaves exactly like the Analyzer. With
-  "load" the features are read from `cache_file` instead of the audio
-  (the training folder may then be NULL).
+  NULL (default), "save" or "load". Left off by default so a plain run
+  behaves exactly like the Analyzer. "save" keeps the processed clips in
+  `cache_file` (`--save_cache_to`). "load" trains on `cache_file`
+  instead of the audio: the clips, test clips, frequency range, speed
+  and cropping come from the cache, so `data_dir` may be NULL and
+  `test_data` is not used.
 
 - cache_file:
 
@@ -113,13 +118,20 @@ workflow function calls it. Use the trained model by pointing the
 `birdnet:` section of the config at it.
 
 This is a standalone tool, not a pipeline stage: it needs no config file
-and nothing in the workflow calls it. Assumptions: BirdNET-Analyzer is
-installed in the training environment and provides the `birdnet-train`
-command. Hyperparameter autotuning needs the Analyzer's `train` extra
-(`pam_birdnet_setup("training", packages = "birdnet-analyzer[train]", recreate = TRUE)`).
-Before running, pamline checks that every option it passes appears in
-the installed `birdnet-train --help` and stops with a clear message if
-one does not.
+and nothing in the workflow calls it. Assumptions: BirdNET-Analyzer 3.0
+with its `train` extra is installed in the training environment
+(`pam_birdnet_setup("training")`) and provides the `birdnet-train`
+command. Before running, pamline checks that every option it passes
+appears in the installed `birdnet-train --help` and stops with a clear
+message if one does not.
+
+Base model: the Analyzer trains on the BirdNET 3.0 model unless told
+otherwise, but Stage 3 of the workflow runs custom classifiers on the
+2.4 model. pamline therefore passes `birdnet = "2.4"` unless you set
+another. A classifier trained on "3.0" cannot be used in Stage 3. When
+the learning rate is not set, the Analyzer uses the one measured for the
+base model (0.01 for 2.4, 0.1 for 3.0). On first use the Analyzer
+downloads the base model (about 125 MB for 2.4).
 
 ## References
 
@@ -145,6 +157,6 @@ res <- pam_birdnet_train("E:/training_clips", "E:/models/MyModel",
                          params = list(epochs = 100, hidden_units = 512))
 # reproduce an earlier run from its parameters file
 pam_birdnet_train("E:/training_clips", "E:/models/Rerun",
-                  load_params = "E:/models/BirdNet_v2_custom_Params.csv")
+                  load_params = "E:/models/MyModel.birdnet.train-params.csv")
 } # }
 ```

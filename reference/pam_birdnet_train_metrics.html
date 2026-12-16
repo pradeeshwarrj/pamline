@@ -45,7 +45,7 @@ reading the log by hand.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_birdnet_train_metrics</span><span class="op">(</span><span class="va">log_file</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_birdnet_train_metrics</span><span class="op">(</span><span class="va">log_file</span>, metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"val_AUPRC"</span>, <span class="st">"val_AUROC"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -55,21 +55,33 @@ reading the log by hand.</p>
 <dl><dt id="arg-log-file">log_file<a class="anchor" aria-label="anchor" href="#arg-log-file"></a></dt>
 <dd><p>Path to a training log (<code>&lt;output&gt;_train.log</code>).</p></dd>
 
+
+<dt id="arg-metric">metric<a class="anchor" aria-label="anchor" href="#arg-metric"></a></dt>
+<dd><p>The validation score the run kept its best epoch by:
+"val_AUPRC" (the Analyzer's default) or "val_AUROC" (its
+<code>autotune_metric</code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list: <code>history</code> (data.frame with <code>epoch</code>, <code>auprc</code>, <code>auroc</code>, <code>loss</code>,
 <code>val_auprc</code>, <code>val_auroc</code>, <code>val_loss</code>, <code>learning_rate</code>), <code>best</code> (list with
-<code>auprc</code>, <code>auroc</code>, <code>loss</code>, <code>epoch</code>, <code>n_epochs</code>; NA when not printed),
-<code>n_train</code>, <code>n_val</code>, <code>n_labels</code> (NA if not found) and <code>evaluated_on</code>
-("validation" or "test").</p>
+the validation <code>auprc</code>, <code>auroc</code> and <code>loss</code> of the kept epoch, <code>epoch</code> and
+<code>n_epochs</code>, the number of epochs run; NA when there is no history),
+<code>n_train</code> (training clips loaded, before the validation split), <code>n_val</code>,
+<code>n_labels</code> (NA if not found) and <code>evaluated_on</code> ("test" when the
+Analyzer evaluated a test set, otherwise "validation").</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The log format is the one printed by BirdNET-Analyzer 2.4.0. If the
-trainer prints something else, the fields come back empty or NA rather
-than guessed. Terminal progress bars and TensorFlow messages in the log
-are ignored.</p>
+    <p>The log format is the one printed by BirdNET-Analyzer 3.0. The
+epoch the classifier keeps is the one early stopping names; when it names
+none, the epoch with the best score, as early stopping counts it (an
+improvement of at least 0.001). With autotune, only the final training
+after the search is read. Logs of BirdNET-Analyzer 2.4.0 are still read.
+If the trainer prints something else, the fields come back empty or NA
+rather than guessed. Terminal progress bars and TensorFlow messages in the
+log are ignored.</p>
     </div>
 
     <div class="section level2">

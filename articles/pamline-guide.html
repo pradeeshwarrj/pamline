@@ -1295,6 +1295,10 @@ a background class such as <code>noise</code>). With a separate
 scores come from clips held out of the training folder and are
 optimistic. <code><a href="../reference/pam_birdnet_train_repeat.html">pam_birdnet_train_repeat()</a></code> trains the same
 classifier several times to show how much the scores vary.</p>
+<p>Training runs BirdNET-Analyzer 3.0 on the BirdNET 2.4 base model, the
+model Stage 3 runs custom classifiers on. The Analyzer can also train on
+its 3.0 model (<code>params = list(birdnet = "3.0")</code>), but such a
+classifier cannot be used in Stage 3.</p>
 <p>To use the trained model, point the config at it:</p>
 <div class="sourceCode" id="cb39"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb39-1"><a href="#cb39-1" tabindex="-1"></a><span class="fu">birdnet</span><span class="kw">:</span></span>
 <span id="cb39-2"><a href="#cb39-2" tabindex="-1"></a><span class="at">  </span><span class="fu">model_dir</span><span class="kw">:</span><span class="at"> </span><span class="st">"E:/models"</span></span>

@@ -51,6 +51,22 @@
   test folder, a dry run, and a choice of what to do with clips that
   already exist. The folder of each clip is the label exactly as written
   in the table.
+- **Model training runs BirdNET-Analyzer 3.0.**
+  `pam_birdnet_setup("training")` installs version 3.0 with its `train`
+  extra, so autotune works without extra steps, and
+  [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)
+  flags an environment with another version. Classifiers are trained on
+  the BirdNET 2.4 base model, the one Stage 3 runs custom classifiers
+  on; `params = list(birdnet = "3.0")` trains on the 3.0 model for use
+  outside the workflow. Training options follow the 3.0 command line:
+  `model_formats` (one or more of tflite, raven and detached),
+  `autotune_n_splits`, `autotune_n_repeats` and `autotune_metric`.
+  `load_params` reads a run’s `.birdnet.train-params.csv`,
+  `cache_mode = "save"` keeps the processed clips and
+  `cache_mode = "load"` trains on them. `model_format` (with “both”) is
+  still read as `model_formats`. The training app’s defaults are the
+  Analyzer’s for the 2.4 base model (learning rate 0.01), and its
+  autotune settings ask for the number of cross-validation folds.
 - **A standalone tool.** Like model training, the labeling tools are not
   a workflow stage: no workflow function calls them, and the config file
   has no section for them.
