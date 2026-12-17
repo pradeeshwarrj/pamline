@@ -15,7 +15,7 @@ reviewed."><meta property="og:image" content="https://pradeeshwarrj.github.io/pa
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,7 +51,7 @@ reviewed.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_validation_pool</span><span class="op">(</span><span class="va">cfg</span>, run_id <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">birdnet</span><span class="op">$</span><span class="va">run_id</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_validation_pool</span><span class="op">(</span><span class="va">cfg</span>, run_id <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">birdnet</span><span class="op">$</span><span class="va">run_id</span>, species_list <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -65,10 +65,24 @@ reviewed.</p>
 <dt id="arg-run-id">run_id<a class="anchor" aria-label="anchor" href="#arg-run-id"></a></dt>
 <dd><p>Detection run (sub-folder of paths$detections).</p></dd>
 
+
+<dt id="arg-species-list">species_list<a class="anchor" aria-label="anchor" href="#arg-species-list"></a></dt>
+<dd><p>Optional species names (scientific, common or
+"Scientific_Common"), or the path of a species list file. Defaults to
+<code>validation: species_list_file</code>, then <code>processing: species_list_file</code>.
+A species on <code>processing: species_whitelist</code> also counts as on the list.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data.table of events with <code>event_id</code> (rel|species|start).</p>
+    <p>A data.table of events with <code>event_id</code> (rel|species|start) and
+<code>on_list</code> (TRUE or FALSE; NA for every event when no list is set).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The pool holds the events of every species; a species list does not remove
+any of them here. It only sets <code>on_list</code>, so that <code><a href="pam_validation_draw.html">pam_validation_draw()</a></code> can
+sample from the listed species alone and the metrics can report both groups.</p>
     </div>
 
     <div class="section level2">
@@ -91,6 +105,14 @@ reviewed.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10  Ocyceros griseus_Malabar Gray Hornbill       0.58         1          0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 11 Psittacula columboides_Malabar Parakeet       0.58         2          0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 12 Psittacula columboides_Malabar Parakeet       0.45         2          0</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># with a list of the species expected in the Western Ghats study area</span></span></span>
+<span class="r-in"><span><span class="va">wg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Malabar Whistling-Thrush"</span>, <span class="st">"Nilgiri Flycatcher"</span>, <span class="st">"Malabar Parakeet"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">pool</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">suppressMessages</a></span><span class="op">(</span><span class="fu">pam_validation_pool</span><span class="op">(</span><span class="va">ex</span><span class="op">$</span><span class="va">cfg</span>, species_list <span class="op">=</span> <span class="va">wg</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">pool</span><span class="op">$</span><span class="va">on_list</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> FALSE  TRUE </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     6     6 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

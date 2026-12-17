@@ -319,23 +319,32 @@ lists the choices.
 ``` r
 pam_birdnet_models()                       # what can be downloaded
 
-# BirdNET+ V3.0 preview 3.1 (global, 11K species): a custom classifier.
-# Downloads the model and labels from Zenodo and checks the checksum.
-pam_birdnet_download("birdnet_v3.0", cfg = cfg)        # "fp16_pruned" (70 MB)
-# then, in config.yml:  birdnet: classifier_name: "<the name it prints>"
+# BirdNET 3.0 (official, 11,725 classes): downloaded by the birdnet Python package
+pam_birdnet_download("birdnet_v3.0", cfg = cfg)        # "fp32" (about 350 MB)
+# then, in config.yml:  birdnet: model: "birdnet_v3.0"
 
-# BirdNET v2.4 (global, stock model): downloaded by the birdnet Python package
+# BirdNET v2.4 (global, stock model): downloaded the same way
 pam_birdnet_download("birdnet_v2.4", cfg = cfg)        # "fp32"
 # then, in config.yml:  birdnet: model: "birdnet_v2.4"
 ```
 
+BirdNET 3.0 has other classes than 2.4, in another order, and its scores
+are not on the 2.4 scale, so species lists, thresholds and validations
+made with 2.4 (or with the old BirdNET+ V3.0 preview) do not carry over:
+redo the calibration of Stage 5c when you change models. The preview is
+still available as the deprecated `"birdnet_v3.0_preview"` for one
+release.
+
 With `birdnet.model: "custom"` (the default) Stage 3 uses
 `classifier_name` in `model_dir`, which is also how a classifier you
-trained yourself or BirdNET+ V3.0 is used. With
-`birdnet.model: "birdnet_v2.4"` it uses the stock v2.4 model, with
+trained yourself is used. With `birdnet.model: "birdnet_v2.4"` or
+`"birdnet_v3.0"` it uses the stock model of that version, with
 `birdnet.precision` (`fp32`, `fp16` or `int8`) and `birdnet.lang` for
-the species names. `pam_birdnet_doctor(cfg = cfg)` checks that the
-configured model is in place.
+the species names. `birdnet.library` (`"tflite"`, the default, or
+`"litert"`) chooses the interpreter that runs the model; LiteRT needs no
+TensorFlow and was faster on CPU, but use `fp32` with it because int8
+results differ from TensorFlow. `pam_birdnet_doctor(cfg = cfg)` checks
+that the configured model is in place.
 
 ``` r
 pam_detect(cfg)
@@ -411,7 +420,7 @@ A species on this list or on `species_whitelist` is kept; the others are
 removed with the reason “species not on whitelist”. The file can be
 edited (delete or add rows) or be a plain text file with one name per
 line. The location model knows the species of BirdNET v2.4: with a
-custom classifier or BirdNET+ V3.0, check that your species names are on
+custom classifier or BirdNET 3.0, check that your species names are on
 the list.
 
 The list can differ a little from the one the BirdNET Analyzer makes for
@@ -432,11 +441,27 @@ Draws a sample of detected events, exports a clip and spectrogram for
 each, opens a Shiny app for you to review them, and calculates precision
 per species and confidence band. The sample can be stratified (the
 default), random, or restricted to rare species or chosen species. Each
-call adds a new round and never repeats an event.
+call adds a new round and never repeats an event. If a species list is
+set (`validation.species_list_file`, else
+`processing.species_list_file`), the default `validation.source: "auto"`
+draws only from the listed species; use `source = "pool"` to draw from
+every species. The sample file records the source and whether each
+species is on the list.
+
+To validate a short list of Western Ghats species without a list file,
+give the names directly (scientific names, common names or BirdNET
+labels):
+
+``` r
+wg <- c("Malabar Whistling-Thrush", "Nilgiri Flycatcher", "Malabar Parakeet")
+pool <- pam_validation_pool(cfg, species_list = wg)   # adds on_list
+pam_validation_draw(cfg, pool = pool, source = "species_list")
+```
 
 ``` r
 pam_validation_draw(cfg)                                 # stratified
 pam_validation_draw(cfg, strategy = "random", n = 100)   # or a random round
+pam_validation_draw(cfg, source = "species_list")        # only species on the species list
 pam_validation_export(cfg)                               # clips and spectrograms (needs FFmpeg)
 pam_validate(cfg)                                        # opens the review app in your browser
 pam_validation_report(cfg)
@@ -445,7 +470,7 @@ pam_validation_report(cfg)
 **Outputs** (in `data/detections/run01/validation/`):
 `validation_samples.csv`, `validation_results.csv`, `clips/`,
 `spectrograms/`, `precision_by_cell.csv`, `precision_by_threshold.csv`,
-`confusion_incorrect.csv`.
+`precision_by_source.csv`, `confusion_incorrect.csv`.
 
 ------------------------------------------------------------------------
 
@@ -883,7 +908,7 @@ sets how many files are processed at the same time.
 | [`pam_example_project()`](https://pradeeshwarrj.github.io/pamline/reference/pam_example_project.md) | Setup | Build a small sample project to try |
 | `pam_birdnet_setup(component)` | Setup | Create the BirdNET Python environment |
 | [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md) | Setup | Check the machine and environments |
-| `pam_birdnet_download(model)` | Setup | Download BirdNET v2.4 or BirdNET+ V3.0 |
+| `pam_birdnet_download(model)` | Setup | Download BirdNET v2.4 or BirdNET 3.0 |
 | [`pam_birdnet_models()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md) | Setup | List the downloadable BirdNET models |
 | [`pam_standardization_app()`](https://pradeeshwarrj.github.io/pamline/reference/pam_standardization_app.md) | 0 | Standardization and triage app |
 | `pam_standardize(cfg)` | 0 | Standardize raw recordings |

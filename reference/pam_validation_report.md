@@ -2,8 +2,9 @@
 
 Imports the reviewed verdicts, computes
 [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)
-and writes `precision_by_cell.csv`, `precision_by_threshold.csv` and
-`confusion_incorrect.csv` to `<detections>/<run_id>/validation/`.
+and writes `precision_by_cell.csv`, `precision_by_threshold.csv`,
+`precision_by_source.csv` and `confusion_incorrect.csv` to
+`<detections>/<run_id>/validation/`.
 
 ## Usage
 
@@ -48,5 +49,6 @@ results <- data.frame(sample_id = new$sample_id,
 utils::write.csv(results, file.path(val_dir, "validation_results.csv"), row.names = FALSE)
 metrics <- suppressMessages(pam_validation_report(ex$cfg))
 list.files(val_dir, pattern = "^precision")
-#> [1] "precision_by_cell.csv"      "precision_by_threshold.csv"
+#> [1] "precision_by_cell.csv"      "precision_by_source.csv"   
+#> [3] "precision_by_threshold.csv"
 ```

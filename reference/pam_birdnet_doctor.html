@@ -13,7 +13,7 @@ separate process, so this never loads Python into your R session."><meta propert
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,8 +86,9 @@ the configured BirdNET model is in place and points to
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Assumptions: on native Windows, TensorFlow has no GPU support, so
 pamline runs BirdNET on CPU there; a detected NVIDIA GPU is reported as
-information only. Run <code><a href="pam_birdnet_setup.html">pam_birdnet_setup()</a></code> to create missing
-environments.</p>
+information only. An inference environment with <code>birdnet</code> older than 1.7
+is flagged; recreate it with <code>pam_birdnet_setup("inference", recreate = TRUE)</code>.
+Run <code><a href="pam_birdnet_setup.html">pam_birdnet_setup()</a></code> to create missing environments.</p>
     </div>
 
     <div class="section level2">

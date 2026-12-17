@@ -9,7 +9,7 @@ can also be reviewed.
 ## Usage
 
 ``` r
-pam_validation_pool(cfg, run_id = cfg$birdnet$run_id)
+pam_validation_pool(cfg, run_id = cfg$birdnet$run_id, species_list = NULL)
 ```
 
 ## Arguments
@@ -22,9 +22,26 @@ pam_validation_pool(cfg, run_id = cfg$birdnet$run_id)
 
   Detection run (sub-folder of paths\$detections).
 
+- species_list:
+
+  Optional species names (scientific, common or "Scientific_Common"), or
+  the path of a species list file. Defaults to
+  `validation: species_list_file`, then `processing: species_list_file`.
+  A species on `processing: species_whitelist` also counts as on the
+  list.
+
 ## Value
 
-A data.table of events with `event_id` (rel\|species\|start).
+A data.table of events with `event_id` (rel\|species\|start) and
+`on_list` (TRUE or FALSE; NA for every event when no list is set).
+
+## Details
+
+The pool holds the events of every species; a species list does not
+remove any of them here. It only sets `on_list`, so that
+[`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)
+can sample from the listed species alone and the metrics can report both
+groups.
 
 ## Examples
 
@@ -47,4 +64,12 @@ as.data.frame(pool)[, c("species", "confidence", "n_windows", "start_time")]
 #> 10  Ocyceros griseus_Malabar Gray Hornbill       0.58         1          0
 #> 11 Psittacula columboides_Malabar Parakeet       0.58         2          0
 #> 12 Psittacula columboides_Malabar Parakeet       0.45         2          0
+
+# with a list of the species expected in the Western Ghats study area
+wg <- c("Malabar Whistling-Thrush", "Nilgiri Flycatcher", "Malabar Parakeet")
+pool <- suppressMessages(pam_validation_pool(ex$cfg, species_list = wg))
+table(pool$on_list)
+#> 
+#> FALSE  TRUE 
+#>     6     6 
 ```

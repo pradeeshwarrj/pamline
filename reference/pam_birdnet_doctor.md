@@ -46,7 +46,9 @@ Invisibly, a data.frame with columns `check`, `status`
 
 Assumptions: on native Windows, TensorFlow has no GPU support, so
 pamline runs BirdNET on CPU there; a detected NVIDIA GPU is reported as
-information only. Run
+information only. An inference environment with `birdnet` older than 1.7
+is flagged; recreate it with
+`pam_birdnet_setup("inference", recreate = TRUE)`. Run
 [`pam_birdnet_setup()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_setup.md)
 to create missing environments.
 

@@ -1,5 +1,88 @@
 # Changelog
 
+## pamline 1.3.0
+
+### Validation samples from the species list
+
+- **New `validation: source`** (`"auto"`, `"pool"` or `"species_list"`,
+  also the `source` argument of
+  [`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)).
+  With a species list, a round can draw only from the species on it, so
+  the review effort goes to the species that can occur at your study
+  area. `"auto"`, the default, uses the list when one is set and the
+  whole pool otherwise. **With `"auto"`, a project that sets
+  `processing: species_list_file` now gets a validation pool of the
+  listed species only; use `source: "pool"` for the earlier behaviour.**
+  Listed species with no detections are only reported, and more than
+  half the names matching nothing gives a warning.
+- **New `validation: species_list_file`** (and the `species_list`
+  argument of
+  [`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_pool.md)
+  and
+  [`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)).
+  The list is taken from the argument, then
+  `validation: species_list_file`, then `processing: species_list_file`;
+  Stage 4 and the validation read it through the same code. A species on
+  `processing: species_whitelist` counts as on the list.
+- **[`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_pool.md)
+  gets an `on_list` column** (TRUE or FALSE; NA when there is no list).
+  The pool itself is not filtered.
+- **`validation_samples.csv` gets `source` and `on_list`.** Files from
+  earlier rounds still work; their rows have NA in both. The review app
+  does not show either.
+  [`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)
+  returns the events and species on and off the list as the attribute
+  `"list_report"`.
+- **[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)
+  returns `by_source`**, precision by sampling source and `on_list`, and
+  [`pam_validation_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_report.md)
+  writes it to `precision_by_source.csv`. `cells` gets `on_list`;
+  `n_pool` and the interval maths are unchanged.
+
+### Official BirdNET 3.0
+
+- **`birdnet: model: "birdnet_v3.0"` runs the official BirdNET 3.0**
+  (11,725 classes: 11,709 animal species and 16 non-animal sound
+  classes; Apache-2.0) as a stock model, like `"birdnet_v2.4"`.
+  `pam_birdnet_download("birdnet_v3.0", cfg = cfg)` has the Python
+  package download it into `model_dir` (fp32 about 350 MB, fp16 about
+  170 MB; there is no int8 file). `precision` and `lang` follow the 3.0
+  model’s lists, `library` applies, and TFLite runs 3.0 with
+  `py_batch_size = 1`. It needs the birdnet 1.7 inference environment.
+- **3.0 does not continue 2.4.** It has other classes in another order,
+  and its scores are not on the 2.4 scale. Species lists, thresholds and
+  validations made with 2.4 or with the old preview do not carry over:
+  redo the calibration of Stage 5c when you change models.
+  [`pam_species_list()`](https://pradeeshwarrj.github.io/pamline/reference/pam_species_list.md)
+  still uses the BirdNET 2.4 location model.
+- **The BirdNET+ V3.0 preview 3.1 is deprecated.** Its download is now
+  `pam_birdnet_download("birdnet_v3.0_preview")`, which warns, still
+  works and is used as a custom classifier. It will be removed in the
+  next release, and its labels differ from the final 3.0.
+  [`pam_birdnet_models()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_models.md)
+  lists it under that name.
+
+### birdnet 1.7
+
+- **Stage 3 runs on the `birdnet` Python package 1.7** (was 0.2.16).
+  `pam_birdnet_setup("inference")` installs `birdnet[tf]>=1.7,<1.8`, and
+  [`pam_birdnet_doctor()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_doctor.md)
+  flags an inference environment with an older birdnet; run
+  `pam_birdnet_setup("inference", recreate = TRUE)` to update it. The
+  training environment also gets `birdnet>=1.6,<1.8`. In a test on stock
+  fp32, a custom classifier and the same files, 1.7 gave the same
+  detections as 0.2.16 (confidence differences up to 0.000004).
+- **New `birdnet: library`** (`"tflite"`, the default, or `"litert"`)
+  chooses the interpreter that runs the TFLite models. LiteRT needs no
+  TensorFlow in the environment and was about 4 times faster on CPU in a
+  test; fp32 and custom classifiers gave the same detections as
+  TensorFlow. Use fp32 with LiteRT: int8 results differ from TensorFlow
+  (confidence differences up to about 0.07).
+- **Custom classifiers are loaded with `version = "auto"`**: the package
+  reads from the file whether the classifier is built on BirdNET 2.4 or
+  3.0. `model_version` in the config still overrides it. The doctor
+  probe also reports `ai-edge-litert` and `onnxruntime` when installed.
+
 ## pamline 1.2.0
 
 ### New features
