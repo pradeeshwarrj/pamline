@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,28 @@
       <small>Source: <a href="https://github.com/pradeeshwarrj/pamline/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.3.1" id="pamline-131">pamline 1.3.1<a class="anchor" aria-label="anchor" href="#pamline-131"></a></h2>
+<div class="section level3">
+<h3 id="birdnet-and-as-equal-choices-both-fast-by-default-1-3-1">BirdNET 2.4 and 3.0 as equal choices, both fast by default<a class="anchor" aria-label="anchor" href="#birdnet-and-as-equal-choices-both-fast-by-default-1-3-1"></a></h3>
+<ul><li>
+<strong>New <code>birdnet: library: "onnx"</code></strong> runs the official BirdNET 3.0 on ONNX Runtime. It is valid only with <code>model: "birdnet_v3.0"</code>; <code><a href="../reference/pam_config_validate.html">pam_config_validate()</a></code> and <code>pam_detect_settings()</code> reject it for BirdNET 2.4 and custom classifiers. On one 24-core PC (fp32, 12 workers, <code>py_batch_size = 1</code>) ONNX ran 54 segments per second against 33 to 40 on LiteRT, with the same detections (largest confidence difference 0.0003).</li>
+<li>
+<strong><code>birdnet: library</code> defaults to the fastest available</strong> (was <code>"tflite"</code>). <code>null</code> or unset now means ONNX for <code>birdnet_v3.0</code> and LiteRT for BirdNET 2.4 and custom classifiers; int8 models stay on <code>"tflite"</code> when the library is not set, because int8 results differ on LiteRT. Set <code>"tflite"</code> to use TensorFlow as before. <strong>Existing projects that did not set <code>library</code> now run on LiteRT or ONNX; detections matched TensorFlow in parity tests.</strong>
+</li>
+<li>
+<strong><code>pam_birdnet_download("birdnet_v3.0")</code> fetches the ONNX file</strong> (new <code>library</code> argument, taken from <code>cfg$birdnet$library</code> when set); <code><a href="../reference/pam_birdnet_doctor.html">pam_birdnet_doctor()</a></code> looks for the file of the configured library. <code>pam_birdnet_predict.py</code> accepts <code>--library onnx</code> for <code>--stock --version 3.0</code>, also with <code>--download</code> and <code>--check</code>.</li>
+<li>
+<strong>Default workers are half of the physical cores, at most 12</strong> (was half of the physical cores). More workers did not help on a 24-core PC, and each one holds a copy of the model. A value you set is still respected. The defaults <code>precision: "fp32"</code> and <code>py_batch_size: 1</code> are the fastest on a CPU; for BirdNET 3.0, <code>fp16</code> halves the download but ran about 2 times slower.</li>
+<li>
+<strong>The documentation presents 2.4 and 3.0 as equal choices.</strong> 2.4: about 6,500 species, about 4 times faster per segment, your 2.4 thresholds and species lists keep working. 3.0: 11,725 classes and wider coverage, slower, labels and scores differ, so recalibrate (Stage 5c).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="honest-eta-in-stage-1-3-1">Honest ETA in Stage 3<a class="anchor" aria-label="anchor" href="#honest-eta-in-stage-1-3-1"></a></h3>
+<ul><li>
+<strong>The <code><a href="../reference/pam_detect.html">pam_detect()</a></code> log reports audio, not files.</strong> Each batch line shows the audio hours done of the total, the speed in audio seconds per second (x real time), files per hour and an ETA from the audio still to do, for example <code>41.2 of 368.1 h audio done | 95 x real time | 160.3 files/h | ETA 3:25</code>. It uses <code>duration_s</code> from the Stage 1 master table; without it the ETA counts files.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.3.0" id="pamline-130">pamline 1.3.0<a class="anchor" aria-label="anchor" href="#pamline-130"></a></h2>
 <div class="section level3">

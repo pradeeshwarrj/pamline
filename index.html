@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,6 +60,7 @@
 <p><code>pamline</code> takes you from raw field recordings to ecological useful information — with a single config file and a handful of function calls.</p>
 <p><code>Workflow A (Species Detection &amp; Occupancy)</code>: Run BirdNET, clean &amp; merge detections, perform stratified validation with Shiny, build daily site occupancy matrices, and compile executive reports.</p>
 <p><code>Workflow B (Soundscape Analysis)</code>: Compute core acoustic indices (ACI, ADI, AEve, Bio, H, M, NDSI) following Bradfer-Lawrence et al. (2019) with 500 Hz low-stop filtering, 1-minute memory-safe sub-chunking, 24-hour diel profiles, and automated HTML diagnostic reports.</p>
+<p><code>Workflow C (Training)</code>: label sounds on spectrograms, cut them into training clips and train your own BirdNET classifier, then use it in Workflow A.</p>
 <div class="section level2">
 <h2 id="features">Features<a class="anchor" aria-label="anchor" href="#features"></a>
 </h2>
@@ -573,7 +574,7 @@
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">pamline</span><span class="fu">::</span><span class="fu"><a href="reference/pam_birdnet_train.html">pam_birdnet_train</a></span><span class="op">(</span><span class="st">"E:/clips"</span>, <span class="st">"E:/models/MyModel"</span>,</span>
 <span>                                  test_data <span class="op">=</span> <span class="st">"E:/clips_test"</span><span class="op">)</span></span>
 <span><span class="va">res</span><span class="op">$</span><span class="va">evaluation</span><span class="op">$</span><span class="va">classes</span>                                     <span class="co"># precision, recall, F1, AUPRC, AUROC per class</span></span></code></pre></div>
-<p>It runs BirdNET-Analyzer’s own <code>birdnet-train</code> (version 3.0), so results match the Analyzer GUI, and it works on Windows without WSL or a GPU. Classifiers are trained on the BirdNET 2.4 base model, the one Stage 3 runs custom classifiers on. The app shows live progress and learning curves, per-class test results, earlier runs, a light and dark theme, and the <code>birdnet:</code> config lines for the new model. To use the model, set <code>birdnet$model_dir</code> and <code>birdnet$classifier_name</code> in your config.</p>
+<p>It runs BirdNET-Analyzer’s own <code>birdnet-train</code> (version 3.0), so results match the Analyzer GUI, and it works on Windows without WSL or a GPU. Classifiers are trained on the BirdNET 2.4 base by default (fastest detection in Stage 3; your 2.4 thresholds and species lists still fit) or on the 3.0 base (<code>params = list(birdnet = "3.0")</code>, wider coverage). Stage 3 loads a custom classifier on either base. The training environment (<code>pam_birdnet_setup("training")</code>) is separate from the inference one and has its own TensorFlow. The app shows live progress and learning curves, per-class test results, earlier runs, a light and dark theme, and the <code>birdnet:</code> config lines for the new model. To use the model, set <code>birdnet$model_dir</code> and <code>birdnet$classifier_name</code> in your config.</p>
 </div>
 <div class="section level2">
 <h2 id="labeling-recordings-for-training-standalone-tool">Labeling recordings for training (standalone tool)<a class="anchor" aria-label="anchor" href="#labeling-recordings-for-training-standalone-tool"></a>
@@ -722,19 +723,20 @@
 <td><code>model</code></td>
 <td><code>"custom"</code></td>
 <td>
-<code>"custom"</code> (your classifier), <code>"birdnet_v2.4"</code> or <code>"birdnet_v3.0"</code> (the official BirdNET 3.0, 11,725 classes): stock models are downloaded with <code><a href="reference/pam_birdnet_download.html">pam_birdnet_download()</a></code>. 3.0 scores are not on the 2.4 scale, so redo thresholds and calibration when you switch</td>
+<code>"custom"</code> (your classifier), <code>"birdnet_v2.4"</code> (about 6,500 species, about 4x faster per segment, your 2.4 thresholds and species lists keep working) or <code>"birdnet_v3.0"</code> (the official BirdNET 3.0, 11,725 classes, wider coverage, slower; labels and scores differ, so redo thresholds and calibration when you switch). Stock models are downloaded with <code><a href="reference/pam_birdnet_download.html">pam_birdnet_download()</a></code>
+</td>
 </tr>
 <tr>
 <td><code>birdnet</code></td>
 <td><code>workers</code></td>
 <td><code>null</code></td>
-<td>Worker processes; <code>null</code> = half of the physical cores</td>
+<td>Worker processes; <code>null</code> = half of the physical cores, at most 12 (more did not help on a 24-core PC)</td>
 </tr>
 <tr>
 <td><code>birdnet</code></td>
 <td><code>library</code></td>
-<td><code>"tflite"</code></td>
-<td>TFLite interpreter: <code>"tflite"</code> (TensorFlow) or <code>"litert"</code> (ai-edge-litert, no TensorFlow needed, faster on CPU in a parity test). Use <code>fp32</code> with <code>"litert"</code>: int8 results differ from TensorFlow</td>
+<td><code>null</code></td>
+<td>Interpreter; <code>null</code> = the fastest available: <code>"onnx"</code> for <code>birdnet_v3.0</code>, <code>"litert"</code> for 2.4 and custom classifiers. <code>"tflite"</code> (TensorFlow) is the alternative; <code>"onnx"</code> runs only 3.0. Use <code>fp32</code>: int8 on LiteRT differs from TensorFlow</td>
 </tr>
 <tr>
 <td><code>birdnet</code></td>

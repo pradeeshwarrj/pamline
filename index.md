@@ -14,6 +14,10 @@ ADI, AEve, Bio, H, M, NDSI) following Bradfer-Lawrence et al. (2019)
 with 500 Hz low-stop filtering, 1-minute memory-safe sub-chunking,
 24-hour diel profiles, and automated HTML diagnostic reports.
 
+`Workflow C (Training)`: label sounds on spectrograms, cut them into
+training clips and train your own BirdNET classifier, then use it in
+Workflow A.
+
 ## Features
 
 - **Raven Compass-style Standardization & Triage** for raw
@@ -427,11 +431,16 @@ res$evaluation$classes                                     # precision, recall, 
 
 It runs BirdNET-Analyzer’s own `birdnet-train` (version 3.0), so results
 match the Analyzer GUI, and it works on Windows without WSL or a GPU.
-Classifiers are trained on the BirdNET 2.4 base model, the one Stage 3
-runs custom classifiers on. The app shows live progress and learning
-curves, per-class test results, earlier runs, a light and dark theme,
-and the `birdnet:` config lines for the new model. To use the model, set
-`birdnet$model_dir` and `birdnet$classifier_name` in your config.
+Classifiers are trained on the BirdNET 2.4 base by default (fastest
+detection in Stage 3; your 2.4 thresholds and species lists still fit)
+or on the 3.0 base (`params = list(birdnet = "3.0")`, wider coverage).
+Stage 3 loads a custom classifier on either base. The training
+environment (`pam_birdnet_setup("training")`) is separate from the
+inference one and has its own TensorFlow. The app shows live progress
+and learning curves, per-class test results, earlier runs, a light and
+dark theme, and the `birdnet:` config lines for the new model. To use
+the model, set `birdnet$model_dir` and `birdnet$classifier_name` in your
+config.
 
 ## Labeling recordings for training (standalone tool)
 
@@ -516,9 +525,9 @@ template, see step 3 above).
 | `birdnet` | `input` | `"standardized"` | Audio to scan: `"standardized"` or `"filtered"` |
 | `birdnet` | `model_dir` | `"models/custom_classifier"` | Folder with your `.tflite` model and `_Labels.txt` |
 | `birdnet` | `classifier_name` | `"CustomClassifier"` | Model file name without `.tflite` |
-| `birdnet` | `model` | `"custom"` | `"custom"` (your classifier), `"birdnet_v2.4"` or `"birdnet_v3.0"` (the official BirdNET 3.0, 11,725 classes): stock models are downloaded with [`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md). 3.0 scores are not on the 2.4 scale, so redo thresholds and calibration when you switch |
-| `birdnet` | `workers` | `null` | Worker processes; `null` = half of the physical cores |
-| `birdnet` | `library` | `"tflite"` | TFLite interpreter: `"tflite"` (TensorFlow) or `"litert"` (ai-edge-litert, no TensorFlow needed, faster on CPU in a parity test). Use `fp32` with `"litert"`: int8 results differ from TensorFlow |
+| `birdnet` | `model` | `"custom"` | `"custom"` (your classifier), `"birdnet_v2.4"` (about 6,500 species, about 4x faster per segment, your 2.4 thresholds and species lists keep working) or `"birdnet_v3.0"` (the official BirdNET 3.0, 11,725 classes, wider coverage, slower; labels and scores differ, so redo thresholds and calibration when you switch). Stock models are downloaded with [`pam_birdnet_download()`](https://pradeeshwarrj.github.io/pamline/reference/pam_birdnet_download.md) |
+| `birdnet` | `workers` | `null` | Worker processes; `null` = half of the physical cores, at most 12 (more did not help on a 24-core PC) |
+| `birdnet` | `library` | `null` | Interpreter; `null` = the fastest available: `"onnx"` for `birdnet_v3.0`, `"litert"` for 2.4 and custom classifiers. `"tflite"` (TensorFlow) is the alternative; `"onnx"` runs only 3.0. Use `fp32`: int8 on LiteRT differs from TensorFlow |
 | `birdnet` | `min_confidence` | 0.3 | Minimum BirdNET score to keep |
 | `birdnet` | `chunk_size` | 100 | Files per batch; progress is saved after each batch |
 | `processing` | `min_confidence` | 0.5 | Minimum confidence kept after processing |

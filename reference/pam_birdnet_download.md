@@ -35,7 +35,8 @@ pam_birdnet_download(
   cfg = NULL,
   overwrite = FALSE,
   dry_run = FALSE,
-  labels_lang = "en_us"
+  labels_lang = "en_us",
+  library = NULL
 )
 ```
 
@@ -72,6 +73,13 @@ pam_birdnet_download(
 
   Label language of the stock models (default `"en_us"`; the v3.0 list
   differs from the v2.4 list).
+
+- library:
+
+  Interpreter the model will run on: `"onnx"` (the default for
+  `"birdnet_v3.0"`, which then downloads the ONNX file), `"tflite"` or
+  `"litert"` (the TFLite file; the default and only choice for 2.4).
+  Defaults to `cfg$birdnet$library` when `cfg` sets it.
 
 ## Value
 
