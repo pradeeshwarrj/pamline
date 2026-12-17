@@ -87,12 +87,18 @@ pam_detect_settings <- function(cfg) {
                    i = "The birdnetR engine was removed. Delete the `backend` line or set it to \"birdnet\"."))
   }
   py_batch_size <- if (is.null(bc$py_batch_size)) 1L else bc$py_batch_size
+  library <- pam_birdnet_resolve_library(model, bc$library, bc$precision)
+  if (identical(library, "onnx") && !identical(model, "birdnet_v3.0")) {
+    rlang::abort(c("birdnet$library \"onnx\" runs only the official BirdNET 3.0 (birdnet$model: \"birdnet_v3.0\").",
+                   i = "Use \"tflite\" or \"litert\" (or delete the line) for BirdNET 2.4 and custom classifiers."))
+  }
   if (identical(model, "birdnet_v3.0")) {
     if (identical(pam_or(bc$precision, "fp32"), "int8")) {
       rlang::abort("BirdNET 3.0 has no int8 model: set birdnet$precision to \"fp32\" or \"fp16\".")
     }
-    if (py_batch_size != 1L) {
-      rlang::warn("BirdNET 3.0 (TFLite) runs with py_batch_size = 1; ignoring the configured value.")
+    if (!identical(library, "onnx") && py_batch_size != 1L) {
+      rlang::warn(sprintf("BirdNET 3.0 on %s runs with py_batch_size = 1; ignoring the configured value.",
+                          library))
       py_batch_size <- 1L
     }
   }
@@ -111,12 +117,74 @@ pam_detect_settings <- function(cfg) {
             n_producers = if (is.null(bc$n_producers)) 1L else bc$n_producers,
             sigmoid_sensitivity = if (is.null(bc$sigmoid_sensitivity)) 1 else bc$sigmoid_sensitivity,
             device = if (is.null(bc$device)) "CPU" else bc$device,
-            library = pam_or(bc$library, "tflite"),
+            library = library,
             # stock models use their own version; a custom classifier's base (2.4 or 3.0) is read from the file
             model_version = if (!is.null(bc$model_version)) bc$model_version else
               if (stock) stock_version else "auto")
   s$top_k <- bc$top_k                                   # NULL = every species above the threshold
   s
+}
+
+#' Fill unknown recording lengths for the ETA (internal)
+#'
+#' @param duration_s Audio seconds of each pending file, NA where unknown.
+#' @return The same vector with NA replaced by the mean of the known values
+#'   (NA throughout when none is known).
+#' @keywords internal
+#' @noRd
+pam_detect_fill_durations <- function(duration_s) {
+  d <- as.numeric(duration_s)
+  d[!is.finite(d) | d < 0] <- NA_real_
+  if (anyNA(d) && any(!is.na(d))) d[is.na(d)] <- mean(d, na.rm = TRUE)
+  d
+}
+
+#' Format seconds as h:mm (internal)
+#'
+#' @param x Seconds.
+#' @return A string such as `"3:07"`, or `"?"` when `x` is not a finite number.
+#' @keywords internal
+#' @noRd
+pam_format_hm <- function(x) {
+  if (length(x) != 1L || !is.finite(x) || x < 0) return("?")
+  m <- as.integer(ceiling(x / 60))
+  sprintf("%d:%02d", m %/% 60L, m %% 60L)
+}
+
+#' Progress and honest ETA of Stage 3 (internal)
+#'
+#' Pure function. The remaining time comes from the audio left and the speed so
+#' far in audio seconds per wall-clock second (x real time), so a few long or
+#' short recordings do not distort it the way a files-per-hour count does. When
+#' the lengths are unknown it falls back to counting files.
+#'
+#' @param total_s Audio seconds of all pending files (NA if unknown).
+#' @param done_s Audio seconds processed so far.
+#' @param elapsed_s Wall-clock seconds since the start.
+#' @param n_total Pending files.
+#' @param n_done Files processed so far (ok or failed).
+#' @return A list: `audio_done_h`, `audio_total_h`, `speed` (x real time),
+#'   `files_per_h`, `eta_s` (NA when it cannot be told yet) and `text` for the log.
+#' @keywords internal
+#' @noRd
+pam_detect_progress <- function(total_s, done_s, elapsed_s, n_total, n_done) {
+  fph <- if (elapsed_s > 0 && n_done > 0) n_done / elapsed_s * 3600 else NA_real_
+  by_audio <- is.finite(total_s) && total_s > 0 && is.finite(done_s) && done_s > 0 && elapsed_s > 0
+  speed <- if (by_audio) done_s / elapsed_s else NA_real_
+  eta_s <- if (by_audio) {
+    max(0, total_s - done_s) / speed
+  } else if (is.finite(fph) && fph > 0) {
+    max(0, n_total - n_done) / fph * 3600
+  } else NA_real_
+  text <- if (by_audio) {
+    sprintf("%.1f of %.1f h audio done | %.0f x real time | %.1f files/h | ETA %s",
+            done_s / 3600, total_s / 3600, speed, fph, pam_format_hm(eta_s))
+  } else {
+    sprintf("%d of %d files done | %.1f files/h | ETA %s", n_done, n_total, fph,
+            pam_format_hm(eta_s))
+  }
+  list(audio_done_h = done_s / 3600, audio_total_h = total_s / 3600, speed = speed,
+       files_per_h = fph, eta_s = eta_s, text = text)
 }
 
 #' Stage 3: run the custom BirdNET classifier on all QC-passed recordings
@@ -140,7 +208,9 @@ pam_detect_settings <- function(cfg) {
 #' @details BirdNET runs in pamline's Python inference environment (see
 #'   `pam_birdnet_setup()`) using the `birdnet` Python package, which does its
 #'   own multiprocessing: `birdnet$workers` worker processes each load the
-#'   model (an unset value means half of the physical cores). `top_k` limits
+#'   model (an unset value means half of the physical cores, at most 12). The
+#'   log shows the audio hours done, the speed in audio seconds per second
+#'   (x real time) and an ETA from the audio still to do. `top_k` limits
 #'   the species kept per 3 s segment (NULL = all above `min_confidence`).
 #'   Resumable. A file is marked done (`<run_dir>/done.txt`) only after
 #'   its batch file is on disk, and files with no detections count as done.
@@ -172,13 +242,18 @@ pam_detect <- function(cfg, master = NULL, sample_n = NULL, seed = 1L, force = F
   if (is.null(master)) {
     mp <- file.path(cfg$paths$metadata, "audio_master.csv")
     if (!file.exists(mp)) rlang::abort("audio_master.csv not found. Run Stage 1 first.")
-    master <- data.table::fread(mp, select = c("file_path", "qc_pass"))
+    cols <- c("file_path", "qc_pass", "duration_s")
+    cols <- cols[cols %in% names(data.table::fread(mp, nrows = 0L))]   # duration_s: for the ETA
+    master <- data.table::fread(mp, select = cols)
   }
   root <- cfg$paths$audio_standardized
   src <- master[qc_pass == TRUE]
   rel <- as.character(fs::path_rel(src$file_path, start = root))
   input_dir <- if (identical(bc$input, "filtered")) cfg$paths$filtered else root
-  todo <- data.table::data.table(rel = rel, path = file.path(input_dir, rel))
+  todo <- data.table::data.table(rel = rel, path = file.path(input_dir, rel),
+                                 duration_s = if ("duration_s" %in% names(src)) {
+                                   as.numeric(src$duration_s)
+                                 } else rep(NA_real_, length(rel)))
 
   absent <- !file.exists(todo$path)
   if (any(absent)) {
@@ -222,6 +297,8 @@ pam_detect <- function(cfg, master = NULL, sample_n = NULL, seed = 1L, force = F
   batches <- split(seq_len(nrow(pending)), ceiling(seq_len(nrow(pending)) / bc$chunk_size))
   t_start <- Sys.time()
   n_done <- 0L; n_fail <- 0L; n_det <- 0L
+  dur <- pam_detect_fill_durations(pending$duration_s)    # seconds of audio per pending file
+  audio_done_s <- 0
   cli::cli_progress_bar("Detecting", total = nrow(pending))
 
   for (b in seq_along(batches)) {
@@ -261,12 +338,13 @@ pam_detect <- function(cfg, master = NULL, sample_n = NULL, seed = 1L, force = F
 
     n_done <- n_done + sum(file_log$ok); n_fail <- n_fail + sum(!file_log$ok)
     n_det <- n_det + nrow(det)
-    mins <- as.numeric(difftime(Sys.time(), t_start, units = "mins"))
+    audio_done_s <- audio_done_s + sum(dur[idx])
+    elapsed_s <- as.numeric(difftime(Sys.time(), t_start, units = "secs"))
     done_total <- n_done + n_fail
-    eta <- if (done_total > 0) mins / done_total * (nrow(pending) - done_total) else NA_real_
-    pam_log("INFO", sprintf("batch %d/%d: %d ok, %d failed, %d detections | %.1f files/h | ETA %.0f min",
+    pr <- pam_detect_progress(sum(dur), audio_done_s, elapsed_s, nrow(pending), done_total)
+    pam_log("INFO", sprintf("batch %d/%d: %d ok, %d failed, %d detections | %s",
                             b, length(batches), sum(file_log$ok), sum(!file_log$ok), nrow(det),
-                            done_total / mins * 60, eta), stage, log_dir)
+                            pr$text), stage, log_dir)
     cli::cli_progress_update(inc = length(idx))
   }
   cli::cli_progress_done()

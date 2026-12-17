@@ -32,7 +32,9 @@ raw detections in batches to \verb{<detections>/<run_id>/batches/}.
 BirdNET runs in pamline's Python inference environment (see
 \code{pam_birdnet_setup()}) using the \code{birdnet} Python package, which does its
 own multiprocessing: \code{birdnet$workers} worker processes each load the
-model (an unset value means half of the physical cores). \code{top_k} limits
+model (an unset value means half of the physical cores, at most 12). The
+log shows the audio hours done, the speed in audio seconds per second
+(x real time) and an ETA from the audio still to do. \code{top_k} limits
 the species kept per 3 s segment (NULL = all above \code{min_confidence}).
 Resumable. A file is marked done (\verb{<run_dir>/done.txt}) only after
 its batch file is on disk, and files with no detections count as done.

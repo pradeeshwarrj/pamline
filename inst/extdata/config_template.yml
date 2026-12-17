@@ -69,19 +69,26 @@ birdnet:
   run_id: "run01"
   input: "standardized"                     # "standardized" or "filtered"
   model: "custom"                         # "custom" = your classifier below;
-                                          # "birdnet_v2.4" = the stock BirdNET v2.4 model, downloaded into model_dir;
+                                          # "birdnet_v2.4" = the stock BirdNET v2.4 model, downloaded into model_dir:
+                                          #   about 6,500 species, about 4x faster per segment than 3.0, and your 2.4
+                                          #   thresholds and species lists keep working;
                                           # "birdnet_v3.0" = the official BirdNET 3.0 (11,725 classes), also downloaded
-                                          # into model_dir. Its scores are not on the 2.4 scale and its classes differ,
-                                          # so redo thresholds and calibration (Stage 5c) when you switch
+                                          #   into model_dir: wider coverage, slower. Its labels and scores differ from
+                                          #   2.4, so redo thresholds and calibration (Stage 5c) when you switch.
+                                          # Both are equal choices; pick the one that fits the study
   model_dir: "models/custom_classifier"   # relative paths are resolved against project_root
   classifier_name: "CustomClassifier"     # files: <name>.tflite and <name>_Labels.txt
                                           # pam_birdnet_download() fetches the BirdNET v2.4 and v3.0 models
-  precision: "fp32"                       # stock model only: "int8", "fp16" or "fp32" (v3.0: "fp16" or "fp32")
+  precision: "fp32"                       # stock model only: "int8", "fp16" or "fp32" (v3.0: "fp16" or "fp32").
+                                          # fp32 is the fastest on a CPU. For 3.0, fp16 halves the download (about 170
+                                          # against 350 MB) but ran about 2x slower on a CPU
   lang: "en_us"                           # stock model only: language of the species names (v3.0 has its own list)
-  library: "tflite"         # interpreter for the TFLite models: "tflite" (TensorFlow, the default) or
-                            # "litert" (ai-edge-litert; about 4x faster on CPU in a parity test, needs no
-                            # TensorFlow in the environment). Use fp32 with "litert": int8 results on LiteRT
-                            # differ from TensorFlow (up to about 0.07 in confidence)
+  library: null             # null = the fastest available: "onnx" for birdnet_v3.0, "litert" for birdnet_v2.4
+                            # and custom classifiers (fp16 and fp32; int8 stays on "tflite"). Other values:
+                            # "tflite" (TensorFlow) or "litert" (needs no TensorFlow); "onnx" runs only
+                            # birdnet_v3.0. Detections are the same on all of them (3.0: ONNX vs LiteRT, largest
+                            # confidence difference 0.0003). Use fp32 with "litert": int8 on LiteRT differs from
+                            # TensorFlow (up to about 0.07 in confidence)
   labels_file: null         # set only if your labels file has a different name
   min_confidence: 0.3
   overlap_s: 0              # 0 to 3 seconds
@@ -89,12 +96,13 @@ birdnet:
   bandpass_fmin: 0
   bandpass_fmax: 15000
   workers: null             # parallel worker processes, each with its own model copy.
-                            # null = half of the physical cores.
+                            # null = half of the physical cores, at most 12 (more workers did not help on
+                            # a 24-core PC).
                             # Keep it below your physical core count so the computer stays usable
   chunk_size: 100           # files per batch; progress is saved after each batch
   # BirdNET runs in pamline's Python environment: create it once with pam_birdnet_setup("inference")
   top_k: null               # max species kept per 3 s segment; null = every species above min_confidence
-  py_batch_size: 1          # segments per inference call (1 is best for the CPU TFLite backend)
+  py_batch_size: 1          # segments per inference call (1 is fastest on a CPU; larger batches were slower, also on ONNX)
   n_producers: 1            # threads that decode audio
   sigmoid_sensitivity: 1.0  # same meaning as the Analyzer's sensitivity (1.0 = default)
   device: "CPU"             # TensorFlow has no GPU support on native Windows

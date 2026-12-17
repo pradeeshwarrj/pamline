@@ -1,9 +1,14 @@
 # --- worker count -----------------------------------------------------------------
 
-test_that("unset workers default to half of the physical cores", {
+test_that("unset workers default to half of the physical cores, at most 12", {
   r <- pam_birdnet_resolve_workers(NULL, physical = 24L, logical = 32L)
   expect_equal(r$workers, 12L)
   expect_match(r$notes, "half of the 24 physical cores")
+  r <- pam_birdnet_resolve_workers(NULL, physical = 64L, logical = 128L)    # capped
+  expect_equal(r$workers, 12L)
+  expect_match(r$notes, "at most 12")
+  expect_equal(pam_birdnet_resolve_workers(NULL, physical = 16L, logical = 32L)$workers, 8L)
+  expect_equal(pam_birdnet_resolve_workers(20L, physical = 64L, logical = 128L)$workers, 20L)   # user value wins
   expect_equal(pam_birdnet_resolve_workers(NA, physical = 1L, logical = 2L)$workers, 1L)
   expect_equal(pam_birdnet_resolve_workers(NULL, physical = 3L, logical = 6L)$workers, 1L)
 })
@@ -186,7 +191,7 @@ test_that("the birdnet backend resolves environment, workers and options", {
   expect_equal(s$py_batch_size, 1L)
   expect_equal(s$device, "CPU")
   expect_equal(s$model_version, "auto")                      # custom classifier: base read from the file
-  expect_equal(s$library, "tflite")
+  expect_equal(s$library, "litert")                          # unset: the fastest for TFLite models
   # no top_k configured -> no limit
   s2 <- pam_detect_settings(make_cfg_for_settings(root, "birdnet", list(python_env = env)))
   expect_null(s2$top_k)
@@ -394,6 +399,120 @@ test_that("the config validates birdnet_v3.0, its precision and its language", {
 test_that("the config accepts only the known birdnet libraries", {
   expect_silent(pam_config_validate(list(birdnet = list(library = "tflite"))))
   expect_silent(pam_config_validate(list(birdnet = list(library = "litert"))))
-  expect_error(pam_config_validate(list(birdnet = list(library = "onnx"))), "birdnet\\$library")
+  expect_silent(pam_config_validate(list(birdnet = list(model = "birdnet_v3.0", library = "onnx"))))
+  expect_silent(pam_config_validate(list(birdnet = list(model = "birdnet_v3.0", library = "litert"))))
+  expect_error(pam_config_validate(list(birdnet = list(library = "onnx"))), "only for birdnet\\$model")
+  expect_error(pam_config_validate(list(birdnet = list(model = "birdnet_v2.4", library = "onnx"))),
+               "only for birdnet\\$model")
+  expect_error(pam_config_validate(list(birdnet = list(library = "pt"))), "birdnet\\$library")
   expect_error(pam_config_validate(list(birdnet = list(library = c("tflite", "litert")))), "birdnet\\$library")
+})
+
+# --- library choice and ONNX ---------------------------------------------------------
+
+test_that("an unset library is the fastest available for the model", {
+  expect_equal(pam_birdnet_resolve_library("birdnet_v3.0", NULL, "fp32"), "onnx")
+  expect_equal(pam_birdnet_resolve_library("birdnet_v3.0", NULL, "fp16"), "onnx")
+  expect_equal(pam_birdnet_resolve_library("birdnet_v2.4", NULL, "fp32"), "litert")
+  expect_equal(pam_birdnet_resolve_library("custom", NULL, NULL), "litert")
+  expect_equal(pam_birdnet_resolve_library("birdnet_v2.4", NULL, "int8"), "tflite")   # int8 differs on LiteRT
+  expect_equal(pam_birdnet_resolve_library("birdnet_v3.0", "litert", "fp32"), "litert")  # explicit wins
+  expect_equal(pam_birdnet_resolve_library("birdnet_v2.4", "tflite", "fp32"), "tflite")
+})
+
+test_that("settings resolve the library and reject onnx outside BirdNET 3.0", {
+  root <- withr::local_tempdir()
+  stock <- function(model, extra = list()) {
+    pam_detect_settings(make_cfg_for_settings(root, "birdnet",
+                        c(list(model = model, model_dir = file.path(root, "m"), workers = 1), extra)))
+  }
+  expect_equal(stock("birdnet_v3.0")$library, "onnx")
+  expect_equal(stock("birdnet_v3.0", list(library = "litert"))$library, "litert")
+  expect_equal(stock("birdnet_v2.4")$library, "litert")
+  expect_equal(stock("birdnet_v2.4", list(library = "tflite"))$library, "tflite")
+  expect_error(stock("birdnet_v2.4", list(library = "onnx")), "only the official BirdNET 3.0")
+  expect_error(pam_detect_settings(make_cfg_for_settings(root, "birdnet", list(library = "onnx"))),
+               "only the official BirdNET 3.0")
+  # 3.0 on onnx keeps a configured batch size; on LiteRT it is forced to 1
+  expect_equal(stock("birdnet_v3.0", list(py_batch_size = 4))$py_batch_size, 4L)
+  expect_warning(s <- stock("birdnet_v3.0", list(library = "litert", py_batch_size = 4)), "py_batch_size = 1")
+  expect_equal(s$py_batch_size, 1L)
+})
+
+test_that("onnx reaches the script for a stock 3.0 model, also in check mode", {
+  s <- settings_py(model_kind = "stock", precision = "fp32", lang = "en_us",
+                   model_dir = "D:/models", model_version = "3.0", library = "onnx")
+  a <- pam_birdnet_py_args(s, "f", "o", "s")
+  expect_equal(arg_after(a, "--library"), "onnx")
+  expect_equal(arg_after(a, "--version"), "3.0")
+  expect_true("--stock" %in% a)
+  expect_equal(arg_after(pam_birdnet_py_args(s, check = TRUE), "--library"), "onnx")
+})
+
+test_that("the Python script maps onnx to the onnx backend of the 3.0 model", {
+  py <- readLines(pam_birdnet_py_script(), warn = FALSE)
+  expect_true(any(grepl('choices=\\["tflite", "litert", "onnx"\\]', py)))
+  expect_true(any(grepl('birdnet.load\\("acoustic", "3.0", "onnx"', py)))
+})
+
+test_that("the download plan uses onnx for 3.0 unless the library says otherwise", {
+  d <- withr::local_tempdir()
+  p <- suppressMessages(pam_birdnet_download("birdnet_v3.0", dest = d, dry_run = TRUE))
+  expect_match(p$files, "/onnx ")
+  p <- suppressMessages(pam_birdnet_download("birdnet_v3.0", dest = d, dry_run = TRUE, library = "litert"))
+  expect_match(p$files, "/tf ")
+  p <- suppressMessages(pam_birdnet_download("birdnet_v2.4", dest = d, dry_run = TRUE))
+  expect_match(p$files, "/tf ")
+  expect_error(pam_birdnet_download("birdnet_v2.4", dest = d, dry_run = TRUE, library = "onnx"), "onnx")
+  cfg <- list(birdnet = list(library = "tflite"))
+  p <- suppressMessages(pam_birdnet_download("birdnet_v3.0", dest = d, cfg = cfg, dry_run = TRUE))
+  expect_match(p$files, "/tf ")
+})
+
+# --- audio-based ETA -------------------------------------------------------------------
+
+test_that("the ETA comes from the audio left and the speed so far", {
+  # 100 h of audio, 20 h done in 1 h of wall time: 20 x real time, 4 h to go
+  r <- pam_detect_progress(100 * 3600, 20 * 3600, 3600, 1000L, 100L)
+  expect_equal(r$speed, 20)
+  expect_equal(r$eta_s, 4 * 3600)
+  expect_equal(r$audio_done_h, 20)
+  expect_equal(r$audio_total_h, 100)
+  expect_match(r$text, "20.0 of 100.0 h audio done")
+  expect_match(r$text, "20 x real time")
+  expect_match(r$text, "100.0 files/h")
+  expect_match(r$text, "ETA 4:00")
+})
+
+test_that("a slower model gives a longer ETA for the same audio", {
+  fast <- pam_detect_progress(10 * 3600, 1 * 3600, 600, 100L, 10L)    # 6 x real time
+  slow <- pam_detect_progress(10 * 3600, 1 * 3600, 2400, 100L, 10L)   # 1.5 x real time
+  expect_equal(fast$eta_s, 9 * 3600 / 6)
+  expect_equal(slow$eta_s, 9 * 3600 / 1.5)
+  expect_gt(slow$eta_s, fast$eta_s)
+})
+
+test_that("long recordings are not mistaken for slow work", {
+  # files-per-hour would say 1 file/h and 1 h left for 1 file; audio says 9 h left at 1x
+  r <- pam_detect_progress(10 * 3600, 1 * 3600, 3600, 10L, 1L)
+  expect_equal(r$eta_s, 9 * 3600)
+})
+
+test_that("the ETA falls back to files when the lengths are unknown, and never goes negative", {
+  r <- pam_detect_progress(NA_real_, 0, 600, 100L, 10L)
+  expect_equal(r$eta_s, 90 * 60)
+  expect_match(r$text, "10 of 100 files done")
+  expect_true(is.na(pam_detect_progress(NA_real_, 0, 0, 100L, 0L)$eta_s))
+  expect_match(pam_detect_progress(NA_real_, 0, 0, 100L, 0L)$text, "ETA \\?")
+  expect_equal(pam_detect_progress(3600, 7200, 600, 10L, 10L)$eta_s, 0)
+})
+
+test_that("durations are filled and formatted for the ETA", {
+  expect_equal(pam_detect_fill_durations(c(60, NA, 120)), c(60, 90, 120))
+  expect_true(all(is.na(pam_detect_fill_durations(c(NA, NA)))))
+  expect_equal(pam_detect_fill_durations(c(60, -1, Inf)), c(60, 60, 60))
+  expect_equal(pam_format_hm(0), "0:00")
+  expect_equal(pam_format_hm(3600 + 7 * 60), "1:07")
+  expect_equal(pam_format_hm(61), "0:02")          # rounded up
+  expect_equal(pam_format_hm(NA_real_), "?")
 })

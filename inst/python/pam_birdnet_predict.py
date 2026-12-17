@@ -10,10 +10,12 @@ Inputs
     --model   custom classifier (.tflite)      --labels  its labels file
               (loaded with --version auto: the package reads the BirdNET base
               model, 2.4 or 3.0, from the file)
-    --library TFLite interpreter: "tflite" (TensorFlow, the default) or "litert"
-              (ai-edge-litert, no TensorFlow needed). It is passed to every model
-              load. fp32 is recommended with litert: int8 results on litert differ
-              from TensorFlow (up to about 0.07 in confidence in the parity run).
+    --library interpreter: "tflite" (TensorFlow, the default), "litert"
+              (ai-edge-litert, no TensorFlow needed) or "onnx" (onnxruntime; the
+              official 3.0 model only, with --stock --version 3.0). It is passed to
+              every TFLite model load. fp32 is recommended with litert: int8
+              results on litert differ from TensorFlow (up to about 0.07 in
+              confidence in the parity run).
     --stock   use the stock BirdNET model of --version instead (--precision,
               --lang); the package downloads it on first use, into --app-data
               when given. --download only fetches it and exits.
@@ -136,8 +138,9 @@ def build_parser():
     p.add_argument("--device", default="CPU")
     p.add_argument("--skip-validity-check", action="store_true",
                    help="skip the (slow) model/labels consistency check")
-    p.add_argument("--library", default="tflite", choices=["tflite", "litert"],
-                   help="TFLite interpreter (default tflite = TensorFlow; litert needs no TensorFlow)")
+    p.add_argument("--library", default="tflite", choices=["tflite", "litert", "onnx"],
+                   help="interpreter: tflite (TensorFlow), litert (no TensorFlow needed) or onnx "
+                        "(official 3.0 model only; runs through onnxruntime)")
     p.add_argument("--check", action="store_true",
                    help="only load the model and report versions, then exit")
     return p
@@ -157,6 +160,12 @@ def is_audio_file(path):
 
 def load_model(args):
     import birdnet
+    if args.library == "onnx":
+        # the ONNX files exist only for the official 3.0 model; load() takes no library there
+        if not args.stock or args.version != "3.0":
+            raise ValueError("--library onnx runs only the official BirdNET 3.0 (--stock --version 3.0)")
+        return birdnet.load("acoustic", "3.0", "onnx",
+                            precision=args.precision, lang=args.lang)
     if args.stock:
         return birdnet.load("acoustic", args.version, "tf",
                             precision=args.precision, lang=args.lang,
@@ -255,7 +264,8 @@ def main(argv=None):
             path = getattr(model, "_model_path", None)
             if path is None:
                 from birdnet.utils.local_data import get_model_root_dir
-                path = get_model_root_dir("acoustic", args.version, "tf")
+                path = get_model_root_dir("acoustic", args.version,
+                                          "onnx" if args.library == "onnx" else "tf")
             print(f"PAMDOWNLOAD model={path}")
             return EXIT_OK
         if args.check:

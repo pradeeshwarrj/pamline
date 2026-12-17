@@ -611,7 +611,10 @@ test_that("pam_detect_settings() runs the official v3.0 model as a stock model",
   expect_equal(s$model_version, "3.0")
   expect_equal(s$precision, "fp16")
   expect_equal(s$py_batch_size, 1L)
+  expect_equal(s$library, "onnx")
   cfg$birdnet$py_batch_size <- 8
+  expect_equal(pam_detect_settings(cfg)$py_batch_size, 8L)      # onnx accepts a batch
+  cfg$birdnet$library <- "litert"
   expect_warning(s <- pam_detect_settings(cfg), "py_batch_size")
   expect_equal(s$py_batch_size, 1L)
   cfg$birdnet$precision <- "int8"

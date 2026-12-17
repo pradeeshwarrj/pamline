@@ -1,3 +1,17 @@
+# pamline 1.3.1
+
+## BirdNET 2.4 and 3.0 as equal choices, both fast by default
+
+* **New `birdnet: library: "onnx"`** runs the official BirdNET 3.0 on ONNX Runtime. It is valid only with `model: "birdnet_v3.0"`; `pam_config_validate()` and `pam_detect_settings()` reject it for BirdNET 2.4 and custom classifiers. On one 24-core PC (fp32, 12 workers, `py_batch_size = 1`) ONNX ran 54 segments per second against 33 to 40 on LiteRT, with the same detections (largest confidence difference 0.0003).
+* **`birdnet: library` defaults to the fastest available** (was `"tflite"`). `null` or unset now means ONNX for `birdnet_v3.0` and LiteRT for BirdNET 2.4 and custom classifiers; int8 models stay on `"tflite"` when the library is not set, because int8 results differ on LiteRT. Set `"tflite"` to use TensorFlow as before. **Existing projects that did not set `library` now run on LiteRT or ONNX; detections matched TensorFlow in parity tests.**
+* **`pam_birdnet_download("birdnet_v3.0")` fetches the ONNX file** (new `library` argument, taken from `cfg$birdnet$library` when set); `pam_birdnet_doctor()` looks for the file of the configured library. `pam_birdnet_predict.py` accepts `--library onnx` for `--stock --version 3.0`, also with `--download` and `--check`.
+* **Default workers are half of the physical cores, at most 12** (was half of the physical cores). More workers did not help on a 24-core PC, and each one holds a copy of the model. A value you set is still respected. The defaults `precision: "fp32"` and `py_batch_size: 1` are the fastest on a CPU; for BirdNET 3.0, `fp16` halves the download but ran about 2 times slower.
+* **The documentation presents 2.4 and 3.0 as equal choices.** 2.4: about 6,500 species, about 4 times faster per segment, your 2.4 thresholds and species lists keep working. 3.0: 11,725 classes and wider coverage, slower, labels and scores differ, so recalibrate (Stage 5c).
+
+## Honest ETA in Stage 3
+
+* **The `pam_detect()` log reports audio, not files.** Each batch line shows the audio hours done of the total, the speed in audio seconds per second (x real time), files per hour and an ETA from the audio still to do, for example `41.2 of 368.1 h audio done | 95 x real time | 160.3 files/h | ETA 3:25`. It uses `duration_s` from the Stage 1 master table; without it the ETA counts files.
+
 # pamline 1.3.0
 
 ## Validation samples from the species list

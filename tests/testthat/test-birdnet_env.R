@@ -221,8 +221,16 @@ test_that("the doctor finds a downloaded v3.0 model by its content-tagged name",
   d <- suppressMessages(pam_birdnet_doctor(envs, quiet = TRUE, cfg = cfg))
   expect_equal(d$status[d$check == "model"], "warn")
   expect_match(d$detail[d$check == "model"], "birdnet_v3.0")
+  # 3.0 runs on ONNX unless the config says otherwise: only the onnx file counts
   tf <- file.path(models, "acoustic-models", "v3.0", "tf"); dir.create(tf, recursive = TRUE)
   file.create(file.path(tf, "model-fp32-a932aea50ec9.tflite"))
+  d <- suppressMessages(pam_birdnet_doctor(envs, quiet = TRUE, cfg = cfg))
+  expect_equal(d$status[d$check == "model"], "warn")
+  ox <- file.path(models, "acoustic-models", "v3.0", "onnx"); dir.create(ox, recursive = TRUE)
+  file.create(file.path(ox, "model-fp32-a932aea50ec9.onnx"))
+  d <- suppressMessages(pam_birdnet_doctor(envs, quiet = TRUE, cfg = cfg))
+  expect_equal(d$status[d$check == "model"], "ok")
+  cfg$birdnet$library <- "litert"
   d <- suppressMessages(pam_birdnet_doctor(envs, quiet = TRUE, cfg = cfg))
   expect_equal(d$status[d$check == "model"], "ok")
 })

@@ -285,14 +285,16 @@ pam_birdnet_doctor <- function(envs = list(inference = pam_birdnet_env_dir("infe
     } else if (identical(s$model_kind, "stock")) {
       ver <- s$model_version
       id <- sprintf("birdnet_v%s", ver)
-      dir_tf <- file.path(s$model_dir, "acoustic-models", paste0("v", ver), "tf")
-      # the 3.0 files carry a content tag in their name: model-fp32-<tag>.tflite
-      f <- list.files(dir_tf, pattern = sprintf("^model-%s(-[0-9a-f]+)?\\.tflite$", s$precision),
+      onnx <- identical(s$library, "onnx")
+      dir_tf <- file.path(s$model_dir, "acoustic-models", paste0("v", ver), if (onnx) "onnx" else "tf")
+      # the 3.0 files carry a content tag in their name: model-fp32-<tag>.tflite (or .onnx)
+      f <- list.files(dir_tf, pattern = sprintf("^model-%s(-[0-9a-f]+)?\\.%s$", s$precision,
+                                                if (onnx) "onnx" else "tflite"),
                       full.names = TRUE)
       add("model", if (length(f)) "ok" else "warn",
-          if (length(f)) sprintf("BirdNET v%s (%s) at %s", ver, s$precision, f[1L]) else
-            sprintf("BirdNET v%s (%s) not downloaded yet: run pam_birdnet_download(\"%s\", cfg = cfg)",
-                    ver, s$precision, id))
+          if (length(f)) sprintf("BirdNET v%s (%s, %s) at %s", ver, s$precision, s$library, f[1L]) else
+            sprintf("BirdNET v%s (%s, %s) not downloaded yet: run pam_birdnet_download(\"%s\", cfg = cfg)",
+                    ver, s$precision, s$library, id))
     } else {
       add("model", "ok", sprintf("%s (%s)", s$classifier_name, s$model_dir))
     }
@@ -608,6 +610,10 @@ pam_birdnet_labels_csv_to_txt <- function(csv_file, txt_file) {
 #' @param dry_run If TRUE, only show what would be downloaded.
 #' @param labels_lang Label language of the stock models (default `"en_us"`; the
 #'   v3.0 list differs from the v2.4 list).
+#' @param library Interpreter the model will run on: `"onnx"` (the default for
+#'   `"birdnet_v3.0"`, which then downloads the ONNX file), `"tflite"` or
+#'   `"litert"` (the TFLite file; the default and only choice for 2.4). Defaults to
+#'   `cfg$birdnet$library` when `cfg` sets it.
 #' @return Invisibly, a list: `model`, `precision`, `dest`, `files`,
 #'   `classifier_name` (preview only; `NA` otherwise) and `config` (the `birdnet`
 #'   settings to use). In an interactive session you are asked to confirm before
@@ -633,7 +639,7 @@ pam_birdnet_labels_csv_to_txt <- function(csv_file, txt_file) {
 pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4", "birdnet_v3.0_preview"),
                                  precision = NULL, dest = NULL, cfg = NULL,
                                  overwrite = FALSE, dry_run = FALSE,
-                                 labels_lang = "en_us") {
+                                 labels_lang = "en_us", library = NULL) {
   model <- match.arg(model)
   preview <- identical(model, "birdnet_v3.0_preview")
   stock_version <- c(birdnet_v3.0 = "3.0", birdnet_v2.4 = "2.4")[model]
@@ -651,6 +657,17 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4", "bird
     rlang::abort(sprintf("labels_lang \"%s\" is not offered for BirdNET 3.0; use one of: %s",
                          labels_lang, paste(pam_birdnet_v3_languages(), collapse = ", ")))
   }
+
+  if (is.null(library) && !is.null(cfg$birdnet$library)) library <- cfg$birdnet$library
+  if (!is.null(library) && (length(library) != 1L || !library %in% c("tflite", "litert", "onnx"))) {
+    rlang::abort("library must be \"tflite\", \"litert\" or \"onnx\"")
+  }
+  if (identical(library, "onnx") && !identical(model, "birdnet_v3.0")) {
+    rlang::abort("library \"onnx\" is only for the official BirdNET 3.0 (model \"birdnet_v3.0\").")
+  }
+  # the official 3.0 model runs on ONNX unless the config asks for a TFLite interpreter
+  if (identical(model, "birdnet_v3.0") && is.null(library)) library <- "onnx"
+  backend_dir <- if (identical(library, "onnx")) "onnx" else "tf"
 
   if (is.null(dest) && !is.null(cfg) && !is.null(cfg$birdnet$model_dir)) {
     dest <- cfg$birdnet$model_dir
@@ -670,7 +687,7 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4", "bird
   plan <- list(model = model, precision = precision, dest = dest,
                files = if (preview) c(paste0(row$classifier_name, ".tflite"),
                                       paste0(row$classifier_name, "_Labels.txt")) else
-                 sprintf("acoustic-models/v%s/tf (downloaded by the birdnet package)", stock_version),
+                 sprintf("acoustic-models/v%s/%s (downloaded by the birdnet package)", stock_version, backend_dir),
                classifier_name = if (preview) row$classifier_name else NA_character_,
                config = if (preview) {
                  list(model = "custom", model_dir = dest, classifier_name = row$classifier_name)
@@ -731,6 +748,7 @@ pam_birdnet_download <- function(model = c("birdnet_v3.0", "birdnet_v2.4", "bird
     on.exit(unlink(log_file), add = TRUE)
     status <- pam_run_command(py, c(script, "--stock", "--download", "--version", stock_version,
                                     "--precision", precision, "--lang", labels_lang,
+                                    "--library", pam_or(library, "tflite"),
                                     "--app-data", dest), log_file)
     out <- if (file.exists(log_file)) readLines(log_file, warn = FALSE) else character()
     hit <- grep("^PAMDOWNLOAD ", out, value = TRUE)

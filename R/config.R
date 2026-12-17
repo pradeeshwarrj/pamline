@@ -137,8 +137,10 @@ pam_config_validate <- function(cfg) {
           "birdnet$precision must be \"int8\", \"fp16\" or \"fp32\"")
     }
     if (!is.null(cfg$birdnet$library)) {
-      chk(length(cfg$birdnet$library) == 1L && cfg$birdnet$library %in% c("tflite", "litert"),
-          "birdnet$library must be \"tflite\" or \"litert\"")
+      chk(length(cfg$birdnet$library) == 1L && cfg$birdnet$library %in% c("tflite", "litert", "onnx"),
+          "birdnet$library must be \"tflite\", \"litert\" or \"onnx\" (or null for the fastest available)")
+      chk(!identical(cfg$birdnet$library, "onnx") || identical(cfg$birdnet$model, "birdnet_v3.0"),
+          "birdnet$library \"onnx\" is only for birdnet$model \"birdnet_v3.0\"; use \"tflite\" or \"litert\" for BirdNET 2.4 and custom classifiers")
     }
     if (!is.null(cfg$birdnet$top_k)) {
       chk(is.numeric(cfg$birdnet$top_k) && length(cfg$birdnet$top_k) == 1L &&

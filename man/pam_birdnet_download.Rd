@@ -11,7 +11,8 @@ pam_birdnet_download(
   cfg = NULL,
   overwrite = FALSE,
   dry_run = FALSE,
-  labels_lang = "en_us"
+  labels_lang = "en_us",
+  library = NULL
 )
 }
 \arguments{
@@ -32,6 +33,11 @@ v3.0 preview: \code{"fp16_pruned"} (70 MB, default), \code{"fp16"} or \code{"fp3
 
 \item{labels_lang}{Label language of the stock models (default \code{"en_us"}; the
 v3.0 list differs from the v2.4 list).}
+
+\item{library}{Interpreter the model will run on: \code{"onnx"} (the default for
+\code{"birdnet_v3.0"}, which then downloads the ONNX file), \code{"tflite"} or
+\code{"litert"} (the TFLite file; the default and only choice for 2.4). Defaults to
+\code{cfg$birdnet$library} when \code{cfg} sets it.}
 }
 \value{
 Invisibly, a list: \code{model}, \code{precision}, \code{dest}, \code{files},

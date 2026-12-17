@@ -204,7 +204,7 @@ birdnet:
   model_dir: "models/custom_classifier"
   classifier_name: "CustomClassifier"    # files: <name>.tflite and <name>_Labels.txt
   min_confidence: 0.3
-  workers: null                          # null = half of the physical cores
+  workers: null                          # null = half of the physical cores, at most 12
 
 processing:
   min_confidence: 0.5
@@ -340,6 +340,15 @@ pam_birdnet_download("birdnet_v2.4", cfg = cfg)        # "fp32"
 # then, in config.yml:  birdnet: model: "birdnet_v2.4"
 ```
 
+**BirdNET 2.4 or 3.0?** Both are equal choices with different trade-offs:
+
+| | BirdNET 2.4 | BirdNET 3.0 |
+|---|---|---|
+| Classes | about 6,500 species | 11,725 (11,709 animal species and 16 non-animal sound classes) |
+| Speed | about 4 times faster per segment | slower |
+| Existing 2.4 work | thresholds and species lists keep working | labels and scores differ: recalibrate (Stage 5c) |
+| Coverage | the established global model | wider taxonomic coverage |
+
 BirdNET 3.0 has other classes than 2.4, in another order, and its scores are
 not on the 2.4 scale, so species lists, thresholds and validations made with
 2.4 (or with the old BirdNET+ V3.0 preview) do not carry over: redo the
@@ -350,10 +359,15 @@ With `birdnet.model: "custom"` (the default) Stage 3 uses
 `classifier_name` in `model_dir`, which is also how a classifier you trained
 yourself is used. With `birdnet.model: "birdnet_v2.4"` or `"birdnet_v3.0"` it
 uses the stock model of that version, with `birdnet.precision` (`fp32`, `fp16` or
-`int8`) and `birdnet.lang` for the species names. `birdnet.library` (`"tflite"`, the
-default, or `"litert"`) chooses the interpreter that runs the model; LiteRT
-needs no TensorFlow and was faster on CPU, but use `fp32` with it because int8
-results differ from TensorFlow. `pam_birdnet_doctor(cfg = cfg)`
+`int8`) and `birdnet.lang` for the species names. The defaults are the fastest
+settings: `fp32`, `py_batch_size: 1`, and `birdnet.library: null`, which means
+ONNX for 3.0 and LiteRT for 2.4 and custom classifiers (set `"tflite"` to use
+TensorFlow instead; `"onnx"` runs only 3.0). On one 24-core PC, 3.0 on ONNX
+(fp32, 12 workers, batch size 1) ran at 54 segments per second against 33 to 40
+on LiteRT, with the same detections (largest confidence difference 0.0003);
+larger batches were slower. For 3.0, `fp16` halves the download (about 170
+against 350 MB) but ran about 2 times slower on a CPU. Use `fp32` with LiteRT,
+because int8 results differ from TensorFlow. `pam_birdnet_doctor(cfg = cfg)`
 checks that the configured model is in place.
 
 ``` r
@@ -366,13 +380,19 @@ pam_detect(cfg_test, sample_n = 20, seed = 42)
 ```
 
 **How many workers?** Each worker holds its own copy of the model, so
-more workers use more memory and cores. Keep `birdnet.workers` below your
-physical core count so the computer stays usable. To measure what is
+more workers use more memory and cores. Unset, `birdnet.workers` is half of
+the physical cores, at most 12: more workers did not help on a 24-core PC. Keep
+it below your physical core count so the computer stays usable. To measure what is
 fastest on your machine and estimate the time for your whole archive:
 
 ``` r
 pam_birdnet_benchmark(cfg, workers = c(2, 4, 8), n_files = 8)
 ```
+
+The log shows how much audio is done and an ETA based on it, for example
+`41.2 of 368.1 h audio done | 95 x real time | 160.3 files/h | ETA 3:25`.
+It uses the audio hours left and the speed so far, so you can judge how much
+longer 3.0 takes than 2.4 before you commit the whole archive.
 
 If a run is interrupted and Python worker processes are left behind,
 `pam_birdnet_cleanup()` stops them.
