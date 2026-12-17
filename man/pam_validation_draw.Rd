@@ -11,7 +11,9 @@ pam_validation_draw(
   n = 100L,
   species = NULL,
   n_per_cell = cfg$validation$n_per_cell,
-  pool = NULL
+  pool = NULL,
+  source = pam_or(cfg$validation$source, "auto"),
+  species_list = NULL
 )
 }
 \arguments{
@@ -29,14 +31,33 @@ pam_validation_draw(
 \code{validation$n_per_cell}.}
 
 \item{pool}{Optional pool from \code{pam_validation_pool()} (computed if NULL).}
+
+\item{source}{"auto", "pool" or "species_list" (see above). Defaults to
+\code{validation$source}, else "auto".}
+
+\item{species_list}{Optional species names or species list file, used before
+the config files. Only used when the pool is computed here.}
 }
 \value{
-Invisibly, the newly added rows.
+Invisibly, the newly added rows. When a species list is in force the
+attribute \code{"list_report"} holds the events and species on and off the list
+and the listed names that matched no event.
 }
 \description{
 Each call adds a new round to \verb{<detections>/<run_id>/validation/ validation_samples.csv}. Events drawn in earlier rounds are never drawn
 again, so you can start small and add more later.
 }
+\section{Which events are eligible}{
+
+\code{source = "pool"} samples from every species in the pool. \code{source = "species_list"} samples only from the species on the species list, so the
+review effort goes to the species that can occur in your study area; listed
+species with no detections are only reported. \code{source = "auto"} (the
+default) uses the species list when one is set (\code{validation: species_list_file}, else \code{processing: species_list_file}) and the whole pool
+otherwise. The sample file records the source that was used and whether each
+event's species is on the list (\code{on_list}). The review app does not show
+either.
+}
+
 \examples{
 ex <- pam_example_project()
 # the later stages read the master table that the scan builds
@@ -45,4 +66,11 @@ new <- suppressMessages(pam_validation_draw(ex$cfg, strategy = "random", n = 5))
 as.data.frame(new)[, c("sample_id", "species", "confidence", "clip_file")]
 # the sample file is written to the run folder
 file.exists(file.path(ex$cfg$paths$detections, "run01", "validation", "validation_samples.csv"))
+
+# sample only the species expected in the Western Ghats study area
+wg <- c("Malabar Whistling-Thrush", "Nilgiri Flycatcher", "Malabar Parakeet")
+more <- suppressMessages(pam_validation_draw(ex$cfg, strategy = "random", n = 5,
+                                             source = "auto", species_list = wg))
+unique(more$source)
+attr(more, "list_report")$no_detections
 }

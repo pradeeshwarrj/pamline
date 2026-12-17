@@ -12,8 +12,8 @@ make_pool <- function() {
       recording_date = as.Date("2026-04-10"),
       detection_datetime = as.POSIXct("2026-04-10 08:00:00", tz = "Asia/Kolkata") + st)
   }
-  p <- data.table::rbindlist(list(mk("Aus bus", "A", 150), mk("Bus cus", "B", 20),
-                                  mk("Cus dus", "C", 5)))
+  p <- data.table::rbindlist(list(mk("Myophonus horsfieldii", "Malabar Whistling-Thrush", 150), mk("Eumyias albicaudatus", "Nilgiri Flycatcher", 20),
+                                  mk("Psittacula columboides", "Malabar Parakeet", 5)))
   p[, event_id := paste(rel, scientific_name, sprintf("%.1f", start_time), sep = "|")]
   unique(p, by = "event_id")
 }
@@ -57,11 +57,11 @@ test_that("stratified sampling respects cells, seed and exclusions", {
 test_that("rare, random and species strategies", {
   pool <- make_pool()
   r <- pam_validation_sample(pool, "rare", bands, rare_max_events = 30, rare_n = 50)
-  expect_setequal(unique(r$scientific_name), c("Bus cus", "Cus dus"))
-  expect_equal(nrow(r), pool[scientific_name %in% c("Bus cus", "Cus dus"), .N])
+  expect_setequal(unique(r$scientific_name), c("Eumyias albicaudatus", "Psittacula columboides"))
+  expect_equal(nrow(r), pool[scientific_name %in% c("Eumyias albicaudatus", "Psittacula columboides"), .N])
   expect_equal(nrow(pam_validation_sample(pool, "random", bands, n = 40)), 40)
-  sp <- pam_validation_sample(pool, "stratified", bands, n_per_cell = 3, species = "bus cus")
-  expect_equal(unique(sp$scientific_name), "Bus cus")
+  sp <- pam_validation_sample(pool, "stratified", bands, n_per_cell = 3, species = "eumyias albicaudatus")
+  expect_equal(unique(sp$scientific_name), "Eumyias albicaudatus")
   expect_equal(nrow(pam_validation_sample(pool, "random", bands, n = 1000)), nrow(pool))
 })
 
@@ -110,12 +110,12 @@ test_that("wilson interval", {
 })
 
 test_that("metrics weight cells by pool size", {
-  pool <- data.table::data.table(scientific_name = "Aus bus",
+  pool <- data.table::data.table(scientific_name = "Myophonus horsfieldii",
                                  confidence = c(rep(0.35, 80), rep(0.8, 20)))
   val <- data.table::data.table(
-    scientific_name = "Aus bus", confidence = c(rep(0.35, 10), rep(0.8, 10)),
+    scientific_name = "Myophonus horsfieldii", confidence = c(rep(0.35, 10), rep(0.8, 10)),
     verdict = c(rep("correct", 2), rep("incorrect", 8), rep("correct", 9), "incorrect"),
-    true_species = c(rep("", 2), rep("Bus cus_B", 5), rep("", 3), rep("", 10)))
+    true_species = c(rep("", 2), rep("Eumyias albicaudatus_Nilgiri Flycatcher", 5), rep("", 3), rep("", 10)))
   m <- pam_validation_metrics(val, pool, bands)
   expect_equal(m$cells[band_idx == 1, precision], 0.2)
   expect_equal(m$cells[band_idx == 4, precision], 0.9)
@@ -123,14 +123,14 @@ test_that("metrics weight cells by pool size", {
   expect_equal(t_all[min_confidence == 0.3, precision_est], (80 * 0.2 + 20 * 0.9) / 100)
   expect_equal(t_all[min_confidence == 0.7, precision_est], 0.9)
   expect_equal(t_all[min_confidence == 0.4, coverage], 1)
-  expect_equal(m$confusion[true_species == "Bus cus_B", N], 5)
+  expect_equal(m$confusion[true_species == "Eumyias albicaudatus_Nilgiri Flycatcher", N], 5)
   expect_equal(m$confusion[true_species == "(not given)", N], 4)
 })
 
 test_that("unsure verdicts are excluded from precision", {
-  pool <- data.table::data.table(scientific_name = "Aus bus", confidence = rep(0.35, 10))
+  pool <- data.table::data.table(scientific_name = "Myophonus horsfieldii", confidence = rep(0.35, 10))
   val <- data.table::data.table(
-    scientific_name = "Aus bus", confidence = rep(0.35, 6), true_species = "",
+    scientific_name = "Myophonus horsfieldii", confidence = rep(0.35, 6), true_species = "",
     verdict = c("correct", "correct", "incorrect", "unsure", "unsure", "unsure"))
   m <- pam_validation_metrics(val, pool, bands)
   expect_equal(m$cells$n_judged, 3)
@@ -151,14 +151,14 @@ test_that("shiny app saves verdicts and resumes", {
 
   shiny::testServer(pam_validation_app(cfg, "t", reviewer = "me"), {
     session$setInputs(verdict = "correct", true_species = "", note = "", reviewer = "me", save = 1)
-    session$setInputs(verdict = "incorrect", true_species = "Bus cus_B", note = "x",
+    session$setInputs(verdict = "incorrect", true_species = "Eumyias albicaudatus_Nilgiri Flycatcher", note = "x",
                       reviewer = "me", save = 2)
     session$setInputs(verdict = "unsure", true_species = "", note = "", reviewer = "me", save = 3)
   })
   r <- read_res()
   expect_equal(nrow(r), 3)
   expect_setequal(r$verdict, c("correct", "incorrect", "unsure"))
-  expect_equal(r[verdict == "incorrect", true_species], "Bus cus_B")
+  expect_equal(r[verdict == "incorrect", true_species], "Eumyias albicaudatus_Nilgiri Flycatcher")
   expect_equal(anyDuplicated(r$sample_id), 0)
 
   shiny::testServer(pam_validation_app(cfg, "t"), {
@@ -186,7 +186,7 @@ write_val_files <- function(cfg, samples, results) {
 }
 
 mk_val_samples <- function() {
-  data.table::data.table(sample_id = 1:4, scientific_name = "Aus bus",
+  data.table::data.table(sample_id = 1:4, scientific_name = "Myophonus horsfieldii",
                          confidence = c(0.35, 0.35, 0.8, 0.8))
 }
 
@@ -194,7 +194,7 @@ mk_val_results <- function() {
   data.table::data.table(
     sample_id = c(1, 2, 3, 3, 4),
     verdict = c("Correct ", " incorrect", "unsure", "CORRECT", "incorrect"),
-    true_species = c("", "Bus cus_B", "", "", ""),
+    true_species = c("", "Eumyias albicaudatus_Nilgiri Flycatcher", "", "", ""),
     note = "", reviewer = "me", reviewed_at = "2026-04-10")
 }
 
@@ -210,7 +210,7 @@ test_that("pam_validation_import: joins, normalises verdicts and keeps the lates
   val <- pam_validation_import(cfg, "t")
   expect_equal(nrow(val), 4L)
   expect_equal(val$verdict, c("correct", "incorrect", "correct", "incorrect"))
-  expect_equal(val[sample_id == 2, true_species], "Bus cus_B")
+  expect_equal(val[sample_id == 2, true_species], "Eumyias albicaudatus_Nilgiri Flycatcher")
 })
 
 test_that("pam_validation_import: samples without a verdict are dropped", {
@@ -222,10 +222,11 @@ test_that("pam_validation_import: samples without a verdict are dropped", {
 test_that("pam_validation_report: writes the three precision tables and returns metrics", {
   root <- withr::local_tempdir(); cfg <- mk_val_cfg(root)
   vd <- write_val_files(cfg, mk_val_samples(), mk_val_results())
-  pool <- data.table::data.table(scientific_name = "Aus bus",
+  pool <- data.table::data.table(scientific_name = "Myophonus horsfieldii",
                                  confidence = c(rep(0.35, 5), rep(0.8, 5)))
   m <- suppressMessages(pam_validation_report(cfg, "t", pool = pool))
-  expect_named(m, c("cells", "thresholds", "confusion"))
+  expect_named(m, c("cells", "thresholds", "confusion", "by_source"))
+  expect_true(file.exists(file.path(vd, "precision_by_source.csv")))
   expect_true(file.exists(file.path(vd, "precision_by_cell.csv")))
   expect_true(file.exists(file.path(vd, "precision_by_threshold.csv")))
   expect_true(file.exists(file.path(vd, "confusion_incorrect.csv")))
@@ -235,21 +236,21 @@ test_that("pam_validation_report: writes the three precision tables and returns 
 })
 
 test_that("pam_validation_metrics: species with no reviews get zero counts and NA precision", {
-  pool <- data.table::data.table(scientific_name = c("Aus bus", "Bus cus"), confidence = 0.35)
-  val <- data.table::data.table(scientific_name = "Aus bus", confidence = 0.35,
+  pool <- data.table::data.table(scientific_name = c("Myophonus horsfieldii", "Eumyias albicaudatus"), confidence = 0.35)
+  val <- data.table::data.table(scientific_name = "Myophonus horsfieldii", confidence = 0.35,
                                 verdict = "correct", true_species = "")
   m <- pam_validation_metrics(val, pool, bands)
-  bc <- m$cells[scientific_name == "Bus cus"]
+  bc <- m$cells[scientific_name == "Eumyias albicaudatus"]
   expect_equal(bc$n_reviewed, 0L)
   expect_true(is.na(bc$precision))
-  thr <- m$thresholds[scientific_name == "Bus cus" & min_confidence == 0.3]
+  thr <- m$thresholds[scientific_name == "Eumyias albicaudatus" & min_confidence == 0.3]
   expect_equal(thr$coverage, 0)
   expect_true(is.na(thr$precision_est))
 })
 
 test_that("pam_validation_metrics: no incorrect verdicts gives an empty confusion table", {
-  pool <- data.table::data.table(scientific_name = "Aus bus", confidence = c(0.35, 0.8))
-  val <- data.table::data.table(scientific_name = "Aus bus", confidence = c(0.35, 0.8),
+  pool <- data.table::data.table(scientific_name = "Myophonus horsfieldii", confidence = c(0.35, 0.8))
+  val <- data.table::data.table(scientific_name = "Myophonus horsfieldii", confidence = c(0.35, 0.8),
                                 verdict = "correct", true_species = "")
   m <- pam_validation_metrics(val, pool, bands)
   expect_equal(nrow(m$confusion), 0L)
@@ -271,7 +272,7 @@ test_that("the validation app shows progress, species and media in the shared lo
   dir.create(file.path(val_dir, "clips"), recursive = TRUE)
   dir.create(file.path(val_dir, "spectrograms"))
   samples <- data.table::data.table(
-    sample_id = 1:2, species = c("Aus a_X", "Bus b_Y"), common_name = c("X bird", "Y bird"),
+    sample_id = 1:2, species = c("Myophonus horsfieldii_Malabar Whistling-Thrush", "Eumyias albicaudatus_Nilgiri Flycatcher"), common_name = c("Malabar Whistling-Thrush", "Nilgiri Flycatcher"),
     scientific_name = c("Aus a", "Bus b"), grid = "G1", detection_datetime = "2026-04-05 18:30:01",
     confidence = c(0.7, 0.8), clip_file = c("c1.wav", "c2.wav"), spec_file = c("s1.png", "s2.png"),
     event_offset_s = 1, event_end_offset_s = 2)
@@ -296,7 +297,7 @@ test_that("the validation app shows progress, species and media in the shared lo
 
 test_that("events below the first band edge are neither sampled nor counted", {
   pool <- data.table::data.table(
-    event_id = paste0("e", 1:8), scientific_name = "Aus bus",
+    event_id = paste0("e", 1:8), scientific_name = "Myophonus horsfieldii",
     confidence = c(0.41, 0.49, 0.69, 0.70, 0.75, 0.85, 0.95, 1.0))
   b <- c(0.7, 0.8, 0.9, 1.0)
   smp <- pam_validation_sample(pool, "stratified", b, n_per_cell = 10, seed = 1)
@@ -307,7 +308,7 @@ test_that("events below the first band edge are neither sampled nor counted", {
 
   val <- data.table::copy(smp)
   val[, verdict := "correct"]
-  low <- data.table::data.table(event_id = "e1", scientific_name = "Aus bus",
+  low <- data.table::data.table(event_id = "e1", scientific_name = "Myophonus horsfieldii",
                                 confidence = 0.41, band = "0.70-0.80", verdict = "incorrect", true_species = "")
   val[, true_species := ""]
   m <- pam_validation_metrics(rbind(val, low, fill = TRUE), pool, b)

@@ -447,11 +447,25 @@ Draws a sample of detected events, exports a clip and spectrogram for
 each, opens a Shiny app for you to review them, and calculates precision
 per species and confidence band. The sample can be stratified (the
 default), random, or restricted to rare species or chosen species. Each
-call adds a new round and never repeats an event.
+call adds a new round and never repeats an event. If a species list is set
+(`validation.species_list_file`, else `processing.species_list_file`), the
+default `validation.source: "auto"` draws only from the listed species; use
+`source = "pool"` to draw from every species. The sample file records the
+source and whether each species is on the list.
+
+To validate a short list of Western Ghats species without a list file, give the
+names directly (scientific names, common names or BirdNET labels):
+
+``` r
+wg <- c("Malabar Whistling-Thrush", "Nilgiri Flycatcher", "Malabar Parakeet")
+pool <- pam_validation_pool(cfg, species_list = wg)   # adds on_list
+pam_validation_draw(cfg, pool = pool, source = "species_list")
+```
 
 ``` r
 pam_validation_draw(cfg)                                 # stratified
 pam_validation_draw(cfg, strategy = "random", n = 100)   # or a random round
+pam_validation_draw(cfg, source = "species_list")        # only species on the species list
 pam_validation_export(cfg)                               # clips and spectrograms (needs FFmpeg)
 pam_validate(cfg)                                        # opens the review app in your browser
 pam_validation_report(cfg)
@@ -460,7 +474,7 @@ pam_validation_report(cfg)
 **Outputs** (in `data/detections/run01/validation/`):
 `validation_samples.csv`, `validation_results.csv`, `clips/`,
 `spectrograms/`, `precision_by_cell.csv`, `precision_by_threshold.csv`,
-`confusion_incorrect.csv`.
+`precision_by_source.csv`, `confusion_incorrect.csv`.
 
 ------------------------------------------------------------------------
 

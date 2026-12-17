@@ -4,15 +4,21 @@
 \alias{pam_validation_pool}
 \title{Build the pool of candidate events for validation}
 \usage{
-pam_validation_pool(cfg, run_id = cfg$birdnet$run_id)
+pam_validation_pool(cfg, run_id = cfg$birdnet$run_id, species_list = NULL)
 }
 \arguments{
 \item{cfg}{A \code{pam_config} object.}
 
 \item{run_id}{Detection run (sub-folder of paths$detections).}
+
+\item{species_list}{Optional species names (scientific, common or
+"Scientific_Common"), or the path of a species list file. Defaults to
+\code{validation: species_list_file}, then \code{processing: species_list_file}.
+A species on \code{processing: species_whitelist} also counts as on the list.}
 }
 \value{
-A data.table of events with \code{event_id} (rel|species|start).
+A data.table of events with \code{event_id} (rel|species|start) and
+\code{on_list} (TRUE or FALSE; NA for every event when no list is set).
 }
 \description{
 Takes the run's assembled detections through the Stage 4 rules (deployment
@@ -21,10 +27,20 @@ confidence cutoff set to the lowest stored confidence and no species
 thresholds or seasons, so that events below your intended cutoff can also be
 reviewed.
 }
+\details{
+The pool holds the events of every species; a species list does not remove
+any of them here. It only sets \code{on_list}, so that \code{\link[=pam_validation_draw]{pam_validation_draw()}} can
+sample from the listed species alone and the metrics can report both groups.
+}
 \examples{
 ex <- pam_example_project()
 # the later stages read the master table that the scan builds
 res <- suppressMessages(pam_scan_audio(ex$cfg))
 pool <- suppressMessages(pam_validation_pool(ex$cfg))
 as.data.frame(pool)[, c("species", "confidence", "n_windows", "start_time")]
+
+# with a list of the species expected in the Western Ghats study area
+wg <- c("Malabar Whistling-Thrush", "Nilgiri Flycatcher", "Malabar Parakeet")
+pool <- suppressMessages(pam_validation_pool(ex$cfg, species_list = wg))
+table(pool$on_list)
 }

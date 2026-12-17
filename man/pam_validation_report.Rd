@@ -18,8 +18,8 @@ The metrics list (see \code{pam_validation_metrics()}).
 }
 \description{
 Imports the reviewed verdicts, computes \code{pam_validation_metrics()} and
-writes \code{precision_by_cell.csv}, \code{precision_by_threshold.csv} and
-\code{confusion_incorrect.csv} to \verb{<detections>/<run_id>/validation/}.
+writes \code{precision_by_cell.csv}, \code{precision_by_threshold.csv},
+\code{precision_by_source.csv} and \code{confusion_incorrect.csv} to \verb{<detections>/<run_id>/validation/}.
 }
 \examples{
 ex <- pam_example_project()

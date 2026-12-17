@@ -140,6 +140,10 @@ soundscape:
 validation:
   bands: [0.3, 0.4, 0.5, 0.7, 1.0]   # confidence band edges (an event's confidence = its best window)
   n_per_cell: 25                     # events per species x band in each stratified round
+  # source: "auto"                   # which events a round draws from: "pool" (every species), "species_list"
+  #                                  # (only the species on the list) or "auto" (the list if one is set, else the pool)
+  # species_list_file: null          # list for the validation; default is processing: species_list_file.
+  #                                  # Same format as there: a CSV with scientific_name, or one name per line
   rare_max_events: 30                # species with at most this many events count as rare
   rare_n: 50                         # events taken per rare species
   clip_pad_s: 3                      # seconds of context before and after each event

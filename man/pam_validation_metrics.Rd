@@ -10,7 +10,8 @@ pam_validation_metrics(val, pool, bands)
 \item{val}{Reviewed samples from \code{pam_validation_import()}.}
 
 \item{pool}{Pool of all events from \code{pam_validation_pool()}; its cell sizes
-weight the threshold estimates, because sampling is stratified.}
+weight the threshold estimates, because sampling is stratified. Its
+\code{on_list} column, when present, marks the species on the species list.}
 
 \item{bands}{Confidence band edges used when sampling.}
 }
@@ -19,13 +20,21 @@ A list:
 \itemize{
 \item \code{cells}: per species x band: \code{n_pool}, \code{n_reviewed}, \code{n_correct},
 \code{n_incorrect}, \code{n_unsure}, \code{n_judged}, \code{precision} and its 95\% Wilson
-interval (unsure verdicts are excluded from precision).
+interval (unsure verdicts are excluded from precision), and \code{on_list}
+(whether the species is on the species list; NA when there is none).
 \item \code{thresholds}: for each species (and "ALL") and each band edge, the
 estimated precision of all events at or above that confidence, weighted
 by band size, plus \code{coverage} (share of those events that sit in bands
 with at least one judged sample).
 \item \code{confusion}: counts of predicted species vs the true species entered for
 incorrect verdicts.
+\item \code{by_source}: per sampling \code{source} ("pool" or "species_list"; NA for
+samples drawn before the source was recorded) and \code{on_list}: \code{n_pool}
+(events the source could draw from), \code{n_reviewed}, \code{n_correct},
+\code{n_incorrect}, \code{n_unsure}, \code{n_judged}, \code{precision} and its Wilson
+interval. These are the raw shares among the reviewed events; they are
+not weighted by pool size, so use \code{cells} and \code{thresholds} for estimates
+of the whole pool.
 }
 }
 \description{

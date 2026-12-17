@@ -29,6 +29,39 @@ pam_match_species <- function(det, terms) {
     tolower(det$species) %in% terms
 }
 
+#' Find the species list of a project (internal)
+#'
+#' The one place that decides which species list is in force. Stage 4 and the
+#' validation sampling both call it, so they cannot disagree.
+#'
+#' @param cfg A `pam_config` object.
+#' @param species_list Optional names given directly (scientific names, common
+#'   names or BirdNET labels), or the path of one species list file. Used first.
+#' @param sections Config sections whose `species_list_file` is tried, in order.
+#' @return A character vector of names, or NULL when no list is set.
+#' @keywords internal
+#' @noRd
+pam_resolve_species_list <- function(cfg, species_list = NULL,
+                                     sections = c("validation", "processing")) {
+  root <- cfg$paths$project_root
+  read_file <- function(path) {
+    p <- pam_resolve_path(path, root)
+    if (is.null(p)) return(NULL)
+    if (!file.exists(p)) rlang::abort(sprintf("File not found: %s", p))
+    pam_read_species_list_file(p)
+  }
+  if (length(species_list)) {
+    given <- as.character(unlist(species_list))
+    if (length(given) == 1L && file.exists(given)) return(pam_read_species_list_file(given))
+    return(unique(trimws(given)))
+  }
+  for (sec in sections) {
+    sl <- read_file(cfg[[sec]]$species_list_file)
+    if (!is.null(sl)) return(sl)
+  }
+  NULL
+}
+
 #' Write a table with POSIXct columns as local-time text (internal)
 #'
 #' @param dt A data.table.
@@ -226,14 +259,7 @@ pam_process_detections <- function(cfg, run_id = cfg$birdnet$run_id) {
   thr <- read_table(pc$species_thresholds_file, c("scientific_name", "threshold"))
   ss <- read_table(pc$species_season_file, c("scientific_name", "month_start", "month_end"))
 
-  sl <- NULL
-  if (!is.null(pc$species_list_file)) {
-    sl_path <- pam_resolve_path(pc$species_list_file, root)
-    if (!is.null(sl_path)) {
-      if (!file.exists(sl_path)) rlang::abort(sprintf("File not found: %s", sl_path))
-      sl <- pam_read_species_list_file(sl_path)
-    }
-  }
+  sl <- pam_resolve_species_list(cfg, sections = "processing")
 
   res <- pam_clean_detections(det, pc, thresholds = thr, seasons = ss, species_list = sl)
 

@@ -50,6 +50,9 @@ pam_validation_import <- function(cfg, run_id = cfg$birdnet$run_id) {
     results_path, colClasses = list(character = c("verdict", "true_species", "note",
                                                   "reviewer", "reviewed_at")))
   results <- unique(results, by = "sample_id", fromLast = TRUE)
+  if ("source" %in% names(samples)) {
+    samples[, source := as.character(source)][source == "", source := NA_character_]
+  }
   val <- merge(samples, results, by = "sample_id")
   val[, verdict := tolower(trimws(verdict))]
   val[]
@@ -59,18 +62,27 @@ pam_validation_import <- function(cfg, run_id = cfg$birdnet$run_id) {
 #'
 #' @param val Reviewed samples from `pam_validation_import()`.
 #' @param pool Pool of all events from `pam_validation_pool()`; its cell sizes
-#'   weight the threshold estimates, because sampling is stratified.
+#'   weight the threshold estimates, because sampling is stratified. Its
+#'   `on_list` column, when present, marks the species on the species list.
 #' @param bands Confidence band edges used when sampling.
 #' @return A list:
 #'   * `cells`: per species x band: `n_pool`, `n_reviewed`, `n_correct`,
 #'     `n_incorrect`, `n_unsure`, `n_judged`, `precision` and its 95% Wilson
-#'     interval (unsure verdicts are excluded from precision).
+#'     interval (unsure verdicts are excluded from precision), and `on_list`
+#'     (whether the species is on the species list; NA when there is none).
 #'   * `thresholds`: for each species (and "ALL") and each band edge, the
 #'     estimated precision of all events at or above that confidence, weighted
 #'     by band size, plus `coverage` (share of those events that sit in bands
 #'     with at least one judged sample).
 #'   * `confusion`: counts of predicted species vs the true species entered for
 #'     incorrect verdicts.
+#'   * `by_source`: per sampling `source` ("pool" or "species_list"; NA for
+#'     samples drawn before the source was recorded) and `on_list`: `n_pool`
+#'     (events the source could draw from), `n_reviewed`, `n_correct`,
+#'     `n_incorrect`, `n_unsure`, `n_judged`, `precision` and its Wilson
+#'     interval. These are the raw shares among the reviewed events; they are
+#'     not weighted by pool size, so use `cells` and `thresholds` for estimates
+#'     of the whole pool.
 #' @details Recall, false negatives and F1 cannot be estimated from reviewing
 #'   detections alone: they need a set of recordings in which every call has
 #'   been annotated independently of the detector.
@@ -101,7 +113,8 @@ pam_validation_metrics <- function(val, pool, bands) {
   p <- data.table::copy(pool)
   p <- p[confidence >= min(bands) & confidence <= max(bands)]
   p[, band_idx := pam_band_index(confidence, bands)]
-  sizes <- p[, .(n_pool = .N), by = .(scientific_name, band_idx)]
+  if (!"on_list" %in% names(p)) p[, on_list := NA]
+  sizes <- p[, .(n_pool = .N), by = .(scientific_name, band_idx, on_list)]
   cells <- merge(sizes, rev, by = c("scientific_name", "band_idx"), all.x = TRUE)
   for (cn in c("n_reviewed", "n_correct", "n_incorrect", "n_unsure")) {
     data.table::set(cells, which(is.na(cells[[cn]])), cn, 0L)
@@ -135,14 +148,35 @@ pam_validation_metrics <- function(val, pool, bands) {
                    true_species = data.table::fifelse(is.na(true_species) | true_species == "",
                                                       "(not given)", true_species))][
                                                         , .N, by = .(predicted, true_species)][order(-N)]
-  list(cells = cells[], thresholds = thr[], confusion = confusion[])
+
+  if (!"source" %in% names(v)) v[, source := NA_character_]
+  if (!"on_list" %in% names(v)) v[, on_list := NA]
+  n_pool_all <- nrow(p); n_pool_on <- sum(p$on_list %in% TRUE)
+  by_source <- v[, .(n_reviewed = .N, n_correct = sum(verdict == "correct"),
+                     n_incorrect = sum(verdict == "incorrect"),
+                     n_unsure = sum(verdict == "unsure")), by = .(source, on_list)]
+  if (nrow(by_source)) {
+    by_source[, n_pool := data.table::fifelse(source %in% "species_list", n_pool_on, n_pool_all)]
+    by_source[, n_judged := n_correct + n_incorrect]
+    ci_s <- pam_wilson_ci(by_source$n_correct, by_source$n_judged)
+    by_source[, `:=`(precision = ifelse(n_judged > 0, n_correct / n_judged, NA_real_),
+                     ci_low = ci_s$low, ci_high = ci_s$high)]
+    data.table::setcolorder(by_source, c("source", "on_list", "n_pool"))
+    data.table::setorder(by_source, source, on_list, na.last = TRUE)
+  } else {
+    by_source <- data.table::data.table(
+      source = character(), on_list = logical(), n_pool = integer(), n_reviewed = integer(),
+      n_correct = integer(), n_incorrect = integer(), n_unsure = integer(),
+      n_judged = integer(), precision = numeric(), ci_low = numeric(), ci_high = numeric())
+  }
+  list(cells = cells[], thresholds = thr[], confusion = confusion[], by_source = by_source[])
 }
 
 #' Validation report: precision tables written to disk
 #'
 #' Imports the reviewed verdicts, computes `pam_validation_metrics()` and
-#' writes `precision_by_cell.csv`, `precision_by_threshold.csv` and
-#' `confusion_incorrect.csv` to `<detections>/<run_id>/validation/`.
+#' writes `precision_by_cell.csv`, `precision_by_threshold.csv`,
+#' `precision_by_source.csv` and `confusion_incorrect.csv` to `<detections>/<run_id>/validation/`.
 #'
 #' @param cfg A `pam_config` object.
 #' @param run_id Detection run.
@@ -171,6 +205,7 @@ pam_validation_report <- function(cfg, run_id = cfg$birdnet$run_id, pool = NULL)
   out_dir <- file.path(cfg$paths$detections, run_id, "validation")
   data.table::fwrite(m$cells, file.path(out_dir, "precision_by_cell.csv"))
   data.table::fwrite(m$thresholds, file.path(out_dir, "precision_by_threshold.csv"))
+  data.table::fwrite(m$by_source, file.path(out_dir, "precision_by_source.csv"))
   data.table::fwrite(m$confusion, file.path(out_dir, "confusion_incorrect.csv"))
   pam_log("INFO", sprintf("%d reviewed samples (%d unsure); tables written to %s",
                           nrow(val), sum(val$verdict == "unsure"), out_dir),

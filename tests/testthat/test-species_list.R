@@ -29,10 +29,10 @@ test_that("labels split into scientific and common names", {
 test_that("the script's table is read and sorted by probability", {
   f <- withr::local_tempfile(fileext = ".csv")
   writeLines(c("species,probability,n_points",
-               "Aus bus_A bird,0.2,1", "Cus dus_C bird,0.9,2", "Bus aus_B bird,0.2,1"), f)
+               "Myophonus horsfieldii_Malabar Whistling-Thrush,0.2,1", "Psittacula columboides_Malabar Parakeet,0.9,2", "Culicicapa ceylonensis_Gray-headed Canary-flycatcher,0.2,1"), f)
   r <- pamline:::pam_species_parse(f)
-  expect_equal(r$scientific_name, c("Cus dus", "Aus bus", "Bus aus"))
-  expect_equal(r$common_name[1], "C bird")
+  expect_equal(r$scientific_name, c("Psittacula columboides", "Culicicapa ceylonensis", "Myophonus horsfieldii"))
+  expect_equal(r$common_name[1], "Malabar Parakeet")
   expect_equal(r$n_points, c(2L, 1L, 1L))
   writeLines(c("a,b", "1,2"), f)
   expect_error(pamline:::pam_species_parse(f), "no `species`")
@@ -40,11 +40,11 @@ test_that("the script's table is read and sorted by probability", {
 
 test_that("a species list file can be a CSV or a text file with comments and quotes", {
   f <- withr::local_tempfile(fileext = ".csv")
-  writeLines(c("scientific_name,common_name,probability", "Aus bus,A,0.5", "\"Cus dus\",C,0.4", "Aus bus,A,0.5"), f)
-  expect_equal(pamline:::pam_read_species_list_file(f), c("Aus bus", "Cus dus"))
+  writeLines(c("scientific_name,common_name,probability", "Myophonus horsfieldii,Malabar Whistling-Thrush,0.5", "\"Psittacula columboides\",Malabar Parakeet,0.4", "Myophonus horsfieldii,Malabar Whistling-Thrush,0.5"), f)
+  expect_equal(pamline:::pam_read_species_list_file(f), c("Myophonus horsfieldii", "Psittacula columboides"))
   g <- withr::local_tempfile(fileext = ".txt")
-  writeLines(c(paste0(intToUtf8(0xFEFF), "# species for my study area"), "", "Aus bus", "  \"Cus dus\"  ", "Eus fus_E bird"), g, useBytes = FALSE)
-  expect_equal(pamline:::pam_read_species_list_file(g), c("Aus bus", "Cus dus", "Eus fus_E bird"))
+  writeLines(c(paste0(intToUtf8(0xFEFF), "# species for my study area"), "", "Myophonus horsfieldii", "  \"Psittacula columboides\"  ", "Ocyceros griseus_Malabar Gray Hornbill"), g, useBytes = FALSE)
+  expect_equal(pamline:::pam_read_species_list_file(g), c("Myophonus horsfieldii", "Psittacula columboides", "Ocyceros griseus_Malabar Gray Hornbill"))
   # one column only, names with spaces (the separator must not be guessed from the spaces)
   one <- withr::local_tempfile(fileext = ".csv")
   data.table::fwrite(data.table::data.table(scientific_name = c("Psittacula columboides", "Gracula indica")), one)
@@ -59,9 +59,9 @@ make_det_sl <- function() {
   t0 <- as.POSIXct("2026-04-05 06:00:00", tz = "Asia/Kolkata")
   det <- data.table::data.table(
     rel = "G_1/a.wav", filename = "a.wav", grid = "G0001",
-    scientific_name = c("Aus bus", "Cus dus", "Eus fus", "Gus hus"),
-    common_name = c("A", "C", "E", "G"),
-    species = c("Aus bus_A", "Cus dus_C", "Eus fus_E", "Gus hus_G"),
+    scientific_name = c("Myophonus horsfieldii", "Psittacula columboides", "Ocyceros griseus", "Dendrocitta leucogastra"),
+    common_name = c("Malabar Whistling-Thrush", "Malabar Parakeet", "Malabar Gray Hornbill", "White-bellied Treepie"),
+    species = c("Myophonus horsfieldii_Malabar Whistling-Thrush", "Psittacula columboides_Malabar Parakeet", "Ocyceros griseus_Malabar Gray Hornbill", "Dendrocitta leucogastra_White-bellied Treepie"),
     confidence = 0.9, start_time = c(0, 10, 20, 30), end_time = c(3, 13, 23, 33),
     file_duration_s = 3600, recording_start = t0, in_deployment = TRUE)
   det[, detection_datetime := recording_start + start_time]
@@ -71,16 +71,16 @@ pc_sl <- list(min_confidence = 0.5, species_whitelist = list(), species_blacklis
               date_range = list(), drop_outside_deployment = TRUE, max_overrun_s = 3, merge_gap_s = 0)
 
 test_that("a species list keeps only its species and the rest are removed with the reason", {
-  res <- pam_clean_detections(make_det_sl(), pc_sl, species_list = c("aus bus", "Eus fus_E"))
-  expect_setequal(res$clean$scientific_name, c("Aus bus", "Eus fus"))
-  expect_setequal(res$removed$scientific_name, c("Cus dus", "Gus hus"))
+  res <- pam_clean_detections(make_det_sl(), pc_sl, species_list = c("myophonus horsfieldii", "Ocyceros griseus_Malabar Gray Hornbill"))
+  expect_setequal(res$clean$scientific_name, c("Myophonus horsfieldii", "Ocyceros griseus"))
+  expect_setequal(res$removed$scientific_name, c("Psittacula columboides", "Dendrocitta leucogastra"))
   expect_true(all(res$removed$reason == "species not on whitelist"))
 })
 
 test_that("the species list and the whitelist add up; common names match too", {
-  pc2 <- pc_sl; pc2$species_whitelist <- list("Cus dus")
-  res <- pam_clean_detections(make_det_sl(), pc2, species_list = c("Aus bus", "G"))
-  expect_setequal(res$clean$scientific_name, c("Aus bus", "Cus dus", "Gus hus"))
+  pc2 <- pc_sl; pc2$species_whitelist <- list("Psittacula columboides")
+  res <- pam_clean_detections(make_det_sl(), pc2, species_list = c("Myophonus horsfieldii", "White-bellied Treepie"))
+  expect_setequal(res$clean$scientific_name, c("Myophonus horsfieldii", "Psittacula columboides", "Dendrocitta leucogastra"))
   # no list and no whitelist: nothing is removed for the species
   res0 <- pam_clean_detections(make_det_sl(), pc_sl)
   expect_equal(nrow(res0$clean), 4L)
@@ -130,7 +130,7 @@ fake_script_run <- function(seen) {
     arg <- function(flag) args[which(args == flag) + 1L]
     seen$points <- data.table::fread(arg("--points-file"))
     writeLines(c("species,probability,n_points",
-                 "Aus bus_A bird,0.8,2", "Cus dus_C bird,0.1,1"), arg("--out"))
+                 "Myophonus horsfieldii_Malabar Whistling-Thrush,0.8,2", "Psittacula columboides_Malabar Parakeet,0.1,1"), arg("--out"))
     writeLines("PAMSPECIES points=2 weeks=year species=2 seconds=1.0", log_file)
     0L
   }
@@ -143,7 +143,7 @@ test_that("pam_species_list runs the script for typed places and returns the tab
   res <- suppressMessages(pam_species_list(latitude = c(10.4, 7), longitude = c(77, 93.8),
                                            months = 3:4, threshold = 0.05,
                                            model_dir = e$models, python_env = e$env))
-  expect_equal(res$scientific_name, c("Aus bus", "Cus dus"))
+  expect_equal(res$scientific_name, c("Myophonus horsfieldii", "Psittacula columboides"))
   expect_equal(attr(res, "weeks"), c(9:16))
   expect_equal(attr(res, "threshold"), 0.05)
   expect_equal(nrow(seen$points), 2L)
@@ -167,7 +167,7 @@ test_that("pam_species_list takes the places from the deployment sheet and write
   expect_equal(meta$n_species, 2L)
   # the file works as a species list for Process
   expect_equal(pamline:::pam_read_species_list_file(file.path(ex$cfg$paths$metadata, "species_list.csv")),
-               c("Aus bus", "Cus dus"))
+               c("Myophonus horsfieldii", "Psittacula columboides"))
 })
 
 test_that("pam_species_list checks its arguments and the environment before running anything", {
