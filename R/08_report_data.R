@@ -191,7 +191,11 @@ pam_report_methods <- function(cfg, run_id) {
   run <- if (length(saved)) tryCatch(yaml::read_yaml(saved[length(saved)]), error = function(e) NULL)
   s <- pam_or(run$settings, list())
   model <- if (identical(s$model_kind, "custom") || (is.null(s$model_kind) && identical(pam_or(bc$model, "custom"), "custom"))) {
-    paste("custom classifier", text(pam_or(s$classifier_name, bc$classifier_name)))
+    name <- text(pam_or(s$classifier_name, bc$classifier_name))
+    # the stock BirdNET 2.4 files, used as a "custom" model from their own folder (pamline Desktop does this)
+    if (identical(name, "audio-model") && grepl("birdnet[-_]v2[.]4", text(bc$model_dir), ignore.case = TRUE)) {
+      "BirdNET 2.4"
+    } else paste("custom classifier", name)
   } else sub("^birdnet_v", "BirdNET ", text(pam_or(s$classifier_name, bc$model)))
   list_file <- text(pc$species_list_file)
   rows <- list(

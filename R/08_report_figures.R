@@ -104,7 +104,7 @@ pam_fig_funnel <- function(data) {
     ggplot2::geom_col(ggplot2::aes(x = kept + removed), fill = k$removed, alpha = 0.55, width = 0.5) +
     ggplot2::geom_col(ggplot2::aes(x = kept), fill = k$main, width = 0.5) +
     ggplot2::geom_text(ggplot2::aes(x = kept + removed, label = removed_label), hjust = -0.08, size = 3.1, colour = k$ink) +
-    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0, 0.6)), breaks = NULL) +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0, 0.85)), breaks = NULL) +
     ggplot2::scale_y_discrete(labels = function(s) vapply(s, function(z) paste(strwrap(z, 26), collapse = "\n"), "")) +
     ggplot2::labs(x = NULL, y = NULL) + pam_rep_theme("none")
 }

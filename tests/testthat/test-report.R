@@ -792,3 +792,13 @@ test_that("the workbook has a cover, one row per species and the methods", {
   expect_equal(nrow(openxlsx::read.xlsx(path, "Species_Summary")), nrow(d$species_summary))
   expect_false(any(grepl("**", openxlsx::read.xlsx(path, "Key_Findings")$finding, fixed = TRUE)))
 })
+
+test_that("the report names BirdNET 2.4 when its stock files are used as a custom model", {
+  cfg <- list(paths = list(detections = tempfile()), processing = list(), validation = list(),
+              birdnet = list(model = "custom", classifier_name = "audio-model",
+                             model_dir = "C:/models/birdnet-v2.4"))
+  model <- function(cfg) pam_report_methods(cfg, "run01")[item == "Model", value]
+  expect_equal(model(cfg), "BirdNET 2.4")
+  cfg$birdnet$model_dir <- "C:/models/ghats"
+  expect_equal(model(cfg), "custom classifier audio-model")
+})

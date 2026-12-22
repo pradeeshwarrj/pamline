@@ -190,7 +190,10 @@ pam_validation_sample <- function(pool, strategy = c("stratified", "random", "ra
 #' @keywords internal
 #' @noRd
 pam_species_list_report <- function(pool, sl) {
-  hit <- vapply(sl, function(nm) any(pam_match_species(pool, nm)), logical(1))
+  # the names of the pool once, not again for every name on the list (slow with many events)
+  known <- tolower(unlist(lapply(c("scientific_name", "common_name", "species"),
+                                 function(cn) unique(pool[[cn]]))))
+  hit <- tolower(trimws(sl)) %in% known
   on <- pool$on_list %in% TRUE
   list(n_list = length(sl), n_on = sum(on), n_off = sum(!on),
        species_on = data.table::uniqueN(pool$scientific_name[on]),
