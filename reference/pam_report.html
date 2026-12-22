@@ -9,7 +9,7 @@ reports in HTML, PDF and/or Excel format."><meta property="og:image" content="ht
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,7 +47,11 @@ reports in HTML, PDF and/or Excel format.</p>
 <span>  run_id <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">birdnet</span><span class="op">$</span><span class="va">run_id</span>,</span>
 <span>  formats <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">report</span><span class="op">$</span><span class="va">formats</span>,</span>
 <span>  output_dir <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">paths</span><span class="op">$</span><span class="va">reports</span>,</span>
-<span>  force <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  force <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  sections <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  top_n <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  species <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  clips <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -78,6 +82,31 @@ Defaults to <code>cfg$paths$reports</code>.</p></dd>
 <dt id="arg-force">force<a class="anchor" aria-label="anchor" href="#arg-force"></a></dt>
 <dd><p>Logical. Overwrite existing reports? Default FALSE.</p></dd>
 
+
+<dt id="arg-sections">sections<a class="anchor" aria-label="anchor" href="#arg-sections"></a></dt>
+<dd><p>Character vector. Sections to include, any of
+<code>"findings"</code>, <code>"effort"</code>, <code>"species"</code>, <code>"sites"</code>,
+<code>"activity"</code>, <code>"reliability"</code>, <code>"occupancy"</code>,
+<code>"soundscape"</code> and <code>"methods"</code>. Defaults to
+<code>cfg$report$sections</code>, or all of them.</p></dd>
+
+
+<dt id="arg-top-n">top_n<a class="anchor" aria-label="anchor" href="#arg-top-n"></a></dt>
+<dd><p>Number of species in the figures, and of rows shown at first
+in the long tables. Defaults to <code>cfg$report$top_n</code>, or 12.</p></dd>
+
+
+<dt id="arg-species">species<a class="anchor" aria-label="anchor" href="#arg-species"></a></dt>
+<dd><p>Optional species (scientific or common names) to restrict
+the tables and figures per species to. Defaults to
+<code>cfg$report$species</code>, or all species.</p></dd>
+
+
+<dt id="arg-clips">clips<a class="anchor" aria-label="anchor" href="#arg-clips"></a></dt>
+<dd><p>Logical. Show a spectrogram, with its sound, of one clip of the
+six most detected species in the HTML report? Defaults to
+<code>cfg$report$clips</code>, or <code>TRUE</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -89,14 +118,17 @@ Defaults to <code>cfg$paths$reports</code>.</p></dd>
 <code><a href="https://pkgs.rstudio.com/rmarkdown/reference/render.html" class="external-link">rmarkdown::render</a></code>. PDF requires a LaTeX installation
 (e.g. <code><a href="https://rdrr.io/pkg/tinytex/man/install_tinytex.html" class="external-link">tinytex::install_tinytex()</a></code>). If PDF rendering fails,
 a warning is issued and the other formats are still produced.</p>
-<p>Excel output is a multi-sheet workbook with one sheet per report
-section, created with <code>openxlsx</code>.</p>
-<p>Besides recording effort, detections, validation and occupancy, the report
-includes species richness and diversity per site (with the species
-accumulation curve and the Chao2 estimate), activity patterns (detections
-per recorded hour by hour of the day and by week) and the per-species
-thresholds saved by <code><a href="pam_species_thresholds.html">pam_species_thresholds()</a></code>. A section is left out
-when its inputs are not available.</p>
+<p>The HTML report is one file that needs no internet connection. It opens with
+key findings: sentences made only from the numbers of the run. Then come the
+recording effort with the data quality checks and the cleaning steps, the
+species, the sites with their richness, the activity over the day and by
+week, how reliable the detections are (weighted precision, calibration,
+what still needs review), naive occupancy, the acoustic indices when
+<code><a href="pam_soundscape_run.html">pam_soundscape_run()</a></code> was used, and the settings of the run. A section
+without data is left out and named at the end with the reason.</p>
+<p>Excel output is a workbook with a cover sheet, the key findings, the
+settings, one row per species with everything known about it, and one sheet
+for every other table; it is made with <code>openxlsx</code>.</p>
     </div>
 
     <div class="section level2">

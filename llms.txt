@@ -697,6 +697,8 @@ examples in this reference.
 
 - [`pam_validate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate.md)
   : Open the validation app
+- [`pam_validation_preview()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_preview.md)
+  : See how many events a validation round would add
 - [`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)
   : Draw a validation round and add it to the sample file
 - [`pam_validation_export()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_export.md)
@@ -708,13 +710,33 @@ examples in this reference.
   : Join the reviewed verdicts to the sample table
 - [`pam_validation_pool()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_pool.md)
   : Build the pool of candidate events for validation
+- [`pam_validation_weights()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_weights.md)
+  : How likely each sampled event was to be drawn
 - [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)
   : Precision by species and confidence band, and by confidence
   threshold
+- [`pam_review_support()`](https://pradeeshwarrj.github.io/pamline/reference/pam_review_support.md)
+  : What still needs review
 - [`pam_validation_report()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_report.md)
   : Validation report: precision tables written to disk
 - [`pam_annotate()`](https://pradeeshwarrj.github.io/pamline/reference/pam_annotate.md)
   : Open the ground-truth annotation app
+
+## Stage 5 — Several reviewers (optional)
+
+Share the clips among reviewers, also on other computers, and combine
+their verdicts.
+
+- [`pam_validation_assign()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_assign.md)
+  : Share a validation sample among reviewers
+- [`pam_reviewer_pack()`](https://pradeeshwarrj.github.io/pamline/reference/pam_reviewer_pack.md)
+  : Make a review pack for each reviewer
+- [`pam_reviewer_import()`](https://pradeeshwarrj.github.io/pamline/reference/pam_reviewer_import.md)
+  : Bring back the verdicts of review packs
+- [`pam_reviewer_agreement()`](https://pradeeshwarrj.github.io/pamline/reference/pam_reviewer_agreement.md)
+  : How well do the reviewers agree?
+- [`pam_validation_consensus()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_consensus.md)
+  : One verdict per clip from several reviewers
 
 ## Stage 5c — Calibration
 
@@ -727,6 +749,8 @@ the score with a chosen probability of being correct.
   : Plot the calibration curves
 - [`pam_calibrated_probability()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.md)
   : Calibrated probability that each detection is correct
+- [`pam_threshold_bootstrap()`](https://pradeeshwarrj.github.io/pamline/reference/pam_threshold_bootstrap.md)
+  : How steady are the thresholds?
 
 ## Stage 5b — Recall
 
@@ -825,6 +849,8 @@ publishing tools.
   : Export results as a pamDP data package
 - [`pam_export_darwincore()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_darwincore.md)
   : Export detections as a Darwin Core occurrence table
+- [`pam_export_occupancy_fp()`](https://pradeeshwarrj.github.io/pamline/reference/pam_export_occupancy_fp.md)
+  : Export detections for false-positive occupancy models
 - [`pam_validate_datapackage()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validate_datapackage.md)
   : Check a Data Package (datapackage.json and its CSV files)
 

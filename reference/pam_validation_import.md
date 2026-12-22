@@ -1,6 +1,11 @@
 # Join the reviewed verdicts to the sample table
 
-Join the reviewed verdicts to the sample table
+When the review is shared among several people (see
+[`pam_validation_assign()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_assign.md)),
+their verdicts are combined by
+[`pam_validation_consensus()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_consensus.md);
+clips they disagree on have the verdict "disagreement" and do not count
+towards precision or calibration.
 
 ## Usage
 

@@ -5,7 +5,7 @@ Precision by species and confidence band, and by confidence threshold
 ## Usage
 
 ``` r
-pam_validation_metrics(val, pool, bands)
+pam_validation_metrics(val, pool, bands, n_boot = 1000L, seed = 1L)
 ```
 
 ## Arguments
@@ -27,6 +27,14 @@ pam_validation_metrics(val, pool, bands)
 
   Confidence band edges used when sampling.
 
+- n_boot:
+
+  Bootstrap replicates for the weighted intervals.
+
+- seed:
+
+  Random seed of the bootstrap.
+
 ## Value
 
 A list:
@@ -39,7 +47,9 @@ A list:
 - `thresholds`: for each species (and "ALL") and each band edge, the
   estimated precision of all events at or above that confidence,
   weighted by band size, plus `coverage` (share of those events that sit
-  in bands with at least one judged sample).
+  in bands with at least one judged sample), a 95% interval (`ci_low`,
+  `ci_high`), and what it rests on: `n_judged` clips from `n_recordings`
+  recordings, worth `n_eff` equally weighted clips.
 
 - `confusion`: counts of predicted species vs the true species entered
   for incorrect verdicts.
@@ -48,15 +58,39 @@ A list:
   samples drawn before the source was recorded) and `on_list`: `n_pool`
   (events the source could draw from), `n_reviewed`, `n_correct`,
   `n_incorrect`, `n_unsure`, `n_judged`, `precision` and its Wilson
-  interval. These are the raw shares among the reviewed events; they are
-  not weighted by pool size, so use `cells` and `thresholds` for
-  estimates of the whole pool.
+  interval. These are the raw shares among the reviewed events.
+  `precision_weighted`, `weighted_low` and `weighted_high` weight them
+  by pool size, which is the estimate to report.
 
 ## Details
 
 Recall, false negatives and F1 cannot be estimated from reviewing
 detections alone: they need a set of recordings in which every call has
 been annotated independently of the detector.
+
+## Weighted precision
+
+A stratified round reviews as many clips of a rare species as of a
+common one, so the plain share of correct clips describes the sample,
+not your detections. The weighted estimates give each species x band the
+weight of its pool size (see
+[`pam_validation_weights()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_weights.md)).
+Their interval is the wider of a bootstrap over whole recordings and a
+Wilson interval on the effective sample size; it does not cover strata
+without a judged clip, so read it with `coverage`.
+
+## References
+
+Horvitz, D. G. and Thompson, D. J. (1952). A generalization of sampling
+without replacement from a finite universe. *Journal of the American
+Statistical Association* 47, 663-685.
+[doi:10.1080/01621459.1952.10483446](https://doi.org/10.1080/01621459.1952.10483446)
+
+Kish, L. (1965). *Survey Sampling*. New York: John Wiley & Sons.
+
+Wilson, E. B. (1927). Probable inference, the law of succession, and
+statistical inference. *Journal of the American Statistical Association*
+22, 209-212. [doi:10.2307/2276774](https://doi.org/10.2307/2276774)
 
 ## Examples
 

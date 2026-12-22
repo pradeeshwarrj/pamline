@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -448,6 +448,13 @@
 
         <dt>
 
+          <code><a href="pam_validation_preview.html">pam_validation_preview()</a></code>
+
+        </dt>
+        <dd>See how many events a validation round would add</dd>
+
+        <dt>
+
           <code><a href="pam_validation_draw.html">pam_validation_draw()</a></code>
 
         </dt>
@@ -483,10 +490,24 @@
 
         <dt>
 
+          <code><a href="pam_validation_weights.html">pam_validation_weights()</a></code>
+
+        </dt>
+        <dd>How likely each sampled event was to be drawn</dd>
+
+        <dt>
+
           <code><a href="pam_validation_metrics.html">pam_validation_metrics()</a></code>
 
         </dt>
         <dd>Precision by species and confidence band, and by confidence threshold</dd>
+
+        <dt>
+
+          <code><a href="pam_review_support.html">pam_review_support()</a></code>
+
+        </dt>
+        <dd>What still needs review</dd>
 
         <dt>
 
@@ -501,6 +522,50 @@
 
         </dt>
         <dd>Open the ground-truth annotation app</dd>
+      </dl></div><div class="section level2">
+      <h2 id="stage-several-reviewers-optional-">Stage 5 — Several reviewers (optional)<a class="anchor" aria-label="anchor" href="#stage-several-reviewers-optional-"></a></h2>
+
+      <div class="section-desc"><p>Share the clips among reviewers, also on other computers, and combine their verdicts.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="pam_validation_assign.html">pam_validation_assign()</a></code>
+
+        </dt>
+        <dd>Share a validation sample among reviewers</dd>
+
+        <dt>
+
+          <code><a href="pam_reviewer_pack.html">pam_reviewer_pack()</a></code>
+
+        </dt>
+        <dd>Make a review pack for each reviewer</dd>
+
+        <dt>
+
+          <code><a href="pam_reviewer_import.html">pam_reviewer_import()</a></code>
+
+        </dt>
+        <dd>Bring back the verdicts of review packs</dd>
+
+        <dt>
+
+          <code><a href="pam_reviewer_agreement.html">pam_reviewer_agreement()</a></code>
+
+        </dt>
+        <dd>How well do the reviewers agree?</dd>
+
+        <dt>
+
+          <code><a href="pam_validation_consensus.html">pam_validation_consensus()</a></code>
+
+        </dt>
+        <dd>One verdict per clip from several reviewers</dd>
       </dl></div><div class="section level2">
       <h2 id="stage-c-calibration">Stage 5c — Calibration<a class="anchor" aria-label="anchor" href="#stage-c-calibration"></a></h2>
 
@@ -531,6 +596,13 @@
 
         </dt>
         <dd>Calibrated probability that each detection is correct</dd>
+
+        <dt>
+
+          <code><a href="pam_threshold_bootstrap.html">pam_threshold_bootstrap()</a></code>
+
+        </dt>
+        <dd>How steady are the thresholds?</dd>
       </dl></div><div class="section level2">
       <h2 id="stage-b-recall">Stage 5b — Recall<a class="anchor" aria-label="anchor" href="#stage-b-recall"></a></h2>
 
@@ -823,6 +895,13 @@
 
         </dt>
         <dd>Export detections as a Darwin Core occurrence table</dd>
+
+        <dt>
+
+          <code><a href="pam_export_occupancy_fp.html">pam_export_occupancy_fp()</a></code>
+
+        </dt>
+        <dd>Export detections for false-positive occupancy models</dd>
 
         <dt>
 

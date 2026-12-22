@@ -9,7 +9,7 @@ again, so you can start small and add more later."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,13 +45,14 @@ again, so you can start small and add more later.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pam_validation_draw</span><span class="op">(</span></span>
 <span>  <span class="va">cfg</span>,</span>
 <span>  run_id <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">birdnet</span><span class="op">$</span><span class="va">run_id</span>,</span>
-<span>  strategy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stratified"</span>, <span class="st">"random"</span>, <span class="st">"rare"</span><span class="op">)</span>,</span>
+<span>  strategy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"stratified"</span>, <span class="st">"random"</span>, <span class="st">"rare"</span>, <span class="st">"gaps"</span>, <span class="st">"occasion"</span><span class="op">)</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  species <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_per_cell <span class="op">=</span> <span class="va">cfg</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">n_per_cell</span>,</span>
 <span>  pool <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  source <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">validation</span><span class="op">$</span><span class="va">source</span>, <span class="st">"auto"</span><span class="op">)</span>,</span>
-<span>  species_list <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  species_list <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  n_occasions <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -68,7 +69,11 @@ again, so you can start small and add more later.</p>
 
 
 <dt id="arg-strategy">strategy<a class="anchor" aria-label="anchor" href="#arg-strategy"></a></dt>
-<dd><p>"stratified", "random" or "rare" (see <code><a href="pam_validation_sample.html">pam_validation_sample()</a></code>).</p></dd>
+<dd><p>"stratified", "random", "rare" (see <code><a href="pam_validation_sample.html">pam_validation_sample()</a></code>),
+"occasion" (whole days, see below) or
+"gaps": only the clips that are still missing according to
+<code><a href="pam_review_support.html">pam_review_support()</a></code>, with <code>validation$min_judged_per_cell</code> and
+<code>validation$max_ci_width</code>. Review the earlier rounds first.</p></dd>
 
 
 <dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
@@ -97,6 +102,11 @@ again, so you can start small and add more later.</p>
 <dd><p>Optional species names or species list file, used before
 the config files. Only used when the pool is computed here.</p></dd>
 
+
+<dt id="arg-n-occasions">n_occasions<a class="anchor" aria-label="anchor" href="#arg-n-occasions"></a></dt>
+<dd><p>For the "occasion" strategy: occasions per stratum.
+Defaults to <code>validation$n_occasions_per_stratum</code>, else 10.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -115,6 +125,24 @@ default) uses the species list when one is set (<code>validation: species_list_f
 otherwise. The sample file records the source that was used and whether each
 event's species is on the list (<code>on_list</code>). The review app does not show
 either.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="by-day-rounds">By-day rounds<a class="anchor" aria-label="anchor" href="#by-day-rounds"></a></h2>
+
+
+<p><code>strategy = "occasion"</code> draws whole occasions instead of single events: at
+random, <code>n_occasions</code> site-days in each stratum (site and month by default),
+among those with at least one event at or above <code>validation$occasion_threshold</code>
+(default 0.5). <strong>Every</strong> event of the chosen species at or above that
+confidence is then reviewed in them, so the verdicts show on which days a
+species was really there, which is what false-positive occupancy models need
+(see <code><a href="pam_export_occupancy_fp.html">pam_export_occupancy_fp()</a></code>). The number of clips follows from the days
+drawn; count them first with <code><a href="pam_validation_preview.html">pam_validation_preview()</a></code> and name a few
+<code>species</code> if there are too many. A day is the calendar day of the detection
+histories; <code>validation$occasion_unit</code> can also be <code>"recording"</code> or
+<code>"segment"</code> (of <code>recall$segment_s</code> seconds). The drawn occasions are kept in
+<code>validation_occasions.csv</code>. By-day and other rounds can be mixed: the
+<code>inclusion_prob</code> column accounts for both.</p>
     </div>
 
     <div class="section level2">

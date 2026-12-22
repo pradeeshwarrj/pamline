@@ -17,6 +17,7 @@ pam_calibrate(
   min_judged = pam_or(cfg$calibration$min_judged, 30),
   min_per_class = pam_or(cfg$calibration$min_per_class, 5),
   own_max_p = pam_or(cfg$calibration$own_max_p, 0.05),
+  engine = pam_or(cfg$calibration$engine, "per_species"),
   conf = 0.95,
   pooled_fallback = FALSE,
   pooled_max_p = 0.05,
@@ -64,6 +65,15 @@ pam_calibrate(
   back like any other without a model. Use `Inf` to accept any positive
   slope.
 
+- engine:
+
+  `"per_species"` (the default) fits a separate model for each species.
+  `"hierarchical"` fits one model shared by all species, in which each
+  species may deviate from the average; see the section on it below.
+  Defaults to `calibration$engine`. Needs the lme4 package; without it,
+  or when no shared model can be fitted, the log says so and the
+  per-species models are used.
+
 - conf:
 
   Confidence level of the threshold interval.
@@ -98,10 +108,10 @@ pam_calibrate(
 A list:
 
 - `thresholds`: one row per species with `scientific_name`, `threshold`,
-  `ci_low`, `ci_high`, `method` ("logistic", "pooled" or "default"),
-  `p_at_threshold` (fitted probability of being correct at the
-  threshold), `precision_est` (expected share of the kept events that
-  are correct), `n_events_kept`, `n_judged`, the reviewed counts
+  `ci_low`, `ci_high`, `method` ("logistic", "shared", "pooled" or
+  "default"), `p_at_threshold` (fitted probability of being correct at
+  the threshold), `precision_est` (expected share of the kept events
+  that are correct), `n_events_kept`, `n_judged`, the reviewed counts
   `n_correct` and `n_incorrect`, `model_status` (the status of the
   species' own model: "ok", "too_few", "one_outcome", "no_score_range",
   "separation", "no_convergence", "no_slope", "weak_slope", or "none"
@@ -117,7 +127,14 @@ A list:
 
 - `data`: the judged samples used.
 
-- `target`, `score_scale`.
+- `target`, `score_scale`, and `engine`, the engine that was used.
+
+- With the hierarchical engine also `selection` (the cross-validation
+  scores of the candidate models and which was `chosen`), `quality` (how
+  well the chosen model predicts clips it has not seen, per `species`,
+  `month` and `site`), and `sites` and `site_effects`, which
+  [`pam_calibrated_probability()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.md)
+  uses.
 
 ## Details
 
@@ -154,6 +171,37 @@ thresholds are a rough guide. When a species' own reviewed samples were
 all correct or all incorrect (at least 5), `reason` says so, because no
 shared curve describes that species.
 
+## Shared calibration (engine "hierarchical")
+
+With a model per species, a species with fewer than `min_judged` judged
+clips gets no calibration. A shared (hierarchical) model learns how
+score and correctness relate in general and how much species differ, so
+a species with few clips gets a curve that leans on the others, and one
+with many clips keeps close to its own data. Species with fewer than
+`calibration$min_judged_shared` (5) judged clips still get the default
+threshold.
+
+Up to four models are compared (`calibration$models`): `m0`, one curve
+for all species; `m1`, species differ in level; `m2`, species also
+differ in slope; `m3`, species also differ between sites (`site_id`, as
+in the occupancy histories; in a simpler form when the clips do not
+support all of it, as the `formula` column of `selection` shows). The
+choice is made by cross-validation with `calibration$k_folds` folds;
+clips of one recording (or night, see `calibration$fold_group`) stay in
+one fold, because they resemble each other. `calibration$select` is
+`"one_se_logloss"`, the simplest model within one standard error of the
+best log-loss, or `"best_auc"`. Models that do not converge or are
+singular are not chosen.
+
+With `m3` the threshold of a species is for an average site, and
+[`pam_calibrated_probability()`](https://pradeeshwarrj.github.io/pamline/reference/pam_calibrated_probability.md)
+uses the site of each detection.
+
+The intervals are approximate. Look at `quality` before you use the
+probabilities: `fits = FALSE` for a month or site means that the model
+is off there. A few dozen reviewed clips give wide intervals with any
+engine.
+
 ## References
 
 Wood, C. M. and Kahl, S. (2024). Guidelines for appropriate use of
@@ -165,6 +213,11 @@ Navine, A. K., Denton, T., Weldy, M. J. and Hart, P. J. (2024). All
 thresholds barred: direct estimation of call density in bioacoustic
 data. *Frontiers in Bird Science* 3: 1380636.
 [doi:10.3389/fbirs.2024.1380636](https://doi.org/10.3389/fbirs.2024.1380636)
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. *Journal of Statistical
+Software* 67(1), 1-48.
+[doi:10.18637/jss.v067.i01](https://doi.org/10.18637/jss.v067.i01)
 
 ## See also
 

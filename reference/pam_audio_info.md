@@ -32,12 +32,12 @@ ex <- pam_example_project()
 pam_audio_info(ex$files)
 #>                                                                                         file_path
 #>                                                                                            <char>
-#> 1: /tmp/Rtmp8XszwD/pamline_example_1f043b31ab2c/data/standardized/G0059/G0059_20260405_183000.wav
-#> 2: /tmp/Rtmp8XszwD/pamline_example_1f043b31ab2c/data/standardized/G0059/G0059_20260405_183002.wav
-#> 3: /tmp/Rtmp8XszwD/pamline_example_1f043b31ab2c/data/standardized/G0059/G0059_20260405_183004.wav
-#> 4: /tmp/Rtmp8XszwD/pamline_example_1f043b31ab2c/data/standardized/G0110/G0110_20260406_060000.wav
-#> 5: /tmp/Rtmp8XszwD/pamline_example_1f043b31ab2c/data/standardized/G0110/G0110_20260406_060002.wav
-#> 6: /tmp/Rtmp8XszwD/pamline_example_1f043b31ab2c/data/standardized/G0110/G0110_20260406_060004.wav
+#> 1: /tmp/RtmpeeZy6p/pamline_example_1b133cf82e38/data/standardized/G0059/G0059_20260405_183000.wav
+#> 2: /tmp/RtmpeeZy6p/pamline_example_1b133cf82e38/data/standardized/G0059/G0059_20260405_183002.wav
+#> 3: /tmp/RtmpeeZy6p/pamline_example_1b133cf82e38/data/standardized/G0059/G0059_20260405_183004.wav
+#> 4: /tmp/RtmpeeZy6p/pamline_example_1b133cf82e38/data/standardized/G0110/G0110_20260406_060000.wav
+#> 5: /tmp/RtmpeeZy6p/pamline_example_1b133cf82e38/data/standardized/G0110/G0110_20260406_060002.wav
+#> 6: /tmp/RtmpeeZy6p/pamline_example_1b133cf82e38/data/standardized/G0110/G0110_20260406_060004.wav
 #>    file_size_b sample_rate channels  bits duration_s readable
 #>          <num>       <int>    <int> <int>      <num>   <lgcl>
 #> 1:       32080        8000        1    16          2     TRUE

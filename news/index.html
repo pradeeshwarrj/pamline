@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,60 @@
       <small>Source: <a href="https://github.com/pradeeshwarrj/pamline/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.4.0" id="pamline-140">pamline 1.4.0<a class="anchor" aria-label="anchor" href="#pamline-140"></a></h2>
+<div class="section level3">
+<h3 id="validation-know-what-you-will-review-and-what-the-result-is-worth-1-4-0">Validation: know what you will review, and what the result is worth<a class="anchor" aria-label="anchor" href="#validation-know-what-you-will-review-and-what-the-result-is-worth-1-4-0"></a></h3>
+<ul><li><p><strong><code><a href="../reference/pam_validation_preview.html">pam_validation_preview()</a></code> counts a round before you draw it</strong>: how many events and species it would add, how many are already drawn or waiting for a verdict, and the numbers per species and confidence band. It takes the arguments of <code><a href="../reference/pam_validation_draw.html">pam_validation_draw()</a></code> and writes nothing.</p></li>
+<li><p><strong>The weighted precision has an interval.</strong> <code>pam_validation_metrics()$thresholds</code> gets <code>ci_low</code>, <code>ci_high</code>, <code>n_judged</code>, <code>n_recordings</code> and <code>n_eff</code>. The interval is the wider of a bootstrap over whole recordings (clips of one recording are not independent) and a Wilson interval on the effective sample size. <code>precision_est</code> itself is unchanged.</p></li>
+<li><p><strong><code>by_source</code> gets a weighted precision</strong> (<code>precision_weighted</code>, <code>weighted_low</code>, <code>weighted_high</code>) next to the raw share of correct clips, which describes the sample and not your detections.</p></li>
+<li><p><strong>New <code><a href="../reference/pam_validation_weights.html">pam_validation_weights()</a></code></strong> gives each sampled event its inclusion probability and weight, over all rounds together. Sample files from earlier versions work. <code>validation_samples.csv</code> gets <code>n_stratum</code>; <code><a href="../reference/pam_validation_report.html">pam_validation_report()</a></code> warns when the detections changed since the samples were drawn.</p></li>
+<li><p><strong>New <code><a href="../reference/pam_review_support.html">pam_review_support()</a></code>: what still needs review.</strong> It says how many more clips to review, per species and band, to reach <code>validation: min_judged_per_cell</code> (default 10) and a precision interval no wider than <code>validation: max_ci_width</code> (default 0.3). <code><a href="../reference/pam_validation_report.html">pam_validation_report()</a></code> writes it to <code>still_to_review.csv</code>, and <code>pam_validation_draw(strategy = "gaps")</code> draws exactly those clips.</p></li>
+<li><p><strong>New by-day rounds: <code>pam_validation_draw(strategy = "occasion")</code>.</strong> They draw whole days at random, in each site and month, and review every event at or above <code>validation: occasion_threshold</code> (default 0.5) in them, so the verdicts show on which days a species was really there. <code>n_occasions</code> sets the days per site and month, and the preview says how many clips they bring. By-day and other rounds can be mixed; <code>inclusion_prob</code> in <code>validation_samples.csv</code> and the weighted precision account for both.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="several-reviewers-optional-1-4-0">Several reviewers (optional)<a class="anchor" aria-label="anchor" href="#several-reviewers-optional-1-4-0"></a></h3>
+<ul><li>
+<strong>Share the clips among reviewers.</strong> List them in <code>validation: reviewers</code> (or call <code><a href="../reference/pam_validation_assign.html">pam_validation_assign()</a></code>), and set in <code>validation: overlap</code> which share of the clips everybody reviews (default 0.1). Each reviewer opens <code>pam_validate(cfg, reviewer = "Asha")</code> and sees only their own clips. Without reviewers nothing changes: one person, one <code>validation_results.csv</code>, as before.</li>
+<li>
+<strong>Reviewers on other computers.</strong> <code><a href="../reference/pam_reviewer_pack.html">pam_reviewer_pack()</a></code> writes one zip file per reviewer with the clips and spectrograms. The reviewer opens <code>review.html</code> in a web browser, with nothing to install, or <code>pam_validate(pack = "...")</code> in R, and sends back one CSV file; <code><a href="../reference/pam_reviewer_import.html">pam_reviewer_import()</a></code> checks it and adds it to the project. The clips carry no metadata and the table no confidence scores.</li>
+<li>
+<strong><code><a href="../reference/pam_reviewer_agreement.html">pam_reviewer_agreement()</a></code></strong> gives the agreement of each pair of reviewers and Cohen’s or Fleiss’ kappa. <code><a href="../reference/pam_validation_consensus.html">pam_validation_consensus()</a></code> combines the verdicts (<code>validation: consensus</code>, <code>"all_agree"</code> or <code>"majority"</code>); clips without agreement stay out of the precision until somebody settles them with <code>pam_validate(cfg, adjudicate = TRUE)</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="calibration-shared-by-all-species-optional-1-4-0">Calibration shared by all species (optional)<a class="anchor" aria-label="anchor" href="#calibration-shared-by-all-species-optional-1-4-0"></a></h3>
+<ul><li>
+<strong>New <code>calibration: engine: "hierarchical"</code></strong> (also the <code>engine</code> argument of <code><a href="../reference/pam_calibrate.html">pam_calibrate()</a></code>) fits one mixed model to all species, so a species with few judged clips borrows strength from the others. Four candidates, from one curve for all to differences between species and between sites, are compared by cross-validation on whole recordings. The default stays <code>"per_species"</code>. It needs the lme4 package.</li>
+<li>
+<strong>The result says how well it works</strong>: <code>selection</code> compares the candidates, <code>quality</code> compares predicted and observed shares of correct clips per species, month and site.</li>
+<li>
+<strong>New <code><a href="../reference/pam_threshold_bootstrap.html">pam_threshold_bootstrap()</a></code></strong> shows how much each species’ threshold moves when other recordings had been reviewed.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="a-new-report-1-4-0">A new report<a class="anchor" aria-label="anchor" href="#a-new-report-1-4-0"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/pam_report.html">pam_report()</a></code> has a new design.</strong> The HTML report opens with key findings, sentences made only from the numbers of the run, and then shows recording effort with data quality checks and cleaning steps, species (with a spectrogram and the sound of a clip for the six most detected), sites and richness, activity, how reliable the detections are, occupancy, the acoustic indices of Stage 2b, and the settings of the run. Tables can be sorted and searched. It is one file that works without an internet connection.</li>
+<li>
+<strong>Choose what goes in</strong>: <code>sections</code>, <code>top_n</code>, <code>species</code> and <code>clips</code>, as arguments or in the <code>report</code> section of the config. A section without data is left out and named at the end with the reason.</li>
+<li><strong>The report now includes the calibration, weighted precision with intervals and what still needs review.</strong></li>
+<li>
+<strong>The Excel workbook</strong> gets a cover, the key findings, the settings, the data quality checks and a sheet with one row per species. The sheets of earlier versions keep their names.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="occupancy-1-4-0">Occupancy<a class="anchor" aria-label="anchor" href="#occupancy-1-4-0"></a></h3>
+<ul><li>
+<strong>New <code><a href="../reference/pam_export_occupancy_fp.html">pam_export_occupancy_fp()</a></code> for occupancy models that allow false positives.</strong> It writes, per species, a site by occasion table with 0 (no detection), 1 (detected, not confirmed) and 2 (confirmed by a reviewer), in the layout that <code><a href="https://ecoverseR.github.io/unmarked/reference/occuFP.html" class="external-link">unmarked::occuFP()</a></code> takes, with the events, verdicts, annotated segments and a <code>schema.json</code> for other models.</li>
+<li>
+<strong>Histories can count calibrated probability.</strong> With <code>occupancy: detection: "p_correct"</code>, an event counts when its calibrated probability of being correct is at least <code>occupancy: p_min</code> (default 0.5). The default stays the confidence threshold. <code>occupancy_summary.csv</code> gets <code>detection_rule</code>.</li>
+<li>
+<code>recall_segments.csv</code> gets <code>site_id</code>, <code>occasion_id</code> and <code>inclusion_prob</code>.</li>
+<li>
+<strong>Choose the species that get a detection history</strong>: <code>occupancy: species</code> (also the <code>species</code> argument of <code><a href="../reference/pam_build_occupancy.html">pam_build_occupancy()</a></code>) takes <code>"all"</code> (the default), <code>"none"</code> (effort and covariate tables only) or a list of scientific or common names. A rebuild removes the history files of species that are no longer selected.</li>
+<li>
+<strong>Fixed: per-species thresholds were ignored</strong> when the detections carry names such as <code>Genus species_Common name</code>, as Stage 4 writes them. Every species then used the global threshold. Species are now matched by scientific name, and the log says how many matched. <strong>Rebuild the histories with <code>force = TRUE</code> if you use <code>processing: species_thresholds_file</code>.</strong>
+</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.3.1" id="pamline-131">pamline 1.3.1<a class="anchor" aria-label="anchor" href="#pamline-131"></a></h2>
 <div class="section level3">

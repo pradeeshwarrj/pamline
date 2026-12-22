@@ -15,7 +15,7 @@ Wood and Kahl (2024) and Navine et al. (2024)."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">pamline</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,7 @@ Wood and Kahl (2024) and Navine et al. (2024).</p>
 <span>  min_judged <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">min_judged</span>, <span class="fl">30</span><span class="op">)</span>,</span>
 <span>  min_per_class <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">min_per_class</span>, <span class="fl">5</span><span class="op">)</span>,</span>
 <span>  own_max_p <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">own_max_p</span>, <span class="fl">0.05</span><span class="op">)</span>,</span>
+<span>  engine <span class="op">=</span> <span class="fu">pam_or</span><span class="op">(</span><span class="va">cfg</span><span class="op">$</span><span class="va">calibration</span><span class="op">$</span><span class="va">engine</span>, <span class="st">"per_species"</span><span class="op">)</span>,</span>
 <span>  conf <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  pooled_fallback <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  pooled_max_p <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -107,6 +108,15 @@ its status is "weak_slope" and the species falls back like any other without a
 model. Use <code>Inf</code> to accept any positive slope.</p></dd>
 
 
+<dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
+<dd><p><code>"per_species"</code> (the default) fits a separate model for each
+species. <code>"hierarchical"</code> fits one model shared by all species, in which
+each species may deviate from the average; see the section on it below.
+Defaults to <code>calibration$engine</code>. Needs the lme4 package; without it, or
+when no shared model can be fitted, the log says so and the per-species
+models are used.</p></dd>
+
+
 <dt id="arg-conf">conf<a class="anchor" aria-label="anchor" href="#arg-conf"></a></dt>
 <dd><p>Confidence level of the threshold interval.</p></dd>
 
@@ -138,7 +148,7 @@ fitted model, and one for the pooled model, as PNG files in
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list:</p><ul><li><p><code>thresholds</code>: one row per species with <code>scientific_name</code>, <code>threshold</code>,
-<code>ci_low</code>, <code>ci_high</code>, <code>method</code> ("logistic", "pooled" or "default"),
+<code>ci_low</code>, <code>ci_high</code>, <code>method</code> ("logistic", "shared", "pooled" or "default"),
 <code>p_at_threshold</code> (fitted probability of being correct at the threshold),
 <code>precision_est</code> (expected share of the kept events that are correct),
 <code>n_events_kept</code>, <code>n_judged</code>, the reviewed counts <code>n_correct</code> and
@@ -152,7 +162,12 @@ species and for the pooled model ("ALL").</p></li>
 <li><p><code>curve</code>: the fitted probability over the reviewed score range, with an
 interval, for plotting.</p></li>
 <li><p><code>data</code>: the judged samples used.</p></li>
-<li><p><code>target</code>, <code>score_scale</code>.</p></li>
+<li><p><code>target</code>, <code>score_scale</code>, and <code>engine</code>, the engine that was used.</p></li>
+<li><p>With the hierarchical engine also <code>selection</code> (the cross-validation
+scores of the candidate models and which was <code>chosen</code>), <code>quality</code> (how
+well the chosen model predicts clips it has not seen, per <code>species</code>,
+<code>month</code> and <code>site</code>), and <code>sites</code> and <code>site_effects</code>, which
+<code><a href="pam_calibrated_probability.html">pam_calibrated_probability()</a></code> uses.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -200,6 +215,32 @@ species.</p>
 
     </div>
     <div class="section level2">
+    <h2 id="shared-calibration-engine-hierarchical-">Shared calibration (engine "hierarchical")<a class="anchor" aria-label="anchor" href="#shared-calibration-engine-hierarchical-"></a></h2>
+
+
+<p>With a model per species, a species with fewer than <code>min_judged</code> judged clips
+gets no calibration. A shared (hierarchical) model learns how score and
+correctness relate in general and how much species differ, so a species
+with few clips gets a curve that leans on the others, and one with many
+clips keeps close to its own data. Species with fewer than
+<code>calibration$min_judged_shared</code> (5) judged clips still get the default threshold.</p>
+<p>Up to four models are compared (<code>calibration$models</code>): <code>m0</code>, one curve for
+all species; <code>m1</code>, species differ in level; <code>m2</code>, species also differ in
+slope; <code>m3</code>, species also differ between sites (<code>site_id</code>, as in the occupancy
+histories; in a simpler form when the clips do not support all of it, as
+the <code>formula</code> column of <code>selection</code> shows). The choice is made by cross-validation with <code>calibration$k_folds</code>
+folds; clips of one recording (or night, see <code>calibration$fold_group</code>) stay in
+one fold, because they resemble each other. <code>calibration$select</code> is
+<code>"one_se_logloss"</code>, the simplest model within one standard error of the best
+log-loss, or <code>"best_auc"</code>. Models that do not converge or are singular are
+not chosen.</p>
+<p>With <code>m3</code> the threshold of a species is for an average site, and
+<code><a href="pam_calibrated_probability.html">pam_calibrated_probability()</a></code> uses the site of each detection.</p>
+<p>The intervals are approximate. Look at <code>quality</code> before you use the
+probabilities: <code>fits = FALSE</code> for a month or site means that the model is
+off there. A few dozen reviewed clips give wide intervals with any engine.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Wood, C. M. and Kahl, S. (2024). Guidelines for appropriate use of BirdNET
 scores and other detector outputs. <em>Journal of Ornithology</em> 165: 777-782.
@@ -207,6 +248,9 @@ scores and other detector outputs. <em>Journal of Ornithology</em> 165: 777-782.
 <p>Navine, A. K., Denton, T., Weldy, M. J. and Hart, P. J. (2024). All
 thresholds barred: direct estimation of call density in bioacoustic data.
 <em>Frontiers in Bird Science</em> 3: 1380636. <a href="https://doi.org/10.3389/fbirs.2024.1380636" class="external-link">doi:10.3389/fbirs.2024.1380636</a></p>
+<p>Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting linear
+mixed-effects models using lme4. <em>Journal of Statistical Software</em> 67(1),
+1-48. <a href="https://doi.org/10.18637/jss.v067.i01" class="external-link">doi:10.18637/jss.v067.i01</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

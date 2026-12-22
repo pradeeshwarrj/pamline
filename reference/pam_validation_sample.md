@@ -11,12 +11,16 @@ Pure function (no file access). Strategies:
 - `"rare"`: species with at most `rare_max_events` events in the pool;
   up to `rare_n` events of each.
 
+- `"gaps"`: the events named in `gaps`, usually the clips that
+  [`pam_review_support()`](https://pradeeshwarrj.github.io/pamline/reference/pam_review_support.md)
+  says are still missing.
+
 ## Usage
 
 ``` r
 pam_validation_sample(
   pool,
-  strategy = c("stratified", "random", "rare"),
+  strategy = c("stratified", "random", "rare", "gaps"),
   bands,
   n_per_cell = 25L,
   n = 100L,
@@ -24,7 +28,8 @@ pam_validation_sample(
   rare_max_events = 30L,
   rare_n = 50L,
   seed = 1L,
-  exclude_ids = character()
+  exclude_ids = character(),
+  gaps = NULL
 )
 ```
 
@@ -37,7 +42,7 @@ pam_validation_sample(
 
 - strategy:
 
-  One of "stratified", "random", "rare".
+  One of "stratified", "random", "rare", "gaps".
 
 - bands:
 
@@ -59,9 +64,17 @@ pam_validation_sample(
 
   `event_id`s already sampled; never drawn again.
 
+- gaps:
+
+  For the "gaps" strategy: a table with `scientific_name`, `band` and
+  `n_extra` (events to draw), such as the `cells` of
+  [`pam_review_support()`](https://pradeeshwarrj.github.io/pamline/reference/pam_review_support.md).
+
 ## Value
 
-A data.table: the sampled rows with `band_idx` and `band`.
+A data.table: the sampled rows with `band_idx`, `band` and `n_stratum`
+(events of that species and band in the pool, before earlier rounds are
+left out).
 
 ## Examples
 

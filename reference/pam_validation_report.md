@@ -3,8 +3,10 @@
 Imports the reviewed verdicts, computes
 [`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)
 and writes `precision_by_cell.csv`, `precision_by_threshold.csv`,
-`precision_by_source.csv` and `confusion_incorrect.csv` to
-`<detections>/<run_id>/validation/`.
+`precision_by_source.csv`, `confusion_incorrect.csv` and
+`still_to_review.csv` (the `species` table of
+[`pam_review_support()`](https://pradeeshwarrj.github.io/pamline/reference/pam_review_support.md))
+to `<detections>/<run_id>/validation/`.
 
 ## Usage
 
@@ -30,7 +32,13 @@ pam_validation_report(cfg, run_id = cfg$birdnet$run_id, pool = NULL)
 ## Value
 
 The metrics list (see
-[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)).
+[`pam_validation_metrics()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_metrics.md)),
+with the
+[`pam_review_support()`](https://pradeeshwarrj.github.io/pamline/reference/pam_review_support.md)
+list added as `support` and, for a shared review, the
+[`pam_reviewer_agreement()`](https://pradeeshwarrj.github.io/pamline/reference/pam_reviewer_agreement.md)
+list as `agreement` (its `pairs` are written to
+`reviewer_agreement.csv`).
 
 ## Examples
 

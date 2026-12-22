@@ -27,12 +27,14 @@ pam_calibrated_probability(cal, detections)
   A data frame with `scientific_name` and `confidence` (for example a
   table from
   [`pam_validation_draw()`](https://pradeeshwarrj.github.io/pamline/reference/pam_validation_draw.md)).
+  When the shared model has site effects, the site comes from a
+  `site_id` or `rel` column; without either, an average site is assumed.
 
 ## Value
 
 `detections` as a data.table with two added columns: `p_correct` (the
 fitted probability, `NA` where there is no model) and `p_model`
-("logistic", "pooled" or "none").
+("logistic", "shared", "pooled" or "none").
 
 ## Details
 
