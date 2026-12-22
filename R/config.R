@@ -183,14 +183,63 @@ pam_config_validate <- function(cfg) {
             cc$own_max_p <= 1,
           "calibration$own_max_p must be a number above 0 and up to 1")
     }
+    one_of <- function(key, ok) {
+      if (!is.null(cc[[key]])) {
+        chk(length(cc[[key]]) == 1L && cc[[key]] %in% ok,
+            sprintf("calibration$%s must be one of: %s", key, paste(ok, collapse = ", ")))
+      }
+    }
+    one_of("engine", c("per_species", "hierarchical"))
+    one_of("select", c("one_se_logloss", "best_auc"))
+    one_of("fold_group", c("clip", "recording", "night"))
+    if (!is.null(cc$models)) {
+      chk(length(cc$models) > 0L && all(unlist(cc$models) %in% c("m0", "m1", "m2", "m3")),
+          "calibration$models must be some of: m0, m1, m2, m3")
+    }
+    if (!is.null(cc$k_folds)) {
+      chk(is.numeric(cc$k_folds) && length(cc$k_folds) == 1L && cc$k_folds >= 2, "calibration$k_folds must be 2 or more")
+    }
     if (!is.null(cc$score_scale)) {
       chk(length(cc$score_scale) == 1L && cc$score_scale %in% c("logit", "raw"),
           "calibration$score_scale must be \"logit\" or \"raw\"")
     }
   }
 
+  if (!is.null(cfg$validation$overlap)) {
+    ov <- cfg$validation$overlap
+    chk(is.numeric(ov) && length(ov) == 1L && ov >= 0 && ov <= 1, "validation$overlap must be a number from 0 to 1")
+  }
+  vc <- cfg$validation
+  if (!is.null(vc$occasion_unit)) {
+    chk(length(vc$occasion_unit) == 1L && vc$occasion_unit %in% c("day", "recording", "segment"),
+        "validation$occasion_unit must be \"day\", \"recording\" or \"segment\"")
+  }
+  if (!is.null(vc$occasion_threshold)) {
+    ot <- vc$occasion_threshold
+    chk(is.numeric(ot) && length(ot) == 1L && ot >= 0 && ot <= 1, "validation$occasion_threshold must be a number from 0 to 1")
+  }
+  if (length(unlist(vc$occasion_strata))) {
+    chk(all(unlist(vc$occasion_strata) %in% c("site", "month")), "validation$occasion_strata can hold \"site\" and \"month\" only")
+  }
+  if (!is.null(vc$n_occasions_per_stratum)) {
+    no <- vc$n_occasions_per_stratum
+    chk(is.numeric(no) && length(no) == 1L && no >= 1, "validation$n_occasions_per_stratum must be 1 or more")
+  }
+  if (!is.null(cfg$validation$consensus)) {
+    chk(length(cfg$validation$consensus) == 1L && cfg$validation$consensus %in% c("all_agree", "majority"),
+        "validation$consensus must be \"all_agree\" or \"majority\"")
+  }
+
   if (!is.null(cfg$occupancy$occasion_length_days)) {
     chk(cfg$occupancy$occasion_length_days >= 1, "occupancy$occasion_length_days must be >= 1")
+  }
+  if (!is.null(cfg$occupancy$detection)) {
+    chk(length(cfg$occupancy$detection) == 1L && cfg$occupancy$detection %in% c("threshold", "p_correct"),
+        "occupancy$detection must be \"threshold\" or \"p_correct\"")
+  }
+  if (!is.null(cfg$occupancy$p_min)) {
+    pm <- cfg$occupancy$p_min
+    chk(is.numeric(pm) && length(pm) == 1L && pm > 0 && pm < 1, "occupancy$p_min must be between 0 and 1")
   }
 
   if (!is.null(cfg$filenames$pattern) && nzchar(cfg$filenames$pattern)) {

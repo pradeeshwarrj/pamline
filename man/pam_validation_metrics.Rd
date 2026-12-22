@@ -4,7 +4,7 @@
 \alias{pam_validation_metrics}
 \title{Precision by species and confidence band, and by confidence threshold}
 \usage{
-pam_validation_metrics(val, pool, bands)
+pam_validation_metrics(val, pool, bands, n_boot = 1000L, seed = 1L)
 }
 \arguments{
 \item{val}{Reviewed samples from \code{pam_validation_import()}.}
@@ -14,6 +14,10 @@ weight the threshold estimates, because sampling is stratified. Its
 \code{on_list} column, when present, marks the species on the species list.}
 
 \item{bands}{Confidence band edges used when sampling.}
+
+\item{n_boot}{Bootstrap replicates for the weighted intervals.}
+
+\item{seed}{Random seed of the bootstrap.}
 }
 \value{
 A list:
@@ -25,16 +29,18 @@ interval (unsure verdicts are excluded from precision), and \code{on_list}
 \item \code{thresholds}: for each species (and "ALL") and each band edge, the
 estimated precision of all events at or above that confidence, weighted
 by band size, plus \code{coverage} (share of those events that sit in bands
-with at least one judged sample).
+with at least one judged sample), a 95\% interval (\code{ci_low}, \code{ci_high}),
+and what it rests on: \code{n_judged} clips from \code{n_recordings} recordings,
+worth \code{n_eff} equally weighted clips.
 \item \code{confusion}: counts of predicted species vs the true species entered for
 incorrect verdicts.
 \item \code{by_source}: per sampling \code{source} ("pool" or "species_list"; NA for
 samples drawn before the source was recorded) and \code{on_list}: \code{n_pool}
 (events the source could draw from), \code{n_reviewed}, \code{n_correct},
 \code{n_incorrect}, \code{n_unsure}, \code{n_judged}, \code{precision} and its Wilson
-interval. These are the raw shares among the reviewed events; they are
-not weighted by pool size, so use \code{cells} and \code{thresholds} for estimates
-of the whole pool.
+interval. These are the raw shares among the reviewed events.
+\code{precision_weighted}, \code{weighted_low} and \code{weighted_high} weight them by
+pool size, which is the estimate to report.
 }
 }
 \description{
@@ -45,6 +51,17 @@ Recall, false negatives and F1 cannot be estimated from reviewing
 detections alone: they need a set of recordings in which every call has
 been annotated independently of the detector.
 }
+\section{Weighted precision}{
+
+A stratified round reviews as many clips of a rare species as of a common
+one, so the plain share of correct clips describes the sample, not your
+detections. The weighted estimates give each species x band the weight of
+its pool size (see \code{\link[=pam_validation_weights]{pam_validation_weights()}}). Their interval is the wider
+of a bootstrap over whole recordings and a Wilson interval on the effective
+sample size; it does not cover strata without a judged clip, so read it with
+\code{coverage}.
+}
+
 \examples{
 ex <- pam_example_project()
 # the later stages read the master table that the scan builds
@@ -61,4 +78,15 @@ val <- pam_validation_import(ex$cfg)
 pool <- suppressMessages(pam_validation_pool(ex$cfg))
 metrics <- pam_validation_metrics(val, pool, bands = unlist(ex$cfg$validation$bands))
 as.data.frame(metrics$cells)[, c("scientific_name", "band", "n_pool", "n_reviewed", "precision")]
+}
+\references{
+Horvitz, D. G. and Thompson, D. J. (1952). A generalization of sampling
+without replacement from a finite universe. \emph{Journal of the American
+Statistical Association} 47, 663-685. \doi{10.1080/01621459.1952.10483446}
+
+Kish, L. (1965). \emph{Survey Sampling}. New York: John Wiley & Sons.
+
+Wilson, E. B. (1927). Probable inference, the law of succession, and
+statistical inference. \emph{Journal of the American Statistical Association} 22,
+209-212. \doi{10.2307/2276774}
 }

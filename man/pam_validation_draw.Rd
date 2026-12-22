@@ -7,13 +7,14 @@
 pam_validation_draw(
   cfg,
   run_id = cfg$birdnet$run_id,
-  strategy = c("stratified", "random", "rare"),
+  strategy = c("stratified", "random", "rare", "gaps", "occasion"),
   n = 100L,
   species = NULL,
   n_per_cell = cfg$validation$n_per_cell,
   pool = NULL,
   source = pam_or(cfg$validation$source, "auto"),
-  species_list = NULL
+  species_list = NULL,
+  n_occasions = NULL
 )
 }
 \arguments{
@@ -21,7 +22,11 @@ pam_validation_draw(
 
 \item{run_id}{Detection run.}
 
-\item{strategy}{"stratified", "random" or "rare" (see \code{pam_validation_sample()}).}
+\item{strategy}{"stratified", "random", "rare" (see \code{pam_validation_sample()}),
+"occasion" (whole days, see below) or
+"gaps": only the clips that are still missing according to
+\code{\link[=pam_review_support]{pam_review_support()}}, with \code{validation$min_judged_per_cell} and
+\code{validation$max_ci_width}. Review the earlier rounds first.}
 
 \item{n}{Events for the "random" strategy.}
 
@@ -37,6 +42,9 @@ pam_validation_draw(
 
 \item{species_list}{Optional species names or species list file, used before
 the config files. Only used when the pool is computed here.}
+
+\item{n_occasions}{For the "occasion" strategy: occasions per stratum.
+Defaults to \code{validation$n_occasions_per_stratum}, else 10.}
 }
 \value{
 Invisibly, the newly added rows. When a species list is in force the
@@ -56,6 +64,23 @@ default) uses the species list when one is set (\code{validation: species_list_f
 otherwise. The sample file records the source that was used and whether each
 event's species is on the list (\code{on_list}). The review app does not show
 either.
+}
+
+\section{By-day rounds}{
+
+\code{strategy = "occasion"} draws whole occasions instead of single events: at
+random, \code{n_occasions} site-days in each stratum (site and month by default),
+among those with at least one event at or above \code{validation$occasion_threshold}
+(default 0.5). \strong{Every} event of the chosen species at or above that
+confidence is then reviewed in them, so the verdicts show on which days a
+species was really there, which is what false-positive occupancy models need
+(see \code{\link[=pam_export_occupancy_fp]{pam_export_occupancy_fp()}}). The number of clips follows from the days
+drawn; count them first with \code{\link[=pam_validation_preview]{pam_validation_preview()}} and name a few
+\code{species} if there are too many. A day is the calendar day of the detection
+histories; \code{validation$occasion_unit} can also be \code{"recording"} or
+\code{"segment"} (of \code{recall$segment_s} seconds). The drawn occasions are kept in
+\code{validation_occasions.csv}. By-day and other rounds can be mixed: the
+\code{inclusion_prob} column accounts for both.
 }
 
 \examples{

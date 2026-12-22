@@ -4,327 +4,367 @@ author: "`r params$author`"
 date: "`r Sys.Date()`"
 output:
   html_document:
-    toc: true
-    toc_float: true
-    theme: flatly
-    number_sections: true
+    theme: null
+    highlight: null
+    mathjax: null
+    css: pam_report.css
   pdf_document:
     toc: true
     number_sections: true
 params:
-  run_id: "run01"
   title: "PAM Workflow Report"
   author: ""
-  effort: NULL
-  detections: NULL
-  species_counts: NULL
-  hourly_pattern: NULL
-  precision: NULL
-  recall: NULL
-  occupancy: NULL
-  activity_hour: NULL
-  activity_density: NULL
-  activity_week: NULL
-  richness_sites: NULL
-  richness_estimates: NULL
-  richness_accumulation: NULL
-  thresholds: NULL
+  data: NULL
+  clips: NULL
+  sections: NULL
+  top_n: 12
+  score_scale: "logit"
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+html <- !identical(knitr::pandoc_to(), "latex")
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, results = "asis",
+                      fig.retina = 2, dev.args = list(bg = "transparent"))
+if (!html) knitr::opts_chunk$set(dev.args = list())
+d <- params$data
+top_n <- params$top_n
+plan <- pam_report_plan(d, params$sections)
+in_report <- function(s) s %in% plan$show
+titles <- c(findings = "Key findings", effort = "Recording effort and data quality", species = "Species detected",
+            sites = "Sites and species richness", activity = "When species are active",
+            reliability = "How reliable the detections are", occupancy = "Occupancy",
+            soundscape = "Soundscape", methods = "Methods")
+head2 <- function(s) cat("\n\n## ", titles[[s]], " {#", s, "}\n\n", sep = "")
+head3 <- function(...) cat("\n\n### ", ..., "\n\n", sep = "")
+how <- function(...) cat("\n\n::: how\n", ..., "\n:::\n\n", sep = "")
+lede <- function(...) cat("\n\n::: lede\n", ..., "\n:::\n\n", sep = "")
+note <- function(...) cat("\n\n::: note\n", ..., "\n:::\n\n", sep = "")
+tab <- function(x, names, ...) pam_rep_table(x, names, html = html, ...)
+two <- function() if (html) cat("\n\n:::: two\n::: {}\n")
+nxt <- function() if (html) cat("\n:::\n\n::: {}\n")
+end <- function() if (html) cat("\n:::\n::::\n\n")
+rows_in <- function(n, per = 0.27, min = 1.6, extra = 0.6) max(min, min(14, extra + per * n))
+has <- function(x) !is.null(x) && NROW(x) > 0
+wide <- 8.6; half <- 4.3
+sp <- d$species_summary
+n_top <- min(top_n, NROW(sp))
+f <- list(effort = pam_fig_effort(d), funnel = pam_fig_funnel(d), species = pam_fig_species(d, top_n),
+          presence = pam_fig_presence(d, top_n), rich = pam_fig_richness(d), acc = pam_fig_accumulation(d),
+          map = pam_fig_map(d), act = pam_fig_activity(d), weeks = pam_fig_weeks(d, top_n),
+          prec = pam_fig_precision(d, top_n), thr = pam_fig_thresholds(d),
+          cal = pam_fig_calibration(d, score_scale = params$score_scale), occ = pam_fig_occupancy(d, top_n),
+          sound = pam_fig_soundscape(d))
+drawn <- function(s, name) in_report(s) && !is.null(f[[name]])
+species_cell <- function(common, sci) if (html) sprintf("%s<i>%s</i>", pam_rep_esc(common), pam_rep_esc(sci)) else sprintf("%s (*%s*)", common, sci)
+interval <- function(lo, hi) ifelse(is.na(lo), "", sprintf("%d to %d%%", as.integer(round(100 * lo)), as.integer(round(100 * hi))))
+percent <- function(p) ifelse(is.na(p), "", paste0(round(100 * p), "%"))
+```
 
-# All has_* guards defined here so chunk-header eval= options can
-# reference them before their *-check chunks run.
-has_effort  <- !is.null(params$effort)         && is.data.frame(params$effort)         && nrow(params$effort)         > 0
-has_det     <- !is.null(params$species_counts)  && is.data.frame(params$species_counts)  && nrow(params$species_counts)  > 0
-has_hourly  <- !is.null(params$hourly_pattern)  && is.data.frame(params$hourly_pattern)  && nrow(params$hourly_pattern)  > 0
-has_rich    <- !is.null(params$richness_sites)  && is.data.frame(params$richness_sites)  && nrow(params$richness_sites)  > 0
-has_act     <- !is.null(params$activity_hour)   && is.data.frame(params$activity_hour)   && nrow(params$activity_hour)   > 0
-has_season  <- !is.null(params$activity_week)   && is.data.frame(params$activity_week)   && nrow(params$activity_week)   > 0
-has_prec    <- !is.null(params$precision)       && is.data.frame(params$precision)       && nrow(params$precision)       > 0
-has_recall  <- !is.null(params$recall)          && is.data.frame(params$recall)          && nrow(params$recall)          > 0
-has_occ     <- !is.null(params$occupancy)       && is.data.frame(params$occupancy)       && nrow(params$occupancy)       > 0
-has_thr     <- !is.null(params$thresholds)      && is.data.frame(params$thresholds)      && nrow(params$thresholds)      > 0
-has_dens    <- !is.null(params$activity_density) && is.data.frame(params$activity_density) && nrow(params$activity_density) > 0
-top_species <- character()
+```{r cover}
+p <- d$project
+when <- if (is.na(p$first)) "" else if (p$first == p$last) pam_rep_date(p$first) else paste(pam_rep_date(p$first), "to", pam_rep_date(p$last))
+model <- if (has(d$methods)) d$methods$value[match("Model", d$methods$item)] else NA
+sub <- c(p$name, paste("run", p$run_id), when, if (nzchar(params$author)) paste("prepared by", params$author), model)
+sub <- sub[!is.na(sub) & nzchar(sub)]
+if (html) {
+  tile <- function(value, label) sprintf("<div class=\"tile\"><b>%s</b><span>%s</span></div>", pam_rep_esc(value), pam_rep_esc(label))
+  all_sp <- if (has(d$by_threshold)) d$by_threshold[scientific_name == "ALL"][which.min(min_confidence)]
+  tiles <- c(
+    if (isTRUE(p$n_sites > 0)) { h <- strsplit(pam_rep_hours(p$hours), " ")[[1]]; tile(h[1], paste(h[2], "recorded")) },
+    if (isTRUE(p$n_sites > 0)) tile(pam_rep_num(p$n_sites), if (p$n_sites == 1) "site" else "sites"),
+    if (has(sp)) tile(pam_rep_num(nrow(sp)), if (is.null(p$species)) "species kept" else "species chosen"),
+    if (has(sp)) tile(pam_rep_num(sum(sp$events)), "events kept"),
+    if (has(all_sp) && is.finite(all_sp$precision_est)) tile(percent(all_sp$precision_est),
+      sprintf("estimated correct (%s clips judged)", pam_rep_num(all_sp$n_judged))))
+  links <- sprintf("<a href=\"#%s\">%s</a>", plan$show, pam_rep_esc(titles[plan$show]))
+  pam_rep_raw("<div class=\"page\"><nav class=\"toc\" aria-label=\"Sections\"><b>In this report</b>", links, "</nav><main>",
+              "<div class=\"cover\"><p class=\"kick\">Passive acoustic monitoring</p><h1>", pam_rep_esc(params$title), "</h1><p>",
+              pam_rep_esc(paste(sub, collapse = " \u00b7 ")), "</p></div>",
+              if (length(tiles)) c("<div class=\"tiles\">", tiles, "</div>"))
+} else cat(paste(sub, collapse = ", "), "\n\n")
+if (!is.null(p$species)) note("The tables and figures per species show the ", length(unique(sp$scientific_name)),
+  " species chosen for this report. Effort, richness and data quality describe the whole run.")
+```
 
-# A smooth activity curve over the 24 hours; gaps where nothing was recorded nearby,
-# dashed when it rests on few detections.
-draw_density <- function(d, main) {
-  d <- d[order(d$hour), ]
-  x <- c(d$hour, 24)
-  y <- c(d$density, d$density[1])
-  ok <- !is.na(y)
-  plot(x, y, type = "n", xlim = c(0, 24), ylim = c(0, max(y, na.rm = TRUE) * 1.05),
-       xaxt = "n", xlab = "Hour of day", ylab = "Activity density", main = main, cex.main = 0.9)
-  axis(1, at = seq(0, 24, by = 3))
-  if (!any(ok)) return(invisible(NULL))
-  runs <- rle(ok)
-  ends <- cumsum(runs$lengths)
-  starts <- ends - runs$lengths + 1
-  lty <- if (isTRUE(d$reliable[1])) 1 else 2
-  for (i in which(runs$values)) {
-    idx <- starts[i]:ends[i]
-    polygon(c(x[idx[1]], x[idx], x[idx[length(idx)]]), c(0, y[idx], 0),
-            col = grDevices::adjustcolor("steelblue", 0.25), border = NA)
-    lines(x[idx], y[idx], lwd = 2, col = "steelblue", lty = lty)
+```{r findings, eval=in_report("findings")}
+head2("findings")
+lede("Every sentence is written from the numbers in this report and adds nothing to them.")
+if (html) pam_rep_raw("<ol class=\"finds\">", paste0("<li>", pam_rep_bold(d$findings), "</li>"), "</ol>") else
+  cat(paste0(seq_along(d$findings), ". ", d$findings), sep = "\n")
+```
+
+```{r effort, eval=in_report("effort")}
+head2("effort")
+lede("How long each site was recorded, and what happened between the first list of detections and the events in this report.")
+```
+
+```{r effort-fig, eval=drawn("effort", "effort"), fig.width=wide, fig.height=rows_in(length(unique(d$effort$site_id)), 0.22, 1.7, 1), fig.alt="Recorded hours per site over time"}
+head3("Recorded hours per site")
+how("Dark means more hours. A gap means that nothing usable was recorded.")
+print(f$effort)
+```
+
+```{r funnel-open, eval=in_report("effort")}
+two()
+```
+
+```{r funnel, eval=drawn("effort", "funnel"), fig.width=half, fig.height=rows_in(nrow(d$funnel), 0.5, 1.6, 0.4), fig.alt="Detections left after each cleaning step"}
+head3("From raw detections to kept events")
+how("Green is what was left after each step, red is what the step removed. Windows close together are merged into one event.")
+print(f$funnel)
+```
+
+```{r quality, eval=in_report("effort")}
+nxt()
+if (has(d$quality)) {
+  head3("Data quality checks")
+  how("From the scan of the recordings.")
+  q <- d$quality[, .(check, value)]
+  if (html) q[, value := sprintf("<span class=\"pill %s\">%s</span>", d$quality$level, pam_rep_esc(value))]
+  tab(q, c("Check", "Result"), raw = "value", show = 20L)
+}
+end()
+```
+
+```{r effort-table, eval=in_report("effort") && has(d$effort)}
+head3("Effort per site")
+tab(d$effort[, .(hours = round(sum(effort_hours), 1), days = .N, mean = pam_rep_num(mean(effort_hours), 1L),
+                 first = pam_rep_date(min(occasion_date)), last = pam_rep_date(max(occasion_date))), by = site_id],
+    c("Site", "Hours", "Days", "Hours per day", "First day", "Last day"),
+    sort = c(list(NULL, NULL, NULL), unname(as.list(d$effort[, .(mean(effort_hours), min(occasion_date), max(occasion_date)), by = site_id][, -1]))))
+```
+
+```{r species, eval=in_report("species")}
+head2("species")
+lede("The most detected species, the sites where they were found and how many of their detections were checked. The number of events tells how much a species was heard, not how many animals there are.")
+if (html && length(params$clips)) {
+  pam_rep_clip_cards(params$clips)
+  how("One clip for each of the most detected species: a clip reviewed as correct where there is one, otherwise the clip with the highest score.")
+}
+two()
+```
+
+```{r species-fig, eval=drawn("species", "species"), fig.width=half, fig.height=rows_in(n_top), fig.alt="Events per species"}
+head3("Most detected species")
+how("Events kept after cleaning.")
+print(f$species)
+```
+
+```{r species-mid, eval=in_report("species")}
+nxt()
+```
+
+```{r presence, eval=drawn("species", "presence"), fig.width=half, fig.height=rows_in(n_top) + 0.7, fig.alt="Share of recorded days with a detection, per species and site"}
+head3("Where each species was found")
+how("Share of the recorded days with a detection, per site.")
+print(f$presence)
+```
+
+```{r species-table, eval=in_report("species")}
+end()
+head3("All species")
+s <- sp[, .(species = species_cell(common_name, scientific_name), events, sites,
+            first = pam_rep_date(first_seen, FALSE), last = pam_rep_date(last_seen, FALSE), median_score)]
+nm <- c("Species", "Events", "Sites", "First", "Last", "Median score")
+key <- list(sp$common_name, NULL, NULL, sp$first_seen, sp$last_seen, NULL)
+if (!all(is.na(sp$n_judged))) {
+  s[, `:=`(judged = sp$n_judged, correct = ifelse(sp$n_judged > 0, percent(sp$precision_est), "not reviewed"),
+           ci = interval(sp$ci_low, sp$ci_high))]
+  nm <- c(nm, "Clips judged", "Estimated correct", "95% interval")
+  key <- c(key, list(NULL, sp$precision_est, sp$ci_low))
+}
+if (!all(is.na(sp$threshold))) { s[, threshold := sp$threshold]; nm <- c(nm, "Threshold"); key <- c(key, list(NULL)) }
+tab(s, nm, raw = "species", show = top_n, sort = key)
+```
+
+```{r sites, eval=in_report("sites")}
+head2("sites")
+lede("Richness is the number of species detected. Sites recorded for longer have had more chances to detect a species, so read the bars together with the hours.")
+two()
+```
+
+```{r rich-fig, eval=drawn("sites", "rich"), fig.width=half, fig.height=rows_in(nrow(d$richness_sites), 0.25), fig.alt="Number of species per site"}
+head3("Species per site")
+how("Recorded hours in brackets.")
+print(f$rich)
+```
+
+```{r sites-mid, eval=in_report("sites")}
+nxt()
+```
+
+```{r acc, eval=drawn("sites", "acc"), fig.width=half, fig.height=3.2, fig.alt="Expected number of species as sites are added"}
+head3("Species accumulation")
+how("Expected number of species as sites are added. A line that still climbs means that more sites would add species.")
+print(f$acc)
+```
+
+```{r sites-end, eval=in_report("sites")}
+end()
+```
+
+```{r map, eval=drawn("sites", "map"), fig.width=6.5, fig.height=5, fig.alt="Map of the sites"}
+head3("Map of the sites")
+print(f$map)
+```
+
+```{r rich-table, eval=in_report("sites")}
+head3("Richness and diversity")
+how("The Hill numbers give diversity as an effective number of species: order 1 weights species by how often they were detected (exponential of Shannon diversity), order 2 gives more weight to the commonest (inverse Simpson).")
+r <- data.table::copy(d$richness_sites)
+hill <- grep("^hill|^q[0-9]", names(r), value = TRUE)
+keep <- c("site_id", "richness", hill, "n_events", "n_occasions_surveyed", "effort_hours")
+keep <- intersect(keep, names(r))
+nm <- c(site_id = "Site", richness = "Species", n_events = "Events", n_occasions_surveyed = "Occasions", effort_hours = "Hours")
+label <- ifelse(keep %in% names(nm), nm[keep], sub("^(hill_?)?q_?", "Hill order ", keep))
+tab(r[, keep, with = FALSE], label)
+est <- d$richness_estimates
+if (has(est) && isTRUE(est$n_sites >= 2)) cat("\n\nObserved ", pam_rep_num(est$observed), " species; the Chao2 estimate is ", pam_rep_num(est$chao2),
+  " (", est$singletons, " species at only one site, ", est$doubletons, " at two).",
+  if (est$n_sites < 5) " With fewer than five sites the estimate means little.", "\n\n", sep = "")
+```
+
+```{r activity, eval=in_report("activity")}
+head2("activity")
+lede("Detections per hour of recording, so that hours with more or less recording can be compared.")
+```
+
+```{r act-fig, eval=drawn("activity", "act"), fig.width=wide, fig.height=if (length(unique(f$act$data$name)) > 3) 4.4 else 2.7, fig.alt="Activity over the day for the most detected species"}
+head3("Activity over the day")
+how("A smooth curve (circular kernel density) with the same area for every species, so the curves show when a species is active, not how much. Number of events in brackets.",
+    if (!is.null(d$project$sun)) sprintf(" The shaded hours are night (sunrise about %s, sunset about %s in the middle of the survey).",
+      sprintf("%02d:%02d", floor(d$project$sun[1]), round(60 * (d$project$sun[1] %% 1))), sprintf("%02d:%02d", floor(d$project$sun[2]), round(60 * (d$project$sun[2] %% 1)))))
+print(f$act)
+```
+
+```{r weeks, eval=drawn("activity", "weeks"), fig.width=wide, fig.height=rows_in(n_top) + 0.6, fig.alt="Activity per week for the most detected species"}
+head3("Activity by week")
+how("Detections per recorded hour, each species compared with its own best week.")
+print(f$weeks)
+```
+
+```{r reliability, eval=in_report("reliability")}
+head2("reliability")
+lede("A detector makes mistakes. This section shows how many were found among the clips that people checked.")
+v <- d$review
+if (!is.null(v)) {
+  cat("\n\n", pam_rep_num(sum(unlist(v))), " clips were reviewed: ", pam_rep_num(v$correct), " correct, ", pam_rep_num(v$incorrect), " incorrect and ",
+      pam_rep_num(v$unsure), " unsure", if (v$disagreement) paste0(", and ", pam_rep_num(v$disagreement), " on which the reviewers do not agree yet"),
+      ". Unsure clips", if (v$disagreement) " and clips without agreement", " are not counted.\n\n", sep = "")
+}
+```
+
+```{r prec-fig, eval=drawn("reliability", "prec"), fig.width=wide, fig.height=rows_in(nrow(f$prec$data), 0.27, 1.6, 0.8), fig.alt="Estimated share of correct detections per species with 95% interval"}
+head3("Correct detections per species")
+how("Each reviewed clip counts for the detections it stands for, so a round that drew more clips from the low scores does not make a species look worse. The line is the 95% interval; with few clips it is wide.")
+print(f$prec)
+```
+
+```{r thr-fig, eval=drawn("reliability", "thr"), fig.width=if (length(unique(f$thr$data$group)) > 1) wide else 5, fig.height=3, fig.alt="Precision and recall against the lowest confidence kept"}
+head3("What a higher threshold would do")
+how("All species together.")
+print(f$thr)
+```
+
+```{r cal-fig, eval=drawn("reliability", "cal"), fig.width=wide, fig.height=if (length(unique(f$cal$data$name)) > 3) 4.4 else 2.6, fig.alt="Calibration curves"}
+head3("Calibration curves")
+how("The chance that a detection is correct at each confidence score. The dashed line is the threshold chosen for the species. The curves cover only the scores that were reviewed.")
+print(f$cal)
+```
+
+```{r rel-tables, eval=in_report("reliability")}
+named <- function(sci) { i <- match(sci, sp$scientific_name); species_cell(ifelse(is.na(i), sci, sp$common_name[i]), ifelse(is.na(i), "", sci)) }
+sel <- d$calibration_selection
+if (has(sel) && "chosen" %in% names(sel) && any(sel$chosen %in% TRUE)) cat("\n\nThe curves come from one model shared by all species (",
+  c(m0 = "the same curve for each", m1 = "each species with its own level", m2 = "each species with its own level and slope",
+    m3 = "with differences between species and between sites")[[sel$model[sel$chosen %in% TRUE][1]]],
+  "), chosen by cross-validation among ", nrow(sel), " candidates.\n\n", sep = "")
+thr <- if (has(d$thresholds)) d$thresholds else d$calibration_thresholds
+if (has(thr) && all(c("scientific_name", "threshold") %in% names(thr))) {
+  head3("Threshold per species")
+  t <- thr[order(match(scientific_name, sp$scientific_name))]
+  t <- t[, .(species = named(scientific_name), threshold, method = if ("method" %in% names(thr)) as.character(method) else "")]
+  t[method == "shared", method := "model shared by all species"]
+  tab(t, c("Species", "Threshold", "How it was set"), raw = "species", show = top_n)
+}
+s <- d$still_to_review
+if (has(s) && all(c("status", "n_judged", "n_waiting", "n_extra") %in% names(s))) {
+  s <- s[status != "enough"]
+  if (nrow(s)) {
+    head3("What still needs review")
+    how("Species with too few judged clips, or with an interval that is still wide.")
+    tab(s[order(-n_extra, -n_waiting), .(species = named(scientific_name), status, n_judged, n_waiting, n_extra)],
+        c("Species", "Next step", "Clips judged", "Clips waiting", "Clips to draw"), raw = "species", show = top_n)
   }
-  invisible(NULL)
 }
-```
-
-# Overview
-
-**Run ID:** `r params$run_id`
-
-**Report generated:** `r Sys.time()`
-
----
-
-# Recording Effort
-
-```{r effort-check}
-has_effort <- !is.null(params$effort) && nrow(params$effort) > 0
-if (!has_effort) cat("*No effort data available. Run Stage 1 first.*\n")
-```
-
-```{r effort-table, eval=has_effort}
-eff_summary <- params$effort[, .(
-  total_hours = round(sum(effort_hours), 1),
-  n_days = .N,
-  mean_daily_hours = round(mean(effort_hours), 1)
-), by = site_id]
-knitr::kable(eff_summary,
-             col.names = c("Site", "Total Hours", "Days", "Mean Daily Hours"),
-             caption = "Recording effort per site")
-```
-
-```{r effort-daily, eval=has_effort}
-cat("\n**Daily effort (hours):**\n\n")
-daily_wide <- data.table::dcast(
-  params$effort,
-  site_id ~ occasion_date,
-  value.var = "effort_hours"
-)
-daily_wide[, (2:ncol(daily_wide)) := lapply(.SD, round, 1),
-           .SDcols = 2:ncol(daily_wide)]
-knitr::kable(daily_wide, caption = "Daily recording hours per site")
-```
-
----
-
-# Detection Summary
-
-```{r det-check}
-has_det <- !is.null(params$species_counts) &&
-  nrow(params$species_counts) > 0
-if (!has_det) cat("*No detection data available. Run Stage 4 first.*\n")
-```
-
-```{r det-table, eval=has_det}
-knitr::kable(params$species_counts,
-             col.names = c("Species", "Events", "Sites"),
-             caption = "Detection summary by species (after cleaning)")
-```
-
-```{r det-barplot, eval=has_det, fig.width=8, fig.height=5}
-sc <- params$species_counts
-sc <- sc[order(-events)]
-short_names <- sub("_.*", "", sc$species)
-barplot(sc$events,
-        names.arg = short_names,
-        las = 2, cex.names = 0.7,
-        col = "steelblue",
-        main = "Events per species",
-        ylab = "Number of events")
-```
-
-```{r hourly-check}
-has_hourly <- !is.null(params$hourly_pattern) &&
-  nrow(params$hourly_pattern) > 0
-```
-
-```{r hourly-plot, eval=has_hourly, fig.width=8, fig.height=4}
-all_curve <- if (has_dens) params$activity_density[params$activity_density$species == "All species", ] else NULL
-if (!is.null(all_curve) && nrow(all_curve) > 0) {
-  draw_density(all_curve, "Detection activity by hour (all species)")
-} else {
-  hp <- params$hourly_pattern
-  plot(hp$hour, hp$n,
-       type = "h", lwd = 3, col = "darkorange",
-       xlab = "Hour of day", ylab = "Detections",
-       main = "Detection activity by hour",
-       xaxt = "n")
-  axis(1, at = seq(0, 23, by = 2))
+if (has(d$confusion)) {
+  head3("Taken for another species")
+  how("Incorrect clips, by what the reviewer heard.")
+  tab(d$confusion[order(-N), .(predicted = named(predicted), true_species = pam_rep_common(true_species), N)],
+      c("Detected as", "Was", "Clips"), raw = "predicted", show = 10L)
 }
-```
-
----
-
-# Species Richness and Diversity
-
-```{r rich-check}
-has_rich <- !is.null(params$richness_sites) && nrow(params$richness_sites) > 0
-if (!has_rich) {
-  cat("*No richness data available. Run Stages 1 and 4 first.*\n")
+a <- d$agreement
+if (has(a) && all(c("reviewer_1", "reviewer_2", "n", "agreement", "kappa") %in% names(a))) {
+  head3("Agreement between reviewers")
+  how("Clips judged by both. Kappa corrects for agreement by chance: 1 is full agreement, 0 is chance.")
+  tab(a[, .(reviewer_1, reviewer_2, n, agreement = percent(agreement), kappa)],
+      c("Reviewer", "Reviewer", "Clips", "Agreement", "Kappa"))
 }
-```
-
-```{r rich-intro, eval=has_rich, results="asis"}
-cat("Richness is the number of species detected. The Hill numbers describe",
-    "diversity as an effective number of species: order 1 weights species by",
-    "how often they were detected (the exponential of Shannon diversity) and",
-    "order 2 gives more weight to the commonest species (inverse Simpson).",
-    "Only occasions with enough recording effort are used.\n\n")
-```
-
-```{r rich-table, eval=has_rich}
-rich_display <- data.table::copy(params$richness_sites)
-num_cols_rich <- names(rich_display)[vapply(rich_display, is.numeric, logical(1))]
-rich_display[, (num_cols_rich) := lapply(.SD, round, 2), .SDcols = num_cols_rich]
-knitr::kable(rich_display, caption = "Species richness and Hill numbers per site")
-```
-
-```{r rich-estimate, eval=has_rich}
-est_display <- data.table::copy(params$richness_estimates)
-num_cols_est <- names(est_display)[vapply(est_display, is.numeric, logical(1))]
-est_display[, (num_cols_est) := lapply(.SD, round, 2), .SDcols = num_cols_est]
-knitr::kable(est_display, caption = "Observed richness and the Chao2 estimate across sites")
-```
-
-```{r rich-accumulation, eval=has_rich, fig.width=6, fig.height=4}
-acc <- params$richness_accumulation
-plot(acc$n_sites, acc$richness, type = "b", pch = 16, col = "steelblue",
-     xlab = "Sites sampled", ylab = "Expected number of species",
-     main = "Species accumulation over sites")
-est <- params$richness_estimates
-if (!is.null(est) && is.finite(est$chao2[1])) abline(h = est$chao2[1], lty = 2, col = "grey40")
-```
-
----
-
-# Activity Patterns
-
-```{r act-check}
-has_act <- !is.null(params$activity_hour) && nrow(params$activity_hour) > 0
-has_season <- !is.null(params$activity_week) && nrow(params$activity_week) > 0
-if (!has_act) {
-  cat("*No activity data available. Run Stages 1 and 4 first.*\n")
-}
-top_species <- character()
-if (has_act) {
-  top_species <- if (!is.null(params$species_counts)) params$species_counts$species else
-    unique(params$activity_hour$species)
-  top_species <- head(intersect(top_species, params$activity_hour$species), 6)
-}
-```
-
-```{r act-intro, eval=has_act, results="asis"}
-cat("Activity is the number of detected events per hour of recording, so",
-    "periods and sites recorded for different lengths of time can be compared.",
-    "It describes how much a species calls, not how many animals there are.",
-    "The six most detected species are shown.",
-    "The pattern over the day is a smooth curve (a circular kernel density, so",
-    "23:00 and 01:00 are neighbors) that is corrected for the time recorded in",
-    "each hour. Its area is 1, so species can be compared by when they are active.",
-    "A dashed curve rests on fewer than 10 detections and says little.\n\n")
-```
-
-```{r act-hour, eval=has_act && length(top_species) > 0, fig.width=8, fig.height=6}
-act_h <- params$activity_hour
-op <- par(mfrow = c(ceiling(length(top_species) / 2), 2), mar = c(4, 4, 2, 1))
-for (sp in top_species) {
-  if (has_dens && any(params$activity_density$species == sp)) {
-    draw_density(params$activity_density[params$activity_density$species == sp, ],
-                 sub("_.*", "", sp))
-  } else {
-    one <- act_h[act_h$species == sp, ]
-    vals <- ifelse(is.na(one$detections_per_hour), 0, one$detections_per_hour)
-    barplot(vals, names.arg = one$period, col = "steelblue", cex.main = 0.9,
-            main = sub("_.*", "", sp), xlab = "Hour of day",
-            ylab = "Detections per recorded hour")
+if (has(d$recall)) {
+  head3("Recall per species")
+  how("Share of the segments where a listener heard the species in which the detector found it too, at the lowest threshold.")
+  r <- d$recall
+  if (all(c("threshold", "recall", "n_present", "recall_low", "recall_high") %in% names(r))) {
+    r <- r[threshold == min(threshold) & scientific_name != "ALL" & n_present > 0][order(-n_present)]
+    tab(r[, .(species = named(scientific_name), n_present, recall = percent(recall), ci = interval(recall_low, recall_high))],
+        c("Species", "Segments with the species", "Found", "95% interval"), raw = "species", show = top_n)
   }
 }
-par(op)
 ```
 
-```{r act-week, eval=has_season && length(top_species) > 0, fig.width=8, fig.height=6}
-act_w <- params$activity_week
-op <- par(mfrow = c(ceiling(length(top_species) / 2), 2), mar = c(4, 4, 2, 1))
-for (sp in top_species) {
-  one <- act_w[act_w$species == sp, ]
-  plot(one$period, one$detections_per_hour, type = "b", pch = 16, col = "darkorange",
-       main = sub("_.*", "", sp), xlab = "Week starting", cex.main = 0.9,
-       ylab = "Detections per recorded hour")
+```{r occupancy, eval=in_report("occupancy")}
+head2("occupancy")
+lede("Naive occupancy is the share of surveyed sites with at least one detection. It does not correct for species that were present and missed.")
+```
+
+```{r occ-fig, eval=drawn("occupancy", "occ"), fig.width=wide, fig.height=rows_in(min(top_n, nrow(d$occupancy)), 0.27, 1.6, 0.8), fig.alt="Share of sites with a detection per species"}
+print(f$occ)
+```
+
+```{r occ-table, eval=in_report("occupancy")}
+o <- d$occupancy
+if ("naive_occupancy" %in% names(o)) o <- o[order(-naive_occupancy, species)]
+cols <- intersect(c("threshold_used", "n_sites", "n_occasions", "n_sites_detected", "naive_occupancy"), names(o))
+x <- cbind(data.table::data.table(species = species_cell(pam_rep_common(o$species), sub("_.*$", "", o$species))), o[, cols, with = FALSE])
+nm <- c(threshold_used = "Threshold", n_sites = "Sites", n_occasions = "Occasions", n_sites_detected = "Sites with a detection", naive_occupancy = "Naive occupancy")
+head3("All species with a detection history")
+tab(x, c("Species", unname(nm[cols])), raw = "species", show = top_n)
+```
+
+```{r soundscape, eval=in_report("soundscape")}
+head2("soundscape")
+lede("Acoustic indices summarise the whole sound, not one species. They follow birds, insects, wind, rain and machines alike.")
+```
+
+```{r sound-fig, eval=drawn("soundscape", "sound"), fig.width=wide, fig.height=0.7 + 2.1 * ceiling(length(unique(f$sound$data$index)) / 3), fig.alt="Acoustic indices over the day"}
+head3("Indices over the day")
+how("Mean per hour for each grid", if (length(unique(d$soundscape$grid)) > 4) " (grey), with the median of the grids in green", ". ",
+    "ACI is acoustic complexity, ADI acoustic diversity, AEVE evenness, BIO the bioacoustic index, H entropy, M the amplitude and NDSI the balance between biological and human sound.")
+print(f$sound)
+```
+
+```{r methods, eval=in_report("methods")}
+head2("methods")
+lede("The settings of this run, taken from the files saved with it.")
+tab(d$methods[, .(section, item, value)], c("Step", "Setting", "Value"), show = 40L)
+cat("\n\nPrecision is weighted by the number of detections that each reviewed clip stands for. Its interval comes from resampling whole recordings and is never narrower than the Wilson interval for the same number of clips. Richness uses only occasions with enough recording.\n\n")
+```
+
+```{r close}
+if (length(plan$missing)) {
+  if (html) pam_rep_raw("<div class=\"missing\"><b>Not included</b><ul>",
+    paste0("<li>", pam_rep_esc(titles[names(plan$missing)]), ": ", pam_rep_esc(plan$missing), "</li>"), "</ul></div>") else
+    cat("\n\n**Not included.** ", paste0(titles[names(plan$missing)], ": ", plan$missing, collapse = "; "), ".\n\n", sep = "")
 }
-par(op)
-```
-
----
-
-# Validation Results
-
-```{r val-check}
-has_prec <- !is.null(params$precision) && nrow(params$precision) > 0
-has_recall <- !is.null(params$recall) && nrow(params$recall) > 0
-if (!has_prec && !has_recall) {
-  cat("*No validation data available. Run Stages 5 and 5b first.*\n")
-}
-```
-
-## Precision
-
-```{r prec-table, eval=has_prec}
-prec_display <- data.table::copy(params$precision)
-num_cols <- names(prec_display)[sapply(prec_display, is.numeric)]
-prec_display[, (num_cols) := lapply(.SD, round, 3), .SDcols = num_cols]
-knitr::kable(prec_display,
-             caption = "Precision by species and confidence band")
-```
-
-## Recall
-
-```{r recall-table, eval=has_recall}
-rec_display <- data.table::copy(params$recall)
-num_cols_r <- names(rec_display)[sapply(rec_display, is.numeric)]
-rec_display[, (num_cols_r) := lapply(.SD, round, 3),
-            .SDcols = num_cols_r]
-knitr::kable(rec_display,
-             caption = "Recall by species and threshold")
-```
-
-## Species thresholds
-
-```{r thr-check}
-has_thr <- !is.null(params$thresholds) && nrow(params$thresholds) > 0
-```
-
-```{r thr-table, eval=has_thr}
-thr_display <- data.table::copy(params$thresholds)
-num_cols_thr <- names(thr_display)[vapply(thr_display, is.numeric, logical(1))]
-thr_display[, (num_cols_thr) := lapply(.SD, round, 3), .SDcols = num_cols_thr]
-knitr::kable(thr_display, caption = "Confidence threshold chosen for each species")
-```
-
----
-
-# Occupancy Summary
-
-```{r occ-check}
-has_occ <- !is.null(params$occupancy) && nrow(params$occupancy) > 0
-if (!has_occ) {
-  cat("*No occupancy data available. Run Stage 6 first.*\n")
-}
-```
-
-```{r occ-table, eval=has_occ}
-occ_display <- data.table::copy(params$occupancy)
-occ_display$naive_occupancy <- round(occ_display$naive_occupancy, 3)
-occ_display$threshold_used <- round(occ_display$threshold_used, 2)
-knitr::kable(occ_display,
-             col.names = c("Species", "Threshold", "Sites",
-                           "Occasions", "Sites Detected",
-                           "Naive Occupancy"),
-             caption = "Naive occupancy estimates per species")
+if (html) pam_rep_raw("</main></div><script>", paste(readLines(system.file("rmd", "pam_report.js", package = "pamline"), warn = FALSE), collapse = "\n"), "</script>")
 ```

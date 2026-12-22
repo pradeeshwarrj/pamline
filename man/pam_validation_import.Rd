@@ -17,7 +17,10 @@ A data.table: one row per reviewed sample, with \code{verdict}
 \code{reviewed_at} added to the sample columns.
 }
 \description{
-Join the reviewed verdicts to the sample table
+When the review is shared among several people (see
+\code{\link[=pam_validation_assign]{pam_validation_assign()}}), their verdicts are combined by
+\code{\link[=pam_validation_consensus]{pam_validation_consensus()}}; clips they disagree on have the verdict
+"disagreement" and do not count towards precision or calibration.
 }
 \examples{
 ex <- pam_example_project()

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: blob: data:; media-src 'self' file: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>pamline</title>
+<style>
+:root { --bg:#f4f6f3; --card:#fff; --ink:#1f2a24; --soft:#5a6a61; --line:#d5ddd7; --accent:#1f6f54; --accent-ink:#fff; --warn:#8a4b00; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#151b18; --card:#1e2622; --ink:#e6ede8; --soft:#a3b2a9; --line:#36433c; --accent:#5cc49c; --accent-ink:#0c1a14; --warn:#f0b35c; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+main { max-width:960px; margin:0 auto; padding:20px 16px 60px; }
+h1 { font-size:1.3rem; margin:0; }
+.top { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:baseline; justify-content:space-between; margin-bottom:12px; }
+.soft { color:var(--soft); font-size:.92rem; margin:2px 0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:14px; }
+.bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; }
+.bar div { height:100%; width:0; background:var(--accent); }
+#name { font-size:1.35rem; font-weight:650; margin:0; }
+#sci { font-style:italic; color:var(--soft); margin:0 0 4px; }
+#spec { width:100%; height:auto; display:block; border-radius:6px; background:#000; }
+audio { width:100%; margin-top:10px; }
+.row { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+button, .file { font:inherit; padding:9px 16px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+button:hover, .file:hover { border-color:var(--accent); }
+button.main { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; }
+button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+button:focus-visible, input:focus-visible, .file:focus-within { outline:3px solid var(--accent); outline-offset:2px; }
+label.field { display:block; margin-top:12px; font-weight:600; }
+input[type=text] { font:inherit; width:100%; padding:9px 10px; margin-top:4px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+.file input { position:absolute; opacity:0; width:1px; height:1px; }
+#msg { min-height:1.5em; color:var(--warn); font-weight:600; margin:8px 0 0; }
+kbd { border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:.85em; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1 id="t_title"></h1><p class="soft" id="who"></p></div>
+  <section class="card">
+    <p class="soft" id="progress" aria-live="polite"></p>
+    <div class="bar"><div id="fill"></div></div>
+    <div class="row">
+      <button class="main" id="download"></button>
+      <label class="file"><span id="t_continue"></span><input type="file" id="upload" accept=".csv,text/csv"></label>
+    </div>
+    <p class="soft" id="t_save_help"></p>
+    <p id="saved" class="soft"></p>
+  </section>
+  <section class="card">
+    <p id="name"></p><p id="sci"></p><p class="soft" id="where"></p>
+    <img id="spec" alt="">
+    <p class="soft" id="window"></p>
+    <audio id="audio" controls preload="auto"></audio>
+    <div class="row"><button id="play_all"></button><button id="play_win"></button></div>
+  </section>
+  <section class="card">
+    <strong id="t_question"></strong>
+    <div class="row" role="group" aria-labelledby="t_question">
+      <button class="v" data-v="correct" aria-pressed="false"></button>
+      <button class="v" data-v="incorrect" aria-pressed="false"></button>
+      <button class="v" data-v="unsure" aria-pressed="false"></button>
+    </div>
+    <div id="true_box" hidden>
+      <label class="field" for="true_species" id="t_true"></label>
+      <input type="text" id="true_species" list="species" autocomplete="off">
+      <p class="soft" id="t_true_help"></p>
+      <datalist id="species"></datalist>
+    </div>
+    <label class="field" for="note" id="t_note"></label>
+    <input type="text" id="note" autocomplete="off">
+    <p id="msg" role="status"></p>
+    <div class="row">
+      <button class="main" id="save"></button><button id="prev"></button><button id="skip"></button>
+    </div>
+    <p class="soft" id="t_keys"></p>
+  </section>
+</main>
+<script id="pack" type="application/json">@@PACK@@</script>
+<script>
+"use strict";
+(function () {
+  const P = JSON.parse(document.getElementById("pack").textContent);
+  const T = P.text, S = P.samples, KEY = "pamline-review-" + P.pack_id;
+  const COLS = ["pack_id", "sample_id", "verdict", "true_species", "note", "reviewer", "reviewed_at"];
+  const $ = id => document.getElementById(id);
+  const fill = (txt, ...a) => a.reduce((s, x) => s.replace("{}", x), txt);
+  const ids = new Set(S.map(s => String(s.sample_id)));
+  let done = {}, pos = 0, verdict = "", dirty = 0, stop = null;
+
+  // ---- texts ----
+  document.title = T.page_title;
+  const put = { t_title: "title", download: "download", t_continue: "continue", t_save_help: "save_help",
+    play_all: "whole", play_win: "only", t_question: "question", t_true: "true_species",
+    t_true_help: "true_help", t_note: "note", save: "save", prev: "prev", skip: "skip", t_keys: "keys" };
+  for (const id in put) $(id).textContent = T[put[id]];
+  document.querySelectorAll(".v").forEach(b => { b.textContent = T[b.dataset.v]; });
+  $("who").textContent = fill(T.who, P.reviewer);
+  $("spec").alt = T.spec_alt;
+  P.species.forEach(s => { const o = document.createElement("option"); o.value = s; $("species").appendChild(o); });
+
+  // ---- progress kept in this browser, where it allows that ----
+  function remember() {
+    try { localStorage.setItem(KEY, JSON.stringify(done)); return true; } catch (e) { return false; }
+  }
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY) || "{}");
+    for (const k in old) if (ids.has(k)) done[k] = old[k];
+  } catch (e) { /* storage is off: the saved file does the job */ }
+
+  // ---- CSV ----
+  const quote = x => '"' + String(x == null ? "" : x).replace(/"/g, '""').replace(/[\r\n]+/g, " ") + '"';
+  function toCsv() {
+    const rows = S.filter(s => done[s.sample_id]).map(s => {
+      const d = done[s.sample_id];
+      return [P.pack_id, s.sample_id, d.verdict, d.true_species, d.note, P.reviewer, d.reviewed_at].map(quote).join(",");
+    });
+    return COLS.join(",") + "\n" + rows.join("\n") + "\n";
+  }
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = "", inQ = false;
+    text = text.replace(/^\uFEFF/, "");
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQ) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') inQ = false;
+        else cell += c;
+      } else if (c === '"') inQ = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); cell = ""; if (row.length > 1) rows.push(row); row = [];
+      } else cell += c;
+    }
+    row.push(cell); if (row.length > 1) rows.push(row);
+    const head = rows.shift() || [];
+    return rows.map(r => Object.fromEntries(head.map((h, i) => [h.trim(), r[i] || ""])));
+  }
+
+  // ---- screen ----
+  const count = () => Object.keys(done).length;
+  function progress() {
+    $("progress").textContent = fill(T.progress, count(), S.length);
+    $("fill").style.width = (S.length ? 100 * count() / S.length : 0) + "%";
+    $("saved").textContent = dirty ? fill(T.unsaved, dirty) : "";
+  }
+  function setVerdict(v) {
+    verdict = v;
+    document.querySelectorAll(".v").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    $("true_box").hidden = v !== "incorrect";
+  }
+  function show() {
+    const s = S[pos], d = done[s.sample_id] || {};
+    $("name").textContent = s.common_name || s.scientific_name;
+    $("sci").textContent = s.common_name ? s.scientific_name : "";
+    $("where").textContent = [s.site, s.time, fill(T.clip_no, pos + 1, S.length)].filter(Boolean).join(" | ");
+    $("spec").src = "spectrograms/" + encodeURIComponent(s.spec_file);
+    $("audio").src = "clips/" + encodeURIComponent(s.clip_file);
+    $("window").textContent = fill(T.window, Number(s.from).toFixed(1), Number(s.to).toFixed(1));
+    setVerdict(d.verdict || "");
+    $("true_species").value = d.true_species || "";
+    $("note").value = d.note || "";
+    $("msg").textContent = "";
+    stop = null; progress();
+  }
+  function play(whole) {
+    const a = $("audio"), s = S[pos];
+    stop = whole ? null : Number(s.to);
+    a.currentTime = whole ? 0 : Number(s.from);
+    a.play().catch(() => { $("msg").textContent = T.no_audio; });
+  }
+  $("audio").addEventListener("timeupdate", () => {
+    if (stop !== null && $("audio").currentTime >= stop) { $("audio").pause(); stop = null; }
+  });
+  $("audio").addEventListener("error", () => { $("msg").textContent = T.no_audio; });
+  function now() {
+    const d = new Date(), p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " +
+      p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function save() {
+    if (!verdict) { $("msg").textContent = T.choose; return; }
+    done[S[pos].sample_id] = { verdict: verdict, note: $("note").value.trim(), reviewed_at: now(),
+      true_species: verdict === "incorrect" ? $("true_species").value.trim() : "" };
+    dirty++; remember();
+    let next = S.findIndex((s, i) => i > pos && !done[s.sample_id]);
+    if (next < 0) next = S.findIndex(s => !done[s.sample_id]);
+    if (next < 0) { progress(); $("msg").textContent = T.all_done; return; }
+    pos = next; show(); $("audio").focus({ preventScroll: true });
+  }
+  function move(by) { pos = Math.min(S.length - 1, Math.max(0, pos + by)); show(); }
+
+  document.querySelectorAll(".v").forEach(b => b.addEventListener("click", () => setVerdict(b.dataset.v)));
+  $("save").addEventListener("click", save);
+  $("prev").addEventListener("click", () => move(-1));
+  $("skip").addEventListener("click", () => move(1));
+  $("play_all").addEventListener("click", () => play(true));
+  $("play_win").addEventListener("click", () => play(false));
+  $("download").addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([toCsv()], { type: "text/csv" }));
+    const a = document.createElement("a"); a.href = url; a.download = P.verdict_file;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    dirty = 0; progress();
+  });
+  $("upload").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const rows = parseCsv(await f.text());
+    if (!rows.length || rows.some(r => r.pack_id !== P.pack_id)) { $("msg").textContent = T.wrong_file; return; }
+    let n = 0;
+    rows.forEach(r => {
+      if (!ids.has(r.sample_id) || !["correct", "incorrect", "unsure"].includes(r.verdict)) return;
+      const have = done[r.sample_id];
+      if (have && have.reviewed_at > r.reviewed_at) return;
+      done[r.sample_id] = { verdict: r.verdict, true_species: r.true_species, note: r.note, reviewed_at: r.reviewed_at }; n++;
+    });
+    remember();
+    const next = S.findIndex(s => !done[s.sample_id]); pos = next < 0 ? 0 : next; show();
+    $("msg").textContent = fill(T.loaded, n);
+  });
+  window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.matches("input[type=text]")) { if (e.key === "Enter") { e.preventDefault(); save(); } return; }
+    const v = { "1": "correct", "2": "incorrect", "3": "unsure" }[e.key];
+    if (v) { setVerdict(v); if (v === "incorrect") { e.preventDefault(); $("true_species").focus(); } return; }
+    if (e.target.matches("audio")) { if (e.key === "Enter") save(); return; }
+    if (e.target.matches("button, input")) return;
+    if (e.key === "Enter") save();
+    else if (e.key === "w") play(false);
+    else if (e.key === "a") play(true);
+    else if (e.key === "ArrowLeft") move(-1);
+    else if (e.key === "ArrowRight") move(1);
+  });
+  const first = S.findIndex(s => !done[s.sample_id]); pos = first < 0 ? 0 : first;
+  show();
+})();
+</script>
+</body>
+</html>

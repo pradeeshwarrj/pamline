@@ -5,25 +5,32 @@
 \title{Open the validation app}
 \usage{
 pam_validate(
-  cfg,
+  cfg = NULL,
   run_id = cfg$birdnet$run_id,
   reviewer = pam_or(cfg$validation$reviewer, ""),
   show_confidence = isTRUE(cfg$validation$show_confidence),
-  lang = NULL
+  lang = NULL,
+  adjudicate = FALSE,
+  pack = NULL
 )
 }
 \arguments{
-\item{cfg}{A \code{pam_config} object.}
+\item{cfg}{A \code{pam_config} object. Not needed with \code{pack}.}
 
 \item{run_id}{Detection run.}
 
-\item{reviewer}{Name pre-filled in the app.}
+\item{reviewer}{Name pre-filled in the app; in a shared review, the person
+who is reviewing.}
 
 \item{show_confidence}{Show the model's confidence while reviewing. Hidden
 by default (\code{validation$show_confidence}) to avoid biasing the reviewer.}
 
 \item{lang}{Interface language code (for example \code{"en"}); \code{NULL} chooses it as
 \code{pam_train_app()} does. Translations live in \verb{inst/i18n/<code>.yml}.}
+
+\item{adjudicate}{Settle the clips that reviewers disagree on.}
+
+\item{pack}{Path of a review pack made by \code{\link[=pam_reviewer_pack]{pam_reviewer_pack()}}.}
 }
 \value{
 Nothing; runs until the app is closed.
@@ -34,6 +41,16 @@ order and records "correct", "incorrect" (plus the true species) or
 "unsure". Every save is written immediately to \code{validation_results.csv}, so
 you can stop at any time and continue later.
 }
+\section{Several reviewers}{
+
+In a shared review (see \code{\link[=pam_validation_assign]{pam_validation_assign()}}) give \code{reviewer}: the app
+then shows only that person's clips and saves to their own file. Start it
+with \code{adjudicate = TRUE} to settle the clips the reviewers disagree on; it
+shows what each of them said. A reviewer on another computer opens the review
+pack they were sent with \code{pam_validate(pack = "review_....zip")} and
+sends back the \code{verdicts_....csv} file from the extracted folder.
+}
+
 \examples{
 if (interactive() && pam_ffmpeg_available()) {
   ex <- pam_example_project()

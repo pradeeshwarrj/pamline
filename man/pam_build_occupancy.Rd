@@ -4,7 +4,12 @@
 \alias{pam_build_occupancy}
 \title{Build occupancy detection histories for all qualifying species}
 \usage{
-pam_build_occupancy(cfg, run_id = cfg$occupancy$run_id, force = FALSE)
+pam_build_occupancy(
+  cfg,
+  run_id = cfg$occupancy$run_id,
+  force = FALSE,
+  species = pam_or(cfg$occupancy$species, "all")
+)
 }
 \arguments{
 \item{cfg}{A list from \code{pam_config_read}.}
@@ -13,6 +18,11 @@ pam_build_occupancy(cfg, run_id = cfg$occupancy$run_id, force = FALSE)
 \code{cfg$occupancy$run_id}.}
 
 \item{force}{Logical. Rebuild even if outputs exist? Default FALSE.}
+
+\item{species}{Species to build histories for: \code{"all"} (the default),
+\code{"none"} (only the effort and covariate tables) or a character vector
+of names (scientific, common or "Scientific_Common"). Defaults to
+\code{cfg$occupancy$species}.}
 }
 \value{
 Invisibly, a list with \code{histories} (named list of wide
@@ -50,10 +60,25 @@ values are used. Species not listed fall back to
 \code{processing.min_confidence}.
 }
 
+\subsection{Counting by probability}{
+
+With \code{occupancy.detection: "p_correct"}, an event counts when its
+calibrated probability of being correct (see
+\code{\link{pam_calibrated_probability}}) is at least
+\code{occupancy.p_min} (default 0.5), instead of by its confidence. It needs
+a reviewed validation sample of the run. Events scoring below the lowest
+reviewed score of the calibration do not count, and species without a usable
+calibration keep their confidence threshold. The \code{detection_rule} column
+of the summary says which rule each species got.
+}
+
 \subsection{Species filter}{
 
 Only species with at least \code{occupancy.min_detections} total
-detections (after the confidence cut) get a history matrix.
+detections (after the confidence cut) get a history matrix. With
+\code{species}, only the species you name are considered; the minimum still
+applies to them, and the log names those that miss it. A rebuild removes the
+history files of species that are no longer selected.
 }
 }
 \examples{
@@ -66,4 +91,8 @@ names(occ$histories)
 occ$summary
 # detection history of the first species: rows = sites, columns = days, NA = not surveyed
 occ$histories[[1]]
+
+# only one species, chosen by name
+one <- suppressMessages(pam_build_occupancy(ex$cfg, force = TRUE, species = occ$summary$species[1]))
+names(one$histories)
 }

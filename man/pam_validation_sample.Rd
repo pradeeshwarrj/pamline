@@ -6,7 +6,7 @@
 \usage{
 pam_validation_sample(
   pool,
-  strategy = c("stratified", "random", "rare"),
+  strategy = c("stratified", "random", "rare", "gaps"),
   bands,
   n_per_cell = 25L,
   n = 100L,
@@ -14,13 +14,14 @@ pam_validation_sample(
   rare_max_events = 30L,
   rare_n = 50L,
   seed = 1L,
-  exclude_ids = character()
+  exclude_ids = character(),
+  gaps = NULL
 )
 }
 \arguments{
 \item{pool}{Events from \code{pam_validation_pool()}.}
 
-\item{strategy}{One of "stratified", "random", "rare".}
+\item{strategy}{One of "stratified", "random", "rare", "gaps".}
 
 \item{bands}{Increasing confidence band edges.}
 
@@ -31,9 +32,15 @@ pam_validation_sample(
 \item{seed}{Random seed.}
 
 \item{exclude_ids}{\code{event_id}s already sampled; never drawn again.}
+
+\item{gaps}{For the "gaps" strategy: a table with \code{scientific_name}, \code{band}
+and \code{n_extra} (events to draw), such as the \code{cells} of
+\code{\link[=pam_review_support]{pam_review_support()}}.}
 }
 \value{
-A data.table: the sampled rows with \code{band_idx} and \code{band}.
+A data.table: the sampled rows with \code{band_idx}, \code{band} and
+\code{n_stratum} (events of that species and band in the pool, before earlier
+rounds are left out).
 }
 \description{
 Pure function (no file access). Strategies:
@@ -44,6 +51,8 @@ restrict to some species with \code{species}.
 \code{species}).
 \item \code{"rare"}: species with at most \code{rare_max_events} events in the pool;
 up to \code{rare_n} events of each.
+\item \code{"gaps"}: the events named in \code{gaps}, usually the clips that
+\code{\link[=pam_review_support]{pam_review_support()}} says are still missing.
 }
 }
 \examples{

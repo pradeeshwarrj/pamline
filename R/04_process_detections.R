@@ -210,6 +210,25 @@ pam_clean_detections <- function(det, pc, thresholds = NULL, seasons = NULL, spe
        steps = data.table::rbindlist(acc$steps))
 }
 
+#' Read a table of per-species rules named in the config (internal)
+#'
+#' @param path File path, or NULL.
+#' @param root Project root for relative paths.
+#' @param needed Columns the table must have.
+#' @return A data.table, or NULL when no file is set.
+#' @keywords internal
+#' @noRd
+pam_read_rule_table <- function(path, root, needed) {
+  p <- pam_resolve_path(path, root)
+  if (is.null(p)) return(NULL)
+  if (!file.exists(p)) rlang::abort(sprintf("File not found: %s", p))
+  tab <- data.table::fread(p)
+  if (!all(needed %in% names(tab))) {
+    rlang::abort(sprintf("%s must have columns: %s", basename(p), paste(needed, collapse = ", ")))
+  }
+  tab
+}
+
 #' Stage 4: clean the detections of a run
 #'
 #' Assembles the run's detections, applies `pam_clean_detections()` using the
@@ -246,18 +265,8 @@ pam_process_detections <- function(cfg, run_id = cfg$birdnet$run_id) {
 
   det <- pam_load_detections(cfg, run_id)
 
-  read_table <- function(path, needed) {
-    p <- pam_resolve_path(path, root)
-    if (is.null(p)) return(NULL)
-    if (!file.exists(p)) rlang::abort(sprintf("File not found: %s", p))
-    tab <- data.table::fread(p)
-    if (!all(needed %in% names(tab))) {
-      rlang::abort(sprintf("%s must have columns: %s", basename(p), paste(needed, collapse = ", ")))
-    }
-    tab
-  }
-  thr <- read_table(pc$species_thresholds_file, c("scientific_name", "threshold"))
-  ss <- read_table(pc$species_season_file, c("scientific_name", "month_start", "month_end"))
+  thr <- pam_read_rule_table(pc$species_thresholds_file, root, c("scientific_name", "threshold"))
+  ss <- pam_read_rule_table(pc$species_season_file, root, c("scientific_name", "month_start", "month_end"))
 
   sl <- pam_resolve_species_list(cfg, sections = "processing")
 

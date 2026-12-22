@@ -9,7 +9,11 @@ pam_report(
   run_id = cfg$birdnet$run_id,
   formats = cfg$report$formats,
   output_dir = cfg$paths$reports,
-  force = FALSE
+  force = FALSE,
+  sections = NULL,
+  top_n = NULL,
+  species = NULL,
+  clips = NULL
 )
 }
 \arguments{
@@ -26,6 +30,23 @@ pam_report(
 Defaults to \code{cfg$paths$reports}.}
 
 \item{force}{Logical. Overwrite existing reports? Default FALSE.}
+
+\item{sections}{Character vector. Sections to include, any of
+\code{"findings"}, \code{"effort"}, \code{"species"}, \code{"sites"},
+\code{"activity"}, \code{"reliability"}, \code{"occupancy"},
+\code{"soundscape"} and \code{"methods"}. Defaults to
+\code{cfg$report$sections}, or all of them.}
+
+\item{top_n}{Number of species in the figures, and of rows shown at first
+in the long tables. Defaults to \code{cfg$report$top_n}, or 12.}
+
+\item{species}{Optional species (scientific or common names) to restrict
+the tables and figures per species to. Defaults to
+\code{cfg$report$species}, or all species.}
+
+\item{clips}{Logical. Show a spectrogram, with its sound, of one clip of the
+six most detected species in the HTML report? Defaults to
+\code{cfg$report$clips}, or \code{TRUE}.}
 }
 \value{
 Invisibly, a character vector of generated file paths.
@@ -40,15 +61,18 @@ HTML and PDF are rendered from an R Markdown template using
 (e.g. \code{tinytex::install_tinytex()}). If PDF rendering fails,
 a warning is issued and the other formats are still produced.
 
-Excel output is a multi-sheet workbook with one sheet per report
-section, created with \code{openxlsx}.
+The HTML report is one file that needs no internet connection. It opens with
+key findings: sentences made only from the numbers of the run. Then come the
+recording effort with the data quality checks and the cleaning steps, the
+species, the sites with their richness, the activity over the day and by
+week, how reliable the detections are (weighted precision, calibration,
+what still needs review), naive occupancy, the acoustic indices when
+\code{\link[=pam_soundscape_run]{pam_soundscape_run()}} was used, and the settings of the run. A section
+without data is left out and named at the end with the reason.
 
-Besides recording effort, detections, validation and occupancy, the report
-includes species richness and diversity per site (with the species
-accumulation curve and the Chao2 estimate), activity patterns (detections
-per recorded hour by hour of the day and by week) and the per-species
-thresholds saved by \code{pam_species_thresholds()}. A section is left out
-when its inputs are not available.
+Excel output is a workbook with a cover sheet, the key findings, the
+settings, one row per species with everything known about it, and one sheet
+for every other table; it is made with \code{openxlsx}.
 }
 \examples{
 \donttest{

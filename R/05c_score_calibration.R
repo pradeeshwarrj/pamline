@@ -127,7 +127,17 @@ pam_fit_calibration <- function(val, score_scale = c("logit", "raw"), min_judged
                       max_p = if (g == "ALL") Inf else own_max_p)
   })
   names(fits) <- names(groups)
-  models <- data.table::rbindlist(lapply(names(fits), function(sp) {
+  list(models = pam_models_table(fits, score_scale), fits = fits, score_scale = score_scale)
+}
+
+#' Coefficients and diagnostics of fitted models as a table (internal)
+#' @param fits Named list of fits.
+#' @param score_scale Scale of the models.
+#' @return A data.table, one row per fit.
+#' @keywords internal
+#' @noRd
+pam_models_table <- function(fits, score_scale) {
+  data.table::rbindlist(lapply(names(fits), function(sp) {
     f <- fits[[sp]]
     data.table::data.table(
       scientific_name = sp, n_judged = f$n_judged, n_correct = f$n_correct,
@@ -136,8 +146,7 @@ pam_fit_calibration <- function(val, score_scale = c("logit", "raw"), min_judged
       score_min = if (is.na(f$x_min)) NA_real_ else pam_calib_score(f$x_min, score_scale),
       score_max = if (is.na(f$x_max)) NA_real_ else pam_calib_score(f$x_max, score_scale),
       status = f$status)
-  }))
-  list(models = models[], fits = fits, score_scale = score_scale)
+  }))[]
 }
 
 #' Solve a calibration model for the score with a chosen probability (internal)
@@ -203,6 +212,12 @@ pam_calib_solve <- function(fit, target, score_scale = "logit", conf = 0.95) {
 #'   not clearly different from zero cannot tell good detections from bad ones, so
 #'   its status is "weak_slope" and the species falls back like any other without a
 #'   model. Use `Inf` to accept any positive slope.
+#' @param engine `"per_species"` (the default) fits a separate model for each
+#'   species. `"hierarchical"` fits one model shared by all species, in which
+#'   each species may deviate from the average; see the section on it below.
+#'   Defaults to `calibration$engine`. Needs the lme4 package; without it, or
+#'   when no shared model can be fitted, the log says so and the per-species
+#'   models are used.
 #' @param conf Confidence level of the threshold interval.
 #' @param pooled_fallback If `TRUE`, a species without a usable model of its own
 #'   gets the threshold of the pooled model fitted on all species, provided
@@ -218,7 +233,7 @@ pam_calib_solve <- function(fit, target, score_scale = "logit", conf = 0.95) {
 #'   `<detections>/<run_id>/validation/calibration_plots/`. Defaults to `write`.
 #' @return A list:
 #'   * `thresholds`: one row per species with `scientific_name`, `threshold`,
-#'     `ci_low`, `ci_high`, `method` ("logistic", "pooled" or "default"),
+#'     `ci_low`, `ci_high`, `method` ("logistic", "shared", "pooled" or "default"),
 #'     `p_at_threshold` (fitted probability of being correct at the threshold),
 #'     `precision_est` (expected share of the kept events that are correct),
 #'     `n_events_kept`, `n_judged`, the reviewed counts `n_correct` and
@@ -232,7 +247,37 @@ pam_calib_solve <- function(fit, target, score_scale = "logit", conf = 0.95) {
 #'   * `curve`: the fitted probability over the reviewed score range, with an
 #'     interval, for plotting.
 #'   * `data`: the judged samples used.
-#'   * `target`, `score_scale`.
+#'   * `target`, `score_scale`, and `engine`, the engine that was used.
+#'   * With the hierarchical engine also `selection` (the cross-validation
+#'     scores of the candidate models and which was `chosen`), `quality` (how
+#'     well the chosen model predicts clips it has not seen, per `species`,
+#'     `month` and `site`), and `sites` and `site_effects`, which
+#'     [pam_calibrated_probability()] uses.
+#' @section Shared calibration (engine "hierarchical"):
+#' With a model per species, a species with fewer than `min_judged` judged clips
+#' gets no calibration. A shared (hierarchical) model learns how score and
+#' correctness relate in general and how much species differ, so a species
+#' with few clips gets a curve that leans on the others, and one with many
+#' clips keeps close to its own data. Species with fewer than
+#' `calibration$min_judged_shared` (5) judged clips still get the default threshold.
+#'
+#' Up to four models are compared (`calibration$models`): `m0`, one curve for
+#' all species; `m1`, species differ in level; `m2`, species also differ in
+#' slope; `m3`, species also differ between sites (`site_id`, as in the occupancy
+#' histories; in a simpler form when the clips do not support all of it, as
+#' the `formula` column of `selection` shows). The choice is made by cross-validation with `calibration$k_folds`
+#' folds; clips of one recording (or night, see `calibration$fold_group`) stay in
+#' one fold, because they resemble each other. `calibration$select` is
+#' `"one_se_logloss"`, the simplest model within one standard error of the best
+#' log-loss, or `"best_auc"`. Models that do not converge or are singular are
+#' not chosen.
+#'
+#' With `m3` the threshold of a species is for an average site, and
+#' [pam_calibrated_probability()] uses the site of each detection.
+#'
+#' The intervals are approximate. Look at `quality` before you use the
+#' probabilities: `fits = FALSE` for a month or site means that the model is
+#' off there. A few dozen reviewed clips give wide intervals with any engine.
 #' @details
 #' ## What the threshold means
 #' The threshold is the score at which a single detection has probability
@@ -271,6 +316,10 @@ pam_calib_solve <- function(fit, target, score_scale = "logit", conf = 0.95) {
 #' Navine, A. K., Denton, T., Weldy, M. J. and Hart, P. J. (2024). All
 #' thresholds barred: direct estimation of call density in bioacoustic data.
 #' *Frontiers in Bird Science* 3: 1380636. \doi{10.3389/fbirs.2024.1380636}
+#'
+#' Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting linear
+#' mixed-effects models using lme4. *Journal of Statistical Software* 67(1),
+#' 1-48. \doi{10.18637/jss.v067.i01}
 #' @examples
 #' ex <- pam_example_project()
 #' # the later stages read the master table that the scan builds
@@ -294,6 +343,7 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
                           min_judged = pam_or(cfg$calibration$min_judged, 30),
                           min_per_class = pam_or(cfg$calibration$min_per_class, 5),
                           own_max_p = pam_or(cfg$calibration$own_max_p, 0.05),
+                          engine = pam_or(cfg$calibration$engine, "per_species"),
                           conf = 0.95, pooled_fallback = FALSE, pooled_max_p = 0.05,
                           write = FALSE, plots = write) {
   stage <- "05c_calibration"; log_dir <- cfg$paths$logs
@@ -304,12 +354,32 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
   if (!is.numeric(own_max_p) || length(own_max_p) != 1L || is.na(own_max_p) || own_max_p <= 0) {
     rlang::abort("`own_max_p` must be a single positive number (use Inf to accept any slope).")
   }
+  engine <- match.arg(engine, c("per_species", "hierarchical"))
   val <- pam_validation_import(cfg, run_id)
   pool <- pam_validation_pool(cfg, run_id)
   default <- pam_or(cfg$processing$min_confidence, 0.5)
 
   fit <- pam_fit_calibration(val, score_scale, min_judged, min_per_class, own_max_p)
   models <- fit$models
+  shared <- NULL
+  if (engine == "hierarchical") {
+    cc <- cfg$calibration
+    shared <- pam_calibrate_shared(cfg, val, score_scale, list(
+      models = pam_or(unlist(cc$models), c("m0", "m1", "m2", "m3")),
+      select = pam_or(cc$select, "one_se_logloss"), k_folds = pam_or(cc$k_folds, 5L),
+      fold_group = pam_or(cc$fold_group, "recording"), min_judged_shared = pam_or(cc$min_judged_shared, 5L)))
+    if (!is.null(shared$why)) {
+      pam_log("WARN", sprintf("shared calibration not used: %s. Per-species models are used instead", shared$why),
+              stage, log_dir)
+      engine <- "per_species"; shared <- NULL
+    } else {
+      # the shared curves take the place of the species' own models
+      for (sp in names(shared$fits)) fit$fits[[sp]] <- shared$fits[[sp]]
+      for (sp in setdiff(names(fit$fits), c(names(shared$fits), "ALL"))) fit$fits[[sp]]$status <- "too_few"
+      models <- pam_models_table(fit$fits, score_scale)
+      pam_log("INFO", sprintf("shared model %s chosen for %d species", shared$model, length(shared$fits)), stage, log_dir)
+    }
+  }
   pooled_fit <- fit$fits[["ALL"]]
   pooled_sol <- pam_calib_solve(pooled_fit, target, score_scale, conf)
   # the pooled model is only trusted when score and outcome are clearly related
@@ -325,7 +395,7 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
     nj <- if (is.null(own)) 0L else as.integer(own$n_judged)
     sol <- if (is.null(own)) pam_calib_solve(list(status = "too_few"), target) else
       pam_calib_solve(own, target, score_scale, conf)
-    used <- own; method <- "logistic"; reason <- sol$note
+    used <- own; method <- if (is.null(shared)) "logistic" else "shared"; reason <- sol$note
     if (is.na(sol$threshold)) {
       why <- sol$note
       if (isTRUE(pooled_fallback) && !nzchar(pooled_why)) {
@@ -359,7 +429,8 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
     if (!is.null(used) && used$status == "ok") {
       eta <- function(s) used$intercept + used$slope * pam_calib_x(s, score_scale)
       p_at <- stats::plogis(eta(sol$threshold))
-      if (nrow(ev)) prec <- mean(stats::plogis(eta(ev$confidence)))
+      shift <- if (method == "shared") pam_site_shift(shared, ev) else 0
+      if (nrow(ev)) prec <- mean(stats::plogis(eta(ev$confidence) + shift))
     }
     data.table::data.table(
       scientific_name = sp, threshold = sol$threshold, ci_low = sol$ci_low,
@@ -388,8 +459,9 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
     tolower(trimws(verdict)) %in% c("correct", "incorrect"),
     .(scientific_name, score = confidence, correct = as.integer(tolower(trimws(verdict)) == "correct"))]
 
-  pam_log("INFO", sprintf("%d species: %d own model, %d pooled, %d default threshold (target %.2f)",
-                          nrow(thresholds), sum(thresholds$method == "logistic"),
+  pam_log("INFO", sprintf("%d species: %d %s, %d pooled, %d default threshold (target %.2f)",
+                          nrow(thresholds), sum(thresholds$method %in% c("logistic", "shared")),
+                          if (is.null(shared)) "own model" else "shared model",
                           sum(thresholds$method == "pooled"), sum(thresholds$method == "default"),
                           target), stage, log_dir)
   if (isTRUE(write)) {
@@ -397,10 +469,21 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
     pam_write_csv_atomic(models, file.path(out_dir, "calibration_models.csv"))
     pam_write_csv_atomic(thresholds, file.path(out_dir, "calibration_thresholds.csv"))
+    q <- shared$quality
+    extra <- list(calibration_selection.csv = shared$selection, calibration_quality_species.csv = q$species,
+                  calibration_quality_month.csv = q$month, calibration_quality_site.csv = q$site)
+    for (f in names(extra)) {
+      # tables of an earlier shared calibration must not be read as this one's
+      if (is.null(extra[[f]])) unlink(file.path(out_dir, f)) else pam_write_csv_atomic(extra[[f]], file.path(out_dir, f))
+    }
     pam_log("INFO", sprintf("Calibration tables written to %s", out_dir), stage, log_dir)
   }
   cal <- list(thresholds = thresholds[], models = models, curve = curve[], data = judged[],
-              target = target, score_scale = score_scale)
+              target = target, score_scale = score_scale, engine = engine)
+  if (!is.null(shared)) {
+    cal[c("selection", "quality", "sites")] <- shared[c("selection", "quality", "sites")]
+    cal$site_effects <- shared$site_effects
+  }
   if (isTRUE(write) && isTRUE(plots) && nrow(cal$curve)) {
     plot_dir <- file.path(cfg$paths$detections, run_id, "validation", "calibration_plots")
     dir.create(plot_dir, recursive = TRUE, showWarnings = FALSE)
@@ -427,10 +510,12 @@ pam_calibrate <- function(cfg, run_id = cfg$birdnet$run_id,
 #'
 #' @param cal The list returned by [pam_calibrate()].
 #' @param detections A data frame with `scientific_name` and `confidence` (for
-#'   example a table from [pam_validation_draw()]).
+#'   example a table from [pam_validation_draw()]). When the shared model has
+#'   site effects, the site comes from a `site_id` or `rel` column; without
+#'   either, an average site is assumed.
 #' @return `detections` as a data.table with two added columns: `p_correct` (the
 #'   fitted probability, `NA` where there is no model) and `p_model`
-#'   ("logistic", "pooled" or "none").
+#'   ("logistic", "shared", "pooled" or "none").
 #' @details The probability is the model's estimate for a single detection with
 #'   that score, so it is a calibrated score, not a guarantee. It is only as good
 #'   as the review sample behind the model (see `auc` and `n_judged` in
@@ -462,9 +547,10 @@ pam_calibrated_probability <- function(cal, detections) {
   method <- cal$thresholds$method[match(out$scientific_name, cal$thresholds$scientific_name)]
   method[is.na(method)] <- "default"
   key <- ifelse(method == "pooled", "ALL",
-                ifelse(method == "logistic", out$scientific_name, NA_character_))
+                ifelse(method %in% c("logistic", "shared"), out$scientific_name, NA_character_))
   m <- cal$models[match(key, cal$models$scientific_name)]
   eta <- m$intercept + m$slope * pam_calib_x(out$confidence, cal$score_scale)
+  eta <- eta + ifelse(method == "shared", pam_site_shift(cal, out), 0)
   p <- stats::plogis(eta)
   p[is.na(key) | !(m$status %in% "ok") | out$confidence < m$score_min] <- NA_real_
   out[, p_correct := p]

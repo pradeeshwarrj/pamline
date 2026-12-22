@@ -364,8 +364,12 @@ pam_history_validation <- function(cfg, run) {
   samples_path <- file.path(dir, "validation_samples.csv")
   s <- pam_history_read(samples_path, c("sample_id", "rel"), char = "rel")
   if (is.null(s)) return(NULL)
-  r <- pam_history_read(file.path(dir, "validation_results.csv"),
-                        c("sample_id", "verdict", "reviewed_at"), char = c("verdict", "reviewed_at"))
+  r <- if (!is.null(pam_read_assignments(pam_review_paths(cfg, run)))) {
+    pam_validation_consensus(cfg, run)[, .(sample_id, verdict, reviewed_at)]
+  } else {
+    pam_history_read(file.path(dir, "validation_results.csv"),
+                     c("sample_id", "verdict", "reviewed_at"), char = c("verdict", "reviewed_at"))
+  }
   if (is.null(r)) {
     r <- data.table::data.table(sample_id = integer(), verdict = character(), reviewed_at = character())
   }

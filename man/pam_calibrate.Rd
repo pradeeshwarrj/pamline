@@ -12,6 +12,7 @@ pam_calibrate(
   min_judged = pam_or(cfg$calibration$min_judged, 30),
   min_per_class = pam_or(cfg$calibration$min_per_class, 5),
   own_max_p = pam_or(cfg$calibration$own_max_p, 0.05),
+  engine = pam_or(cfg$calibration$engine, "per_species"),
   conf = 0.95,
   pooled_fallback = FALSE,
   pooled_max_p = 0.05,
@@ -42,6 +43,13 @@ not clearly different from zero cannot tell good detections from bad ones, so
 its status is "weak_slope" and the species falls back like any other without a
 model. Use \code{Inf} to accept any positive slope.}
 
+\item{engine}{\code{"per_species"} (the default) fits a separate model for each
+species. \code{"hierarchical"} fits one model shared by all species, in which
+each species may deviate from the average; see the section on it below.
+Defaults to \code{calibration$engine}. Needs the lme4 package; without it, or
+when no shared model can be fitted, the log says so and the per-species
+models are used.}
+
 \item{conf}{Confidence level of the threshold interval.}
 
 \item{pooled_fallback}{If \code{TRUE}, a species without a usable model of its own
@@ -64,7 +72,7 @@ fitted model, and one for the pooled model, as PNG files in
 A list:
 \itemize{
 \item \code{thresholds}: one row per species with \code{scientific_name}, \code{threshold},
-\code{ci_low}, \code{ci_high}, \code{method} ("logistic", "pooled" or "default"),
+\code{ci_low}, \code{ci_high}, \code{method} ("logistic", "shared", "pooled" or "default"),
 \code{p_at_threshold} (fitted probability of being correct at the threshold),
 \code{precision_est} (expected share of the kept events that are correct),
 \code{n_events_kept}, \code{n_judged}, the reviewed counts \code{n_correct} and
@@ -78,7 +86,12 @@ species and for the pooled model ("ALL").
 \item \code{curve}: the fitted probability over the reviewed score range, with an
 interval, for plotting.
 \item \code{data}: the judged samples used.
-\item \code{target}, \code{score_scale}.
+\item \code{target}, \code{score_scale}, and \code{engine}, the engine that was used.
+\item With the hierarchical engine also \code{selection} (the cross-validation
+scores of the candidate models and which was \code{chosen}), \code{quality} (how
+well the chosen model predicts clips it has not seen, per \code{species},
+\code{month} and \code{site}), and \code{sites} and \code{site_effects}, which
+\code{\link[=pam_calibrated_probability]{pam_calibrated_probability()}} uses.
 }
 }
 \description{
@@ -124,6 +137,34 @@ When a species' own reviewed samples were all correct or all incorrect
 species.
 }
 }
+\section{Shared calibration (engine "hierarchical")}{
+
+With a model per species, a species with fewer than \code{min_judged} judged clips
+gets no calibration. A shared (hierarchical) model learns how score and
+correctness relate in general and how much species differ, so a species
+with few clips gets a curve that leans on the others, and one with many
+clips keeps close to its own data. Species with fewer than
+\code{calibration$min_judged_shared} (5) judged clips still get the default threshold.
+
+Up to four models are compared (\code{calibration$models}): \code{m0}, one curve for
+all species; \code{m1}, species differ in level; \code{m2}, species also differ in
+slope; \code{m3}, species also differ between sites (\code{site_id}, as in the occupancy
+histories; in a simpler form when the clips do not support all of it, as
+the \code{formula} column of \code{selection} shows). The choice is made by cross-validation with \code{calibration$k_folds}
+folds; clips of one recording (or night, see \code{calibration$fold_group}) stay in
+one fold, because they resemble each other. \code{calibration$select} is
+\code{"one_se_logloss"}, the simplest model within one standard error of the best
+log-loss, or \code{"best_auc"}. Models that do not converge or are singular are
+not chosen.
+
+With \code{m3} the threshold of a species is for an average site, and
+\code{\link[=pam_calibrated_probability]{pam_calibrated_probability()}} uses the site of each detection.
+
+The intervals are approximate. Look at \code{quality} before you use the
+probabilities: \code{fits = FALSE} for a month or site means that the model is
+off there. A few dozen reviewed clips give wide intervals with any engine.
+}
+
 \examples{
 ex <- pam_example_project()
 # the later stages read the master table that the scan builds
@@ -148,6 +189,10 @@ scores and other detector outputs. \emph{Journal of Ornithology} 165: 777-782.
 Navine, A. K., Denton, T., Weldy, M. J. and Hart, P. J. (2024). All
 thresholds barred: direct estimation of call density in bioacoustic data.
 \emph{Frontiers in Bird Science} 3: 1380636. \doi{10.3389/fbirs.2024.1380636}
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting linear
+mixed-effects models using lme4. \emph{Journal of Statistical Software} 67(1),
+1-48. \doi{10.18637/jss.v067.i01}
 }
 \seealso{
 \code{\link[=pam_plot_calibration]{pam_plot_calibration()}}, \code{\link[=pam_species_thresholds]{pam_species_thresholds()}}

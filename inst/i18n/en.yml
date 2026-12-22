@@ -289,6 +289,40 @@ val_window_only: Detection window only
 val_spec_alt: Spectrogram of the clip
 val_choose_first: Choose Correct, Incorrect or Unsure first
 val_all_done: All samples reviewed
+web_page_title: pamline | Review
+web_title: Review the clips
+web_who: 'Reviewer: {}'
+web_progress: '{} of {} clips reviewed'
+web_download: Save my verdicts
+web_continue: Continue from a saved file
+web_save_help: Your progress stays in this browser, but it can be lost when the browser is cleared. Save your verdicts now and then, and when you finish. Send the saved file back; you do not need to send the clips.
+web_unsaved: '{} verdicts not saved to a file yet'
+web_loaded: '{} verdicts loaded'
+web_wrong_file: This file does not belong to this review pack
+web_clip_no: 'clip {} of {}'
+web_window: 'Detection: {} to {} s of the clip (the rest is context)'
+web_whole: Play whole clip
+web_only: Play detection only
+web_spec_alt: Spectrogram of the clip
+web_question: Is the predicted species present in the detection?
+web_correct: Correct
+web_incorrect: Incorrect
+web_unsure: Unsure
+web_true_species: True species
+web_true_help: Pick it or type it; leave it blank if unknown.
+web_note: Note
+web_choose: Choose Correct, Incorrect or Unsure first
+web_all_done: All clips reviewed. Save your verdicts and send the file back.
+web_save: Keep and go to next
+web_prev: Previous
+web_skip: Skip
+web_keys: 'Keys: 1 correct, 2 incorrect, 3 unsure, Enter keep and next, W play the detection, A play the whole clip, left and right arrows move'
+web_no_audio: The clip cannot be played. Extract the whole zip file first, then open review.html from the extracted folder.
+pack_readme_1: 'pamline review pack for %s'
+pack_readme_2: 1. Extract the whole zip file. Do not open review.html from inside the zip.
+pack_readme_3: 2. Open review.html in Chrome, Edge, Firefox or Safari and review the clips.
+pack_readme_4: '3. Choose "Save my verdicts" and send back the file %s.'
+pack_readme_5: Nothing is sent over the internet. You can stop at any time and continue later.
 # ---- annotation app ----------------------------------------------------------------
 gt_title: Ground-truth annotation
 gt_page_title: pamline | Ground-truth annotation

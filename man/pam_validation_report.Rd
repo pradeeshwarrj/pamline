@@ -14,12 +14,16 @@ pam_validation_report(cfg, run_id = cfg$birdnet$run_id, pool = NULL)
 \item{pool}{Optional pool from \code{pam_validation_pool()}.}
 }
 \value{
-The metrics list (see \code{pam_validation_metrics()}).
+The metrics list (see \code{pam_validation_metrics()}), with the
+\code{\link[=pam_review_support]{pam_review_support()}} list added as \code{support} and, for a shared review,
+the \code{\link[=pam_reviewer_agreement]{pam_reviewer_agreement()}} list as \code{agreement} (its \code{pairs} are
+written to \code{reviewer_agreement.csv}).
 }
 \description{
 Imports the reviewed verdicts, computes \code{pam_validation_metrics()} and
 writes \code{precision_by_cell.csv}, \code{precision_by_threshold.csv},
-\code{precision_by_source.csv} and \code{confusion_incorrect.csv} to \verb{<detections>/<run_id>/validation/}.
+\code{precision_by_source.csv}, \code{confusion_incorrect.csv} and
+\code{still_to_review.csv} (the \code{species} table of \code{\link[=pam_review_support]{pam_review_support()}}) to \verb{<detections>/<run_id>/validation/}.
 }
 \examples{
 ex <- pam_example_project()

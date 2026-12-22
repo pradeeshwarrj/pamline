@@ -152,13 +152,22 @@ validation:
   #                                  # (only the species on the list) or "auto" (the list if one is set, else the pool)
   # species_list_file: null          # list for the validation; default is processing: species_list_file.
   #                                  # Same format as there: a CSV with scientific_name, or one name per line
+  min_judged_per_cell: 10            # judged clips wanted per species x band ("what still needs review")
+  max_ci_width: 0.3                  # widest acceptable 95% interval of a species' precision (0.3 = plus or minus 0.15)
   rare_max_events: 30                # species with at most this many events count as rare
   rare_n: 50                         # events taken per rare species
+  occasion_unit: "day"               # by-day rounds (strategy "occasion"): draw a "day" of a site, a "recording" or a "segment"
+  occasion_threshold: 0.5            # by-day rounds: every event at or above this confidence is reviewed; use a band edge
+  occasion_strata: ["site", "month"] # by-day rounds: days are drawn at random within these; [] = all days together
+  n_occasions_per_stratum: 10        # by-day rounds: days per site and month
   clip_pad_s: 3                      # seconds of context before and after each event
   spec_max_hz: 12000                 # top of the spectrogram frequency axis
   spec_px: [900, 360]                # spectrogram picture size (width, height)
   show_confidence: false             # hide the model's score while reviewing
   reviewer: ""
+  # reviewers: ["Asha", "Ravi"]      # several reviewers (optional): each gets a share of the clips; leave out for one reviewer
+  # overlap: 0.1                     # with several reviewers: share of the clips everyone reviews, 0 to 1
+  # consensus: "all_agree"           # or "majority"; clips without agreement are left out until settled
   seed: 1
 
 export:                              # pam_export_pamdp() and pam_export_darwincore()
@@ -173,6 +182,13 @@ calibration:                         # Stage 5c: logistic regression of correct/
   min_per_class: 5                   # correct and incorrect samples each species needs
   own_max_p: 0.05                    # a species' own model needs a slope with p below this
   score_scale: "logit"               # "logit" (log-odds of the score) or "raw"
+  engine: "per_species"              # "per_species", or "hierarchical": one model shared by all species, so that
+                                     # species with few judged clips get a curve too (needs the lme4 package)
+  models: ["m0", "m1", "m2", "m3"]   # hierarchical: models to compare (see ?pam_calibrate)
+  select: "one_se_logloss"           # hierarchical: or "best_auc"
+  k_folds: 5                         # hierarchical: cross-validation folds
+  fold_group: "recording"            # hierarchical: clips kept together in a fold: "clip", "recording" or "night"
+  min_judged_shared: 5               # hierarchical: judged clips a species needs
 
 recall:
   segment_s: 60
@@ -188,10 +204,20 @@ occupancy:
   occasion_length_days: 1       # days per occasion; also the default time bin of the count histories and ecological products
   min_effort_hours: 2           # recording hours an occasion needs (in total) to count as surveyed
   min_detections: 10            # species with fewer detections get no occupancy history
+  species: "all"                # species to build histories for: "all", "none" (effort and covariates only)
+                                # or a list of names, e.g. ["Myophonus horsfieldii", "Malabar Parakeet"]
+  detection: "threshold"        # what counts as a detection: "threshold" (confidence) or "p_correct"
+                                # (calibrated probability that the detection is correct, needs a review)
+  p_min: 0.5                    # with "p_correct": lowest probability that counts
   run_id: "pilot_unfiltered"
 
 report:
   title: "PAM Workflow Report"
   author: ""
   formats: ["html", "excel", "pdf"]
+  # sections: ["findings", "effort", "species", "sites", "activity", "reliability", "occupancy", "soundscape", "methods"]
+                                          # which sections to include; without this line, all that have data
+  top_n: 12                               # species shown in the figures, and rows shown first in long tables
+  species: "all"                          # or a list of names, to restrict the tables and figures per species
+  clips: true                             # a spectrogram with sound for the six most detected species (HTML)
 

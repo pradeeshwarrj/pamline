@@ -1,3 +1,42 @@
+# pamline 1.4.0
+
+## Validation: know what you will review, and what the result is worth
+
+* **`pam_validation_preview()` counts a round before you draw it**: how many events and species it would add, how many are already drawn or waiting for a verdict, and the numbers per species and confidence band. It takes the arguments of `pam_validation_draw()` and writes nothing.
+* **The weighted precision has an interval.** `pam_validation_metrics()$thresholds` gets `ci_low`, `ci_high`, `n_judged`, `n_recordings` and `n_eff`. The interval is the wider of a bootstrap over whole recordings (clips of one recording are not independent) and a Wilson interval on the effective sample size. `precision_est` itself is unchanged.
+* **`by_source` gets a weighted precision** (`precision_weighted`, `weighted_low`, `weighted_high`) next to the raw share of correct clips, which describes the sample and not your detections.
+* **New `pam_validation_weights()`** gives each sampled event its inclusion probability and weight, over all rounds together. Sample files from earlier versions work. `validation_samples.csv` gets `n_stratum`; `pam_validation_report()` warns when the detections changed since the samples were drawn.
+* **New `pam_review_support()`: what still needs review.** It says how many more clips to review, per species and band, to reach `validation: min_judged_per_cell` (default 10) and a precision interval no wider than `validation: max_ci_width` (default 0.3). `pam_validation_report()` writes it to `still_to_review.csv`, and `pam_validation_draw(strategy = "gaps")` draws exactly those clips.
+
+* **New by-day rounds: `pam_validation_draw(strategy = "occasion")`.** They draw whole days at random, in each site and month, and review every event at or above `validation: occasion_threshold` (default 0.5) in them, so the verdicts show on which days a species was really there. `n_occasions` sets the days per site and month, and the preview says how many clips they bring. By-day and other rounds can be mixed; `inclusion_prob` in `validation_samples.csv` and the weighted precision account for both.
+
+## Several reviewers (optional)
+
+* **Share the clips among reviewers.** List them in `validation: reviewers` (or call `pam_validation_assign()`), and set in `validation: overlap` which share of the clips everybody reviews (default 0.1). Each reviewer opens `pam_validate(cfg, reviewer = "Asha")` and sees only their own clips. Without reviewers nothing changes: one person, one `validation_results.csv`, as before.
+* **Reviewers on other computers.** `pam_reviewer_pack()` writes one zip file per reviewer with the clips and spectrograms. The reviewer opens `review.html` in a web browser, with nothing to install, or `pam_validate(pack = "...")` in R, and sends back one CSV file; `pam_reviewer_import()` checks it and adds it to the project. The clips carry no metadata and the table no confidence scores.
+* **`pam_reviewer_agreement()`** gives the agreement of each pair of reviewers and Cohen's or Fleiss' kappa. `pam_validation_consensus()` combines the verdicts (`validation: consensus`, `"all_agree"` or `"majority"`); clips without agreement stay out of the precision until somebody settles them with `pam_validate(cfg, adjudicate = TRUE)`.
+
+## Calibration shared by all species (optional)
+
+* **New `calibration: engine: "hierarchical"`** (also the `engine` argument of `pam_calibrate()`) fits one mixed model to all species, so a species with few judged clips borrows strength from the others. Four candidates, from one curve for all to differences between species and between sites, are compared by cross-validation on whole recordings. The default stays `"per_species"`. It needs the lme4 package.
+* **The result says how well it works**: `selection` compares the candidates, `quality` compares predicted and observed shares of correct clips per species, month and site.
+* **New `pam_threshold_bootstrap()`** shows how much each species' threshold moves when other recordings had been reviewed.
+
+## A new report
+
+* **`pam_report()` has a new design.** The HTML report opens with key findings, sentences made only from the numbers of the run, and then shows recording effort with data quality checks and cleaning steps, species (with a spectrogram and the sound of a clip for the six most detected), sites and richness, activity, how reliable the detections are, occupancy, the acoustic indices of Stage 2b, and the settings of the run. Tables can be sorted and searched. It is one file that works without an internet connection.
+* **Choose what goes in**: `sections`, `top_n`, `species` and `clips`, as arguments or in the `report` section of the config. A section without data is left out and named at the end with the reason.
+* **The report now includes the calibration, weighted precision with intervals and what still needs review.**
+* **The Excel workbook** gets a cover, the key findings, the settings, the data quality checks and a sheet with one row per species. The sheets of earlier versions keep their names.
+
+## Occupancy
+
+* **New `pam_export_occupancy_fp()` for occupancy models that allow false positives.** It writes, per species, a site by occasion table with 0 (no detection), 1 (detected, not confirmed) and 2 (confirmed by a reviewer), in the layout that `unmarked::occuFP()` takes, with the events, verdicts, annotated segments and a `schema.json` for other models.
+* **Histories can count calibrated probability.** With `occupancy: detection: "p_correct"`, an event counts when its calibrated probability of being correct is at least `occupancy: p_min` (default 0.5). The default stays the confidence threshold. `occupancy_summary.csv` gets `detection_rule`.
+* `recall_segments.csv` gets `site_id`, `occasion_id` and `inclusion_prob`.
+* **Choose the species that get a detection history**: `occupancy: species` (also the `species` argument of `pam_build_occupancy()`) takes `"all"` (the default), `"none"` (effort and covariate tables only) or a list of scientific or common names. A rebuild removes the history files of species that are no longer selected.
+* **Fixed: per-species thresholds were ignored** when the detections carry names such as `Genus species_Common name`, as Stage 4 writes them. Every species then used the global threshold. Species are now matched by scientific name, and the log says how many matched. **Rebuild the histories with `force = TRUE` if you use `processing: species_thresholds_file`.**
+
 # pamline 1.3.1
 
 ## BirdNET 2.4 and 3.0 as equal choices, both fast by default

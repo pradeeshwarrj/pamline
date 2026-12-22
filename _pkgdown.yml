@@ -100,14 +100,26 @@ reference:
   - title: "Stage 5 — Validate"
     contents:
       - pam_validate
+      - pam_validation_preview
       - pam_validation_draw
       - pam_validation_export
       - pam_validation_sample
       - pam_validation_import
       - pam_validation_pool
+      - pam_validation_weights
       - pam_validation_metrics
+      - pam_review_support
       - pam_validation_report
       - pam_annotate
+
+  - title: "Stage 5 — Several reviewers (optional)"
+    desc: "Share the clips among reviewers, also on other computers, and combine their verdicts."
+    contents:
+      - pam_validation_assign
+      - pam_reviewer_pack
+      - pam_reviewer_import
+      - pam_reviewer_agreement
+      - pam_validation_consensus
 
   - title: "Stage 5c — Calibration"
     desc: "Logistic regression of the reviewed verdicts on the detector score, and the score with a chosen probability of being correct."
@@ -115,6 +127,7 @@ reference:
       - pam_calibrate
       - pam_plot_calibration
       - pam_calibrated_probability
+      - pam_threshold_bootstrap
 
   - title: "Stage 5b — Recall"
     contents:
@@ -170,6 +183,7 @@ reference:
     contents:
       - pam_export_pamdp
       - pam_export_darwincore
+      - pam_export_occupancy_fp
       - pam_validate_datapackage
 
   - title: "Custom classifier: annotate, export clips, train"

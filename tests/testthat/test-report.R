@@ -607,8 +607,188 @@ test_that("the HTML report renders the richness and activity sections", {
   expect_true(file.exists(files))
   # pandoc wraps long headings and captions over several lines, so ignore line breaks
   html <- gsub("\\s+", " ", paste(readLines(files, warn = FALSE), collapse = " "))
-  expect_match(html, "Species Richness and Diversity", fixed = TRUE)
-  expect_match(html, "Activity Patterns", fixed = TRUE)
+  expect_match(html, "Sites and species richness", fixed = TRUE)
+  expect_match(html, "When species are active", fixed = TRUE)
   expect_match(html, "Chao2 estimate", fixed = TRUE)
   expect_match(html, "circular kernel density", fixed = TRUE)
+  # a clip of each species, and nothing loaded from elsewhere
+  expect_equal(lengths(regmatches(html, gregexpr("<figure class=\"pf\">", html, fixed = TRUE))), 3L)
+  expect_match(html, "How reliable the detections are: no clips have been reviewed", fixed = TRUE)
+  expect_false(grepl("(src|href)=\"https?://", html))
+})
+
+# ---- 1.4.0: the run itself, findings, sections, species -----------------------------------------
+
+report_validated <- function(env = parent.frame()) {
+  r <- make_report_example(env)
+  cfg <- r$ex$cfg
+  new <- suppressMessages(pam_validation_draw(cfg, strategy = "random", n = 8))
+  dir <- file.path(cfg$paths$detections, "run01", "validation")
+  verdict <- ifelse(new$scientific_name == "Gracula indica", "incorrect", "correct")
+  utils::write.csv(data.frame(sample_id = new$sample_id, verdict = verdict, true_species = "", note = "",
+                              reviewer = "Asha", reviewed_at = "2026-06-01"),
+                   file.path(dir, "validation_results.csv"), row.names = FALSE)
+  suppressWarnings(suppressMessages(pam_validation_report(cfg)))
+  suppressMessages(pam_build_occupancy(cfg))
+  list(cfg = cfg, new = new, verdict = verdict, proc = r$proc)
+}
+
+test_that("the report data describe the run: methods, quality, cleaning, species", {
+  r <- report_validated()
+  d <- suppressMessages(pam_report_data(r$cfg, "run01"))
+  expect_equal(d$funnel$kept[1L], r$proc$steps$n_before[1L])
+  expect_equal(utils::tail(d$funnel$kept, 1L), nrow(r$proc$clean))
+  expect_equal(sum(d$funnel$removed), nrow(r$proc$removed))
+  expect_true(all(d$quality$level %in% c("ok", "note", "problem")))
+  expect_equal(d$quality[check == "Files scanned", value], "6 (6 used)")
+  s <- d$species_summary
+  expect_equal(sum(s$events), nrow(r$proc$clean))
+  expect_false(is.unsorted(-s$events))
+  expect_equal(s[scientific_name == "Psittacula columboides", sites], 2L)
+  expect_true(all(d$presence$share > 0 & d$presence$share <= 1))
+  expect_equal(unlist(d$review[c("correct", "incorrect")], use.names = FALSE),
+               c(sum(r$verdict == "correct"), sum(r$verdict == "incorrect")))
+  expect_true(all(c("Model", "Software", "Lowest confidence kept") %in% d$methods$item))
+})
+
+test_that("the settings saved with the run win over the config", {
+  r <- make_report_example()
+  yaml::write_yaml(list(started = "2026-05-01 10:00:00", birdnet_version = "1.7.0",
+                        settings = list(model_kind = "stock", classifier_name = "birdnet_v2.4", library = "litert",
+                                        min_confidence = 0.15)),
+                   file.path(r$ex$cfg$paths$detections, "run01", "run_settings_20260501_100000.yml"))
+  m <- pam_report_methods(r$ex$cfg, "run01")
+  expect_equal(m[item == "Model", value], "BirdNET 2.4")
+  expect_equal(m[item == "Run with", value], "birdnet 1.7.0 (litert)")
+  expect_equal(m[item == "Lowest confidence stored", value], "0.15")
+})
+
+test_that("key findings repeat the numbers of the tables", {
+  r <- report_validated()
+  d <- suppressMessages(pam_report_data(r$cfg, "run01"))
+  f <- d$findings
+  expect_match(f, "**Malabar Parakeet** was detected most often (5 events at 2 sites)", fixed = TRUE, all = FALSE)
+  expect_match(f, "**3 species** were kept, in 10 events.", fixed = TRUE, all = FALSE)
+  expect_false(any(grepl("Chao2", f)))                     # two sites are too few for an estimate
+  expect_match(f, sprintf("%d correct", sum(r$verdict == "correct")), all = FALSE)
+  expect_false(any(grepl("NA|NaN|Inf|NULL", f)))
+  expect_length(pam_report_findings(list()), 0L)
+})
+
+test_that("many tied species and a single unreviewed species read well", {
+  occ <- data.table::data.table(species = paste0("S ", letters[1:5], "_Bird ", 1:5), naive_occupancy = 1,
+                                n_sites = 4L, n_sites_detected = 4L)
+  f <- pam_report_findings(list(occupancy = occ))
+  expect_match(f, "**Bird 1**, **Bird 2** and 3 other species were detected", fixed = TRUE)
+  s <- data.table::data.table(scientific_name = c("A a", "B b"), common_name = c("One", "Two"), events = c(9L, 1L),
+                              sites = 1L, n_judged = c(5L, 0L))
+  expect_match(pam_report_findings(list(species_summary = s)),
+               "**1 of the 2 species kept has no reviewed detection**: Two (1 event).", fixed = TRUE, all = FALSE)
+})
+
+test_that("a choice of species restricts the species tables, not the run", {
+  r <- report_validated()
+  all <- suppressMessages(pam_report_data(r$cfg, "run01"))
+  one <- suppressMessages(pam_report_data(r$cfg, "run01", species = "Malabar Parakeet"))
+  expect_equal(one$species_summary$scientific_name, "Psittacula columboides")
+  expect_equal(unique(sub("_.*", "", one$occupancy$species)), "Psittacula columboides")
+  expect_equal(setdiff(one$by_threshold$scientific_name, "ALL"), "Psittacula columboides")
+  expect_equal(one$effort, all$effort)
+  expect_equal(one$richness_sites, all$richness_sites)
+  expect_error(suppressMessages(pam_report_data(r$cfg, "run01", species = "Nilgiri Flycatcher")), "Species not found")
+})
+
+test_that("sections and top_n are checked, and missing sections say why", {
+  r <- make_report_example()
+  expect_error(pam_report(r$ex$cfg, sections = "weather"), "Unknown report section: weather")
+  expect_error(pam_report(r$ex$cfg, top_n = 0), "top_n")
+  d <- suppressMessages(pam_report_data(r$ex$cfg, "run01"))
+  plan <- pam_report_plan(d, c("species", "reliability", "soundscape"))
+  expect_equal(plan$show, "species")
+  expect_named(plan$missing, c("reliability", "soundscape"))
+})
+
+test_that("every figure draws, and gives NULL without data", {
+  withr::local_pdf(NULL)
+  r <- report_validated()
+  d <- suppressMessages(pam_report_data(r$cfg, "run01"))
+  d$soundscape <- data.table::CJ(grid = c("G1", "G2"), hour = 0:23)[, ACI_mean := hour]
+  figs <- list(pam_fig_effort, pam_fig_funnel, pam_fig_species, pam_fig_presence, pam_fig_richness, pam_fig_accumulation,
+               pam_fig_map, pam_fig_activity, pam_fig_weeks, pam_fig_precision, pam_fig_thresholds, pam_fig_calibration,
+               pam_fig_occupancy, pam_fig_soundscape)
+  drawn <- 0L
+  for (f in figs) {
+    p <- f(d)
+    if (!is.null(p)) { expect_no_error(suppressWarnings(ggplot2::ggplotGrob(p))); drawn <- drawn + 1L }
+    expect_null(f(list()))
+  }
+  expect_gte(drawn, 9L)
+  many <- data.table::CJ(grid = paste0("G", 1:6), hour = 0:23)[, ACI_mean := hour]
+  expect_no_error(ggplot2::ggplotGrob(pam_fig_soundscape(list(soundscape = many))))
+})
+
+test_that("the calibration figure follows the saved curve", {
+  sp <- data.table::data.table(scientific_name = "A a", common_name = "One", events = 5L)
+  cal <- data.table::data.table(scientific_name = c("A a", "ALL"), n_judged = 40L, intercept = 0.5, slope = 1.5,
+                                score_min = 0.2, score_max = 0.9, status = "ok")
+  p <- pam_fig_calibration(list(calibration = cal, species_summary = sp))
+  x <- p$data
+  expect_true(all(x$x >= 0.2 & x$x <= 0.9))
+  expect_equal(x$y, stats::plogis(0.5 + 1.5 * stats::qlogis(x$x)))
+  expect_equal(levels(x$name), "One (n = 40)")
+})
+
+test_that("a clip judged incorrect is never shown", {
+  r <- report_validated()
+  d <- suppressMessages(pam_report_data(r$cfg, "run01"))
+  d$reviewed <- data.table::copy(d$detections)[, .(rel, scientific_name, start_time)][
+    , verdict := ifelse(scientific_name == "Gracula indica", "incorrect", "correct")]
+  k <- pam_report_clips(r$cfg, d)
+  names <- vapply(k, `[[`, "", "scientific_name")
+  expect_setequal(names, c("Psittacula columboides", "Ocyceros griseus"))
+  expect_true(all(vapply(k, `[[`, NA, "checked")))
+  expect_true(all(startsWith(vapply(k, `[[`, "", "image"), "data:image/png;base64,")))
+})
+
+test_that("tables escape text and keep sort keys", {
+  out <- paste(utils::capture.output(pam_rep_table(data.frame(a = c("<b>", "z"), n = c(1200, NA)), c("A", "N"))), collapse = "")
+  expect_match(out, "&lt;b&gt;", fixed = TRUE)
+  expect_match(out, "data-k=\"1200\">1,200<", fixed = TRUE)
+  expect_match(out, "data-k=\"\"></td>", fixed = TRUE)
+  expect_equal(pam_rep_bold("**x** & y"), "<b>x</b> &amp; y")
+})
+
+test_that("sunrise and sunset agree with published times", {
+  # Greenwich, 21 June 2026: 04:43 and 21:21 British Summer Time
+  expect_equal(pam_sun_times(51.48, 0, as.Date("2026-06-21"), "Europe/London"), c(4 + 43 / 60, 21 + 21 / 60), tolerance = 0.005)
+  expect_null(pam_sun_times(80, 20, as.Date("2026-06-21"), "UTC"))
+  expect_null(pam_sun_times(NaN, 0, as.Date("2026-06-21"), "UTC"))
+})
+
+test_that("the full report renders with validation and the chosen sections", {
+  skip_on_cran()
+  skip_if_not_installed("rmarkdown")
+  skip_if_not(rmarkdown::pandoc_available(), "pandoc is not available")
+  r <- report_validated()
+  read <- function(f) gsub("\\s+", " ", paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = " "))
+  html <- read(suppressWarnings(suppressMessages(pam_report(r$cfg, formats = "html"))))
+  expect_match(html, "id=\"reliability\"", fixed = TRUE)
+  expect_match(html, "Correct detections per species", fixed = TRUE)
+  small <- read(suppressWarnings(suppressMessages(pam_report(r$cfg, formats = "html", force = TRUE, clips = FALSE,
+                                                             sections = c("species", "methods")))))
+  expect_match(small, "id=\"species\"", fixed = TRUE)
+  expect_false(grepl("id=\"reliability\"|<figure class=\"pf\"", small))
+})
+
+test_that("the workbook has a cover, one row per species and the methods", {
+  skip_if_not_installed("openxlsx")
+  r <- report_validated()
+  d <- suppressMessages(pam_report_data(r$cfg, "run01"))
+  path <- withr::local_tempfile(fileext = ".xlsx")
+  pam_report_excel(d, path)
+  sheets <- openxlsx::getSheetNames(path)
+  expect_equal(sheets[1L], "Cover")
+  expect_true(all(c("Key_Findings", "Methods", "Data_Quality", "Cleaning_Funnel", "Species_Summary", "Still_To_Review") %in% sheets))
+  expect_equal(nrow(openxlsx::read.xlsx(path, "Species_Summary")), nrow(d$species_summary))
+  expect_false(any(grepl("**", openxlsx::read.xlsx(path, "Key_Findings")$finding, fixed = TRUE)))
 })

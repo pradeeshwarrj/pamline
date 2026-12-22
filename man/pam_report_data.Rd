@@ -4,12 +4,16 @@
 \alias{pam_report_data}
 \title{Gather report data from all completed stages}
 \usage{
-pam_report_data(cfg, run_id)
+pam_report_data(cfg, run_id, species = NULL)
 }
 \arguments{
 \item{cfg}{A list from \code{pam_config_read}.}
 
 \item{run_id}{Character. The detection run to report on.}
+
+\item{species}{Optional species (scientific or common names) to restrict
+the tables per species to. Effort, richness and the counts of the cleaning
+steps always describe the whole run.}
 }
 \value{
 A named list with elements \code{effort}, \code{detections},
@@ -17,7 +21,15 @@ A named list with elements \code{effort}, \code{detections},
 \code{recall}, \code{occupancy}, and the ecological products
 \code{activity_hour}, \code{activity_week}, \code{richness_sites},
 \code{richness_estimates}, \code{richness_accumulation} and
-\code{thresholds} (see \code{pam_report_ecology}).
+\code{thresholds} (see \code{pam_report_ecology}); then what the report
+says about the run itself: \code{project}, \code{methods},
+\code{quality} (data quality checks), \code{funnel} (from raw detections
+to kept events), \code{species_summary} (one row per species),
+\code{presence} (share of recorded days with a detection, per species and
+site), \code{by_threshold}, \code{still_to_review}, \code{confusion},
+\code{review} (number of verdicts), \code{agreement}, the
+\code{calibration} tables, \code{soundscape} (hourly indices) and
+\code{findings} (the key findings in words).
 }
 \description{
 Reads outputs from Stages 1, 4, 5, 5b and 6 and returns a single

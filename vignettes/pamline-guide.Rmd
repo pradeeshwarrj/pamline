@@ -246,6 +246,7 @@ file.copy(system.file("extdata", "config_template.yml", package = "pamline"),
 | `occupancy.occasion_length_days` | Days per occasion; also the default time bin of the Stage 7 and ecological functions |
 | `occupancy.min_effort_hours` | Min recording hours in an occasion for it to count as surveyed |
 | `occupancy.min_detections`   | Min detections for a species to get a history               |
+| `occupancy.species`          | Species to build histories for: `"all"`, `"none"` or a list of names |
 
 ------------------------------------------------------------------------
 
@@ -483,6 +484,7 @@ pam_validation_draw(cfg, pool = pool, source = "species_list")
 ```
 
 ``` r
+pam_validation_preview(cfg)$n_new                        # how many events a round would add
 pam_validation_draw(cfg)                                 # stratified
 pam_validation_draw(cfg, strategy = "random", n = 100)   # or a random round
 pam_validation_draw(cfg, source = "species_list")        # only species on the species list
@@ -494,7 +496,77 @@ pam_validation_report(cfg)
 **Outputs** (in `data/detections/run01/validation/`):
 `validation_samples.csv`, `validation_results.csv`, `clips/`,
 `spectrograms/`, `precision_by_cell.csv`, `precision_by_threshold.csv`,
-`precision_by_source.csv`, `confusion_incorrect.csv`.
+`precision_by_source.csv`, `confusion_incorrect.csv`, `still_to_review.csv`.
+
+**How many clips are enough?** `pam_validation_preview()` tells how many events
+a round would add, per species and confidence band, before you cut any clips.
+After a review, the report lists what is still missing in `still_to_review.csv`:
+by default each species needs 10 judged clips per band
+(`validation.min_judged_per_cell`) and a precision interval no wider than 0.3
+(`validation.max_ci_width`). Draw exactly the missing clips with:
+
+``` r
+pam_validation_draw(cfg, strategy = "gaps")
+```
+
+**By-day rounds, for occupancy.** The rounds above draw single events. To know
+on which days a species was really there, draw whole days and review every event
+at or above `validation.occasion_threshold` in them. The number of clips follows
+from the days drawn, so count first:
+
+``` r
+pam_validation_preview(cfg, strategy = "occasion", n_occasions = 5,
+                       species = "Nilgiri Flycatcher")$n_new
+pam_validation_draw(cfg, strategy = "occasion", n_occasions = 5,
+                    species = "Nilgiri Flycatcher")
+```
+
+`n_occasions` is the number of days per site and month. You can mix by-day and
+other rounds; the weighted precision accounts for how each clip was drawn.
+
+**Which precision to report.** A stratified round reviews as many clips of a
+rare species as of a common one, so the plain share of correct clips describes
+the sample. `precision_by_threshold.csv` weights each species and band by its
+number of events, which describes your detections, and gives a 95% interval.
+
+#### Working with several reviewers (optional)
+
+List the reviewers in the config; without the list everything works as above.
+
+``` yaml
+validation:
+  reviewers: ["Asha", "Ravi"]
+  overlap: 0.1          # share of the clips that everybody reviews
+  consensus: "all_agree"
+```
+
+The next `pam_validation_draw()` shares out the clips (for clips drawn earlier,
+call `pam_validation_assign(cfg)`). On the same computer or a shared folder,
+each reviewer opens their own clips:
+
+``` r
+pam_validate(cfg, reviewer = "Asha")
+```
+
+For reviewers on other computers, make one zip file each:
+
+``` r
+pam_reviewer_pack(cfg)                                 # review_packs/*.zip
+pam_reviewer_import(cfg, "verdicts_Ravi.csv")          # the file Ravi sends back
+```
+
+The reviewer extracts the zip file and opens `review.html` in a web browser.
+Nothing has to be installed, and no internet connection is needed. The last
+button of the page saves the CSV file to send back.
+
+``` r
+pam_reviewer_agreement(cfg)$pairs                      # agreement and kappa
+pam_validate(cfg, adjudicate = TRUE)                   # settle the clips without agreement
+pam_validation_report(cfg)
+```
+
+Clips on which the reviewers disagree are left out of the precision until they
+are settled.
 
 ------------------------------------------------------------------------
 
@@ -531,6 +603,9 @@ history.
 
 ``` r
 occ <- pam_build_occupancy(cfg)
+# or only the species you choose, by scientific or common name
+occ <- pam_build_occupancy(cfg, force = TRUE,
+                           species = c("Malabar Whistling-Thrush", "Nilgiri Flycatcher"))
 occ$summary
 names(occ$histories)
 ```
@@ -552,6 +627,26 @@ umf <- unmarked::unmarkedFrameOccu(y = y)
 fm <- unmarked::occu(~ 1 ~ 1, data = umf)
 summary(fm)
 ```
+
+**Counting by probability.** After a review and calibration, set
+`occupancy.detection: "p_correct"` to count the events whose calibrated
+probability of being correct is at least `occupancy.p_min`, instead of those
+above a confidence threshold.
+
+**When detections can be wrong.** `occu()` takes every detection as true. If
+you reviewed clips, best with a by-day round (Stage 5), export confirmed and
+unconfirmed detections for a model that estimates the false-positive rate:
+
+``` r
+fp <- pam_export_occupancy_fp(cfg)      # outputs/occupancy_fp/
+fp$summary                              # occasions with confirmed detections, per species
+umf <- unmarked::unmarkedFrameOccuFP(y = fp$y[["Eumyias albicaudatus"]], type = fp$type)
+fm <- unmarked::occuFP(~ 1, ~ 1, ~ 1, ~ 1, data = umf)
+```
+
+Such a model needs confirmed detections, and sites without the species. Check
+that the estimates make sense: these models can settle on a solution in which
+false and true detections are swapped, and other starting values then help.
 
 ------------------------------------------------------------------------
 
@@ -702,6 +797,15 @@ adds the fitted probability of being correct to each detection, and
 `pam_calibrate(write = TRUE)` also saves one plot per species.
 `pam_plot_calibration()` shows the fitted curves.
 
+With few reviewed clips per species, `engine = "hierarchical"` (package lme4)
+fits one mixed model to all species. Each species still has its own curve, but
+a species with few clips is pulled towards the average of the others, so 5
+judged clips are enough to give it a curve. pamline compares four models, from
+one curve for all species to differences between species and between sites, and
+keeps the simplest that predicts clips from recordings it has not seen about as
+well as the best one. Look at `cal$selection` and `cal$quality` before you use
+the thresholds, and at `pam_threshold_bootstrap()` to see how steady they are.
+
 ``` r
 thr <- pam_species_thresholds(cfg)                       # one row per species
 thr <- pam_species_thresholds(cfg, manual = data.frame(
@@ -807,17 +911,24 @@ thresholds matter.
 
 ### Stage 8: Reports
 
-Generates HTML, PDF and Excel reports with effort, detections, species
-richness and diversity, activity patterns, validation (with the species
-thresholds, when saved) and occupancy summaries. A section is left out when
-its inputs are not there. The formats come from `report.formats` in the
-config (PDF needs a LaTeX installation).
+Generates HTML, PDF and Excel reports. The HTML report is one file that you can
+send to others and open without an internet connection. It starts with the key
+findings, sentences made only from the numbers of the run, and then shows the
+recording effort and data quality, the species, the sites and their richness,
+the activity, how reliable the detections are, naive occupancy, the acoustic
+indices (if you ran the soundscape analysis) and the settings of the run. A
+section is left out when its inputs are not there, and the end of the report
+says why. The formats come from `report.formats` in the config (PDF needs a
+LaTeX installation; you can also print the HTML report to PDF).
 
 ``` r
 files <- pam_report(cfg)
 files
 
 pam_report(cfg, formats = "html")      # only the HTML report
+pam_report(cfg, formats = "html", force = TRUE,
+           sections = c("findings", "species", "activity"),
+           species = c("Malabar Whistling-Thrush", "Nilgiri Flycatcher"))
 ```
 
 ### Sharing the results: pamDP and Darwin Core
@@ -909,6 +1020,12 @@ many files are processed at the same time.
 | `pam_assemble_detections(cfg)`          | 3, 4  | Combine detection batches                      |
 | `pam_process_detections(cfg)`           | 4     | Clean and merge detections                     |
 | `pam_validation_draw(cfg, strategy, n)` | 5     | Draw a validation sample                       |
+| `pam_export_occupancy_fp(cfg)`          | 6     | Tables for false-positive occupancy models     |
+| `pam_validation_preview(cfg)`           | 5     | Count the events a round would add             |
+| `pam_validation_assign(cfg)`            | 5     | Share the clips among reviewers                |
+| `pam_reviewer_pack(cfg)`                | 5     | Zip file per reviewer, for other computers     |
+| `pam_reviewer_import(cfg, files)`       | 5     | Read the verdict files that come back          |
+| `pam_reviewer_agreement(cfg)`           | 5     | Agreement and kappa between reviewers          |
 | `pam_validation_export(cfg)`            | 5     | Export clips and spectrograms                  |
 | `pam_validate(cfg)`                     | 5     | Open the review app                            |
 | `pam_validation_report(cfg)`            | 5     | Precision metrics                              |

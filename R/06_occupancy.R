@@ -189,6 +189,121 @@ pam_site_covariates <- function(master, effort) {
 }
 
 
+#' Find the selected species among the detections (internal)
+#'
+#' @param det Detections with \code{species} and, when available,
+#'   \code{scientific_name} and \code{common_name}.
+#' @param wanted Names: scientific, common or "Scientific_Common".
+#' @return A list: \code{species} (matching values of \code{det$species}) and
+#'   \code{missing} (names that match nothing).
+#' @keywords internal
+#' @noRd
+pam_select_species <- function(det, wanted) {
+  cols <- intersect(c("species", "scientific_name", "common_name"), names(det))
+  key <- unique(det[, cols, with = FALSE])
+  low <- function(x) tolower(trimws(x))
+  hit <- Reduce(`|`, lapply(cols, function(cn) low(key[[cn]]) %in% low(wanted)))
+  known <- unlist(lapply(cols, function(cn) low(key[[cn]])))
+  list(species = unique(key$species[hit]), missing = wanted[!low(wanted) %in% known])
+}
+
+
+#' Confidence threshold of each species for the detection histories (internal)
+#'
+#' @param cfg A `pam_config` object.
+#' @param sci_names Scientific names.
+#' @return Numeric thresholds, one per name: from
+#'   `processing: species_thresholds_file`, else `processing: min_confidence`.
+#' @keywords internal
+#' @noRd
+pam_occupancy_thresholds <- function(cfg, sci_names) {
+  stage <- "06_occupancy"
+  global_thresh <- pam_or(cfg$processing$min_confidence, 0.5)
+  thresholds <- rep(global_thresh, length(sci_names))
+  thresh_file <- cfg$processing$species_thresholds_file
+  if (is.null(thresh_file) || !nzchar(thresh_file) || thresh_file == "null") return(thresholds)
+  thresh_path <- if (fs::is_absolute_path(thresh_file)) {
+    thresh_file
+  } else {
+    file.path(cfg$paths$project_root, thresh_file)
+  }
+  if (!file.exists(thresh_path)) {
+    pam_log("WARN",
+            paste("Thresholds file not found:", thresh_path,
+                  "; using global threshold", global_thresh),
+            stage = stage, log_dir = cfg$paths$logs)
+    return(thresholds)
+  }
+  sp_thresh <- data.table::fread(thresh_path)
+  idx <- match(sci_names, sp_thresh$scientific_name)
+  hit <- !is.na(idx) & !is.na(sci_names)
+  thresholds[hit] <- sp_thresh$threshold[idx[hit]]
+  pam_log("INFO",
+          sprintf("Loaded per-species thresholds from %s (%d of %d species matched)",
+                  thresh_path, sum(hit), length(sci_names)),
+          stage = stage, log_dir = cfg$paths$logs)
+  if (!any(hit)) {
+    pam_log("WARN",
+            paste("No species in the thresholds file matched the detections;",
+                  "using the global threshold", global_thresh),
+            stage = stage, log_dir = cfg$paths$logs)
+  }
+  thresholds
+}
+
+#' What counts as a detection in the histories (internal)
+#'
+#' @param cfg A `pam_config` object.
+#' @return A list: `detection` ("threshold" or "p_correct") and `p_min`.
+#' @keywords internal
+#' @noRd
+pam_occupancy_rule <- function(cfg) {
+  detection <- pam_or(cfg$occupancy$detection, "threshold")
+  if (!detection %in% c("threshold", "p_correct")) {
+    rlang::abort("occupancy: detection must be \"threshold\" or \"p_correct\"")
+  }
+  list(detection = detection, p_min = pam_or(cfg$occupancy$p_min, 0.5))
+}
+
+#' Mark the events that count as detections (internal)
+#'
+#' @param events Events with `scientific_name` and `confidence`.
+#' @param threshold Confidence threshold of each event's species.
+#' @param rule List from `pam_occupancy_rule()`.
+#' @param cal List from `pam_calibrate()`; needed for the "p_correct" rule.
+#' @return A list: `counted` (logical, one per event) and `by_p` (whether the
+#'   event's species was judged by its calibrated probability). Species without
+#'   a usable calibration keep their confidence threshold.
+#' @keywords internal
+#' @noRd
+pam_occupancy_counted <- function(events, threshold, rule, cal = NULL) {
+  counted <- events$confidence >= threshold
+  by_p <- rep(FALSE, nrow(events))
+  if (identical(rule$detection, "p_correct")) {
+    p <- pam_calibrated_probability(cal, events)
+    usable <- cal$thresholds$scientific_name[!cal$thresholds$method %in% "default"]
+    by_p <- p$scientific_name %in% usable
+    counted <- ifelse(by_p, !is.na(p$p_correct) & p$p_correct >= rule$p_min, counted)
+  }
+  list(counted = counted %in% TRUE, by_p = by_p)
+}
+
+#' Calibration for the "p_correct" rule (internal)
+#'
+#' @param cfg A `pam_config` object.
+#' @param run_id Detection run.
+#' @return The list of `pam_calibrate()`, from the present verdicts.
+#' @keywords internal
+#' @noRd
+pam_occupancy_calibration <- function(cfg, run_id) {
+  tryCatch(pam_calibrate(cfg, run_id = run_id), error = function(e) {
+    rlang::abort(c("occupancy: detection = \"p_correct\" needs a reviewed validation sample of this run.",
+                   x = conditionMessage(e),
+                   i = "Review a sample first, or set occupancy: detection to \"threshold\"."))
+  })
+}
+
+
 # ---- Main wrapper ----
 
 #' Build occupancy detection histories for all qualifying species
@@ -202,6 +317,10 @@ pam_site_covariates <- function(master, effort) {
 #' @param run_id Character. The detection run to use. Defaults to
 #'   \code{cfg$occupancy$run_id}.
 #' @param force Logical. Rebuild even if outputs exist? Default FALSE.
+#' @param species Species to build histories for: \code{"all"} (the default),
+#'   \code{"none"} (only the effort and covariate tables) or a character vector
+#'   of names (scientific, common or "Scientific_Common"). Defaults to
+#'   \code{cfg$occupancy$species}.
 #' @return Invisibly, a list with \code{histories} (named list of wide
 #'   matrices), \code{effort}, \code{site_covariates}, \code{summary}.
 #' @details
@@ -224,9 +343,22 @@ pam_site_covariates <- function(master, effort) {
 #' values are used. Species not listed fall back to
 #' \code{processing.min_confidence}.
 #'
+#' ## Counting by probability
+#' With \code{occupancy.detection: "p_correct"}, an event counts when its
+#' calibrated probability of being correct (see
+#' \code{\link{pam_calibrated_probability}}) is at least
+#' \code{occupancy.p_min} (default 0.5), instead of by its confidence. It needs
+#' a reviewed validation sample of the run. Events scoring below the lowest
+#' reviewed score of the calibration do not count, and species without a usable
+#' calibration keep their confidence threshold. The \code{detection_rule} column
+#' of the summary says which rule each species got.
+#'
 #' ## Species filter
 #' Only species with at least \code{occupancy.min_detections} total
-#' detections (after the confidence cut) get a history matrix.
+#' detections (after the confidence cut) get a history matrix. With
+#' \code{species}, only the species you name are considered; the minimum still
+#' applies to them, and the log names those that miss it. A rebuild removes the
+#' history files of species that are no longer selected.
 #'
 #' @examples
 #' ex <- pam_example_project()
@@ -238,11 +370,20 @@ pam_site_covariates <- function(master, effort) {
 #' occ$summary
 #' # detection history of the first species: rows = sites, columns = days, NA = not surveyed
 #' occ$histories[[1]]
+#'
+#' # only one species, chosen by name
+#' one <- suppressMessages(pam_build_occupancy(ex$cfg, force = TRUE, species = occ$summary$species[1]))
+#' names(one$histories)
 #' @export
 pam_build_occupancy <- function(cfg,
                                 run_id = cfg$occupancy$run_id,
-                                force = FALSE) {
+                                force = FALSE,
+                                species = pam_or(cfg$occupancy$species, "all")) {
   stage <- "06_occupancy"
+  wanted <- unlist(species, use.names = FALSE)
+  if (!length(wanted)) {
+    stop("No species selected. Use \"all\", \"none\" or at least one species name.", call. = FALSE)
+  }
   occ_dir <- file.path(cfg$paths$occupancy, run_id)
 
   summary_path <- file.path(occ_dir, "occupancy_summary.csv")
@@ -300,45 +441,19 @@ pam_build_occupancy <- function(cfg,
   occasion_days <- pam_check_bin_days(
     pam_or(cfg$occupancy$occasion_length_days, 1L)
   )
-  global_thresh <- if (!is.null(cfg$processing$min_confidence)) {
-    cfg$processing$min_confidence
-  } else {
-    0.5
-  }
+  rule <- pam_occupancy_rule(cfg)
 
   # ---- Per-species thresholds ----
   all_species <- unique(det$species)
-  thresholds <- stats::setNames(
-    rep(global_thresh, length(all_species)),
+  # The thresholds file is keyed by scientific name, while det$species can
+  # also carry the common name ("Genus species_Common name"), so look each
+  # species up by its scientific name when the column exists.
+  sci_names <- if ("scientific_name" %in% names(det)) {
+    det$scientific_name[match(all_species, det$species)]
+  } else {
     all_species
-  )
-
-  thresh_file <- cfg$processing$species_thresholds_file
-  if (!is.null(thresh_file) && nzchar(thresh_file) &&
-      thresh_file != "null") {
-    thresh_path <- if (fs::is_absolute_path(thresh_file)) {
-      thresh_file
-    } else {
-      file.path(cfg$paths$project_root, thresh_file)
-    }
-    if (file.exists(thresh_path)) {
-      sp_thresh <- data.table::fread(thresh_path)
-      for (i in seq_len(nrow(sp_thresh))) {
-        sp <- sp_thresh$scientific_name[i]
-        if (sp %in% names(thresholds)) {
-          thresholds[sp] <- sp_thresh$threshold[i]
-        }
-      }
-      pam_log("INFO",
-              paste("Loaded per-species thresholds from", thresh_path),
-              stage = stage, log_dir = cfg$paths$logs)
-    } else {
-      pam_log("WARN",
-              paste("Thresholds file not found:", thresh_path,
-                    "; using global threshold", global_thresh),
-              stage = stage, log_dir = cfg$paths$logs)
-    }
   }
+  thresholds <- stats::setNames(pam_occupancy_thresholds(cfg, sci_names), all_species)
 
   # ---- Filter master to valid, in-deployment recordings ----
   master <- master[qc_pass == TRUE & in_deployment == TRUE]
@@ -398,6 +513,24 @@ pam_build_occupancy <- function(cfg,
 
   # ---- Filter species ----
   sp_counts <- det[, .N, by = species]
+  pick_none <- identical(tolower(wanted), "none")
+  if (pick_none) {
+    sp_counts <- sp_counts[0L]
+  } else if (!identical(tolower(wanted), "all")) {
+    sel <- pam_select_species(det, wanted)
+    if (length(sel$missing)) {
+      pam_log("WARN", paste("Selected species without detections:", paste(sel$missing, collapse = ", ")),
+              stage = stage, log_dir = cfg$paths$logs)
+    }
+    sp_counts <- sp_counts[species %in% sel$species]
+    few <- sp_counts[N < min_det]
+    if (nrow(few)) {
+      pam_log("WARN",
+              sprintf("Selected species with fewer than %d detections get no history: %s", min_det,
+                      paste(sprintf("%s (%d)", few$species, few$N), collapse = ", ")),
+              stage = stage, log_dir = cfg$paths$logs)
+    }
+  }
   qualifying <- sp_counts[N >= min_det, species]
   pam_log("INFO",
           sprintf("%d species with >= %d detections: %s",
@@ -405,11 +538,23 @@ pam_build_occupancy <- function(cfg,
                   paste(qualifying, collapse = ", ")),
           stage = stage, log_dir = cfg$paths$logs)
 
-  if (length(qualifying) == 0L) {
+  if (length(qualifying) == 0L && !pick_none) {
     pam_log("WARN",
             "No species qualify. Lower min_detections or check data.",
             stage = stage, log_dir = cfg$paths$logs)
     return(invisible(NULL))
+  }
+
+  # ---- What counts as a detection ----
+  cal <- if (rule$detection == "p_correct" && length(qualifying)) pam_occupancy_calibration(cfg, run_id) else NULL
+  marked <- pam_occupancy_counted(det, unname(thresholds[det$species]),
+                                  if (is.null(cal)) list(detection = "threshold") else rule, cal)
+  det[, `:=`(counted = marked$counted, by_p = marked$by_p)]
+  if (!is.null(cal)) {
+    raw <- setdiff(qualifying, unique(det$species[det$by_p]))
+    pam_log(if (length(raw)) "WARN" else "INFO", sprintf(
+      "Detections count from a calibrated probability of %.2f; %d of %d species without a usable calibration keep their confidence threshold",
+      rule$p_min, length(raw), length(qualifying)), stage = stage, log_dir = cfg$paths$logs)
   }
 
   # ---- Build histories ----
@@ -421,8 +566,9 @@ pam_build_occupancy <- function(cfg,
     sp_events <- det[species == sp]
     thresh <- thresholds[sp]
 
-    wide <- pam_detection_matrix(sp_events, effort,
-                                 threshold = thresh)
+    by_p <- any(sp_events$by_p)
+    wide <- pam_detection_matrix(sp_events[counted == TRUE], effort,
+                                 threshold = -Inf)
     histories[[sp]] <- wide
 
     n_sites <- nrow(wide)
@@ -435,11 +581,12 @@ pam_build_occupancy <- function(cfg,
 
     summary_rows[[idx]] <- data.table::data.table(
       species = sp,
-      threshold_used = thresh,
+      threshold_used = if (by_p) NA_real_ else thresh,
       n_sites = n_sites,
       n_occasions = n_occ,
       n_sites_detected = n_det_sites,
-      naive_occupancy = round(naive_occ, 3)
+      naive_occupancy = round(naive_occ, 3),
+      detection_rule = if (by_p) sprintf("p_correct >= %g", rule$p_min) else sprintf("confidence >= %g", thresh)
     )
 
     pam_log("INFO",
@@ -451,10 +598,25 @@ pam_build_occupancy <- function(cfg,
   # ---- Build covariates ----
   occ_cov <- pam_occasion_covariates(effort)
   site_cov <- pam_site_covariates(master, effort)
-  summary_dt <- data.table::rbindlist(summary_rows)
+  summary_dt <- if (length(summary_rows)) {
+    data.table::rbindlist(summary_rows)
+  } else {
+    data.table::data.table(species = character(), threshold_used = numeric(), n_sites = integer(),
+                           n_occasions = integer(), n_sites_detected = integer(),
+                           naive_occupancy = numeric(), detection_rule = character())
+  }
 
   # ---- Write outputs ----
   if (!dir.exists(occ_dir)) dir.create(occ_dir, recursive = TRUE)
+
+  # histories of an earlier build that are not part of this one
+  current <- paste0("detection_history_", gsub(" ", "_", qualifying), ".csv")
+  old <- setdiff(list.files(occ_dir, pattern = "^detection_history_.*\\.csv$"), current)
+  if (length(old)) {
+    unlink(file.path(occ_dir, old))
+    pam_log("INFO", sprintf("Removed %d history file(s) of species no longer selected", length(old)),
+            stage = stage, log_dir = cfg$paths$logs)
+  }
 
   for (sp in qualifying) {
     sp_safe <- gsub(" ", "_", sp)

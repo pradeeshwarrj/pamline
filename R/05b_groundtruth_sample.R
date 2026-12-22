@@ -146,7 +146,15 @@ pam_recall_draw <- function(cfg, n = cfg$recall$n_segments, run_id = cfg$birdnet
             "segment_s", "slot_time", "hour", "clip_file", "spec_file")
   new <- new[, keep, with = FALSE]
   all_rows <- data.table::rbindlist(list(existing, new), use.names = TRUE, fill = TRUE)
+  # site, day and chance of being drawn, so annotated segments can join occupancy data
+  sites <- pam_site_lookup(cfg)
+  all_rows[, site_id := if (is.null(sites)) NA_character_ else sites$site_id[match(rel, sites$rel)]]
+  all_rows[, occasion_id := data.table::fifelse(is.na(site_id), NA_character_,
+                                                paste(site_id, substr(slot_time, 1L, 10L), sep = "|"))]
+  all_rows[, inclusion_prob := data.table::fifelse(seg_key %in% frame$seg_key,
+                                                   sum(seg_key %in% frame$seg_key) / nrow(frame), NA_real_)]
   pam_write_csv_atomic(all_rows, seg_path)
+  new <- all_rows[round == round_id]
   pam_log("INFO", sprintf("round %d: %d new segments, %d in total (%d s each)",
                           round_id, nrow(new), nrow(all_rows), rc$segment_s),
           "05b_groundtruth", cfg$paths$logs)

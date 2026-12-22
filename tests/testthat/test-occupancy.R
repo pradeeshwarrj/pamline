@@ -450,6 +450,36 @@ test_that("pam_build_occupancy: per-species threshold file overrides global thre
   expect_equal(res$summary$naive_occupancy, 0)
 })
 
+test_that("pam_build_occupancy: species thresholds match by scientific name when species carries the common name", {
+  tmp <- withr::local_tempdir()
+  thr <- file.path(tmp, "thr.csv")
+  data.table::fwrite(data.table::data.table(scientific_name = "Aus bus", threshold = 0.95), thr)
+  cfg <- make_occ_project(tmp, thresh_file = thr)
+  # Real Stage 4 output: species is "Genus species_Common name"
+  det_path <- file.path(tmp, "detections", "run01", "processed", "detections_clean.csv")
+  det <- data.table::fread(det_path)
+  det[, scientific_name := species]
+  det[, species := paste0(species, "_Common ", tolower(substr(species, 1, 3)))]
+  data.table::fwrite(det, det_path)
+
+  res <- suppressMessages(pam_build_occupancy(cfg, run_id = "run01", force = TRUE))
+  expect_equal(res$summary$threshold_used, 0.95)
+  expect_equal(res$summary$naive_occupancy, 0)
+})
+
+test_that("pam_build_occupancy: a thresholds file that matches no species is logged and ignored", {
+  tmp <- withr::local_tempdir()
+  thr <- file.path(tmp, "thr.csv")
+  data.table::fwrite(data.table::data.table(scientific_name = "Zzz zzz", threshold = 0.95), thr)
+  cfg <- make_occ_project(tmp, thresh_file = thr)
+  res <- suppressMessages(pam_build_occupancy(cfg, run_id = "run01", force = TRUE))
+  expect_equal(res$summary$threshold_used, 0.5)
+  log_text <- paste(unlist(lapply(
+    list.files(file.path(tmp, "logs"), full.names = TRUE, recursive = TRUE),
+    readLines, warn = FALSE)), collapse = "\n")
+  expect_match(log_text, "No species in the thresholds file matched")
+})
+
 test_that("pam_build_occupancy: missing thresholds file falls back to global threshold", {
   tmp <- withr::local_tempdir()
   cfg <- make_occ_project(tmp, thresh_file = file.path(tmp, "nope.csv"))
@@ -479,4 +509,43 @@ test_that("pam_build_occupancy: errors when detections lack any timestamp column
   cfg <- make_occ_project(tmp, det_cols = c("filename", "species", "confidence"))
   expect_error(suppressMessages(pam_build_occupancy(cfg, run_id = "run01", force = TRUE)),
                "detection_datetime")
+})
+
+test_that("pam_build_occupancy: species can be all, none or chosen by name", {
+  tmp <- withr::local_tempdir()
+  cfg <- make_occ_project(tmp)
+  cfg$occupancy$min_detections <- 2
+  det_path <- file.path(tmp, "detections", "run01", "processed", "detections_clean.csv")
+  det <- data.table::fread(det_path)
+  det[, scientific_name := species]
+  det[, common_name := ifelse(species == "Aus bus", "Common aus", "Common bus")]
+  det[, species := paste(scientific_name, common_name, sep = "_")]
+  data.table::fwrite(det, det_path)
+  build <- function(...) suppressMessages(pam_build_occupancy(cfg, run_id = "run01", force = TRUE, ...))
+  files <- function() list.files(file.path(tmp, "occupancy", "run01"), pattern = "^detection_history_")
+
+  all_sp <- build()
+  expect_equal(nrow(all_sp$summary), 2L)
+  expect_equal(nrow(build(species = "ALL")$summary), 2L)
+  expect_length(files(), 2L)
+
+  # by scientific or common name, in any case; the other history file goes
+  for (nm in c("Bus cus", "common BUS", "Bus cus_Common bus")) {
+    one <- build(species = nm)
+    expect_equal(one$summary$species, "Bus cus_Common bus", info = nm)
+    expect_length(files(), 1L)
+  }
+  expect_equal(one$histories[[1]], all_sp$histories[["Bus cus_Common bus"]])
+
+  # from the config, as YAML gives it
+  cfg$occupancy$species <- list("Aus bus", "Zzz zzz")
+  expect_equal(build()$summary$species, "Aus bus_Common aus")
+
+  none <- build(species = "none")
+  expect_equal(nrow(none$summary), 0L)
+  expect_length(files(), 0L)
+  expect_gt(nrow(none$effort), 0L)
+  expect_equal(names(none$summary), names(all_sp$summary))
+  expect_error(build(species = character()), "No species selected")
+  expect_null(build(species = "Zzz zzz"))
 })

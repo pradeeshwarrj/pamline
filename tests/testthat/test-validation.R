@@ -225,7 +225,7 @@ test_that("pam_validation_report: writes the three precision tables and returns 
   pool <- data.table::data.table(scientific_name = "Myophonus horsfieldii",
                                  confidence = c(rep(0.35, 5), rep(0.8, 5)))
   m <- suppressMessages(pam_validation_report(cfg, "t", pool = pool))
-  expect_named(m, c("cells", "thresholds", "confusion", "by_source"))
+  expect_named(m, c("cells", "thresholds", "confusion", "by_source", "support"))
   expect_true(file.exists(file.path(vd, "precision_by_source.csv")))
   expect_true(file.exists(file.path(vd, "precision_by_cell.csv")))
   expect_true(file.exists(file.path(vd, "precision_by_threshold.csv")))

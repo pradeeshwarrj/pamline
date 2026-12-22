@@ -10,12 +10,14 @@ pam_calibrated_probability(cal, detections)
 \item{cal}{The list returned by \code{\link[=pam_calibrate]{pam_calibrate()}}.}
 
 \item{detections}{A data frame with \code{scientific_name} and \code{confidence} (for
-example a table from \code{\link[=pam_validation_draw]{pam_validation_draw()}}).}
+example a table from \code{\link[=pam_validation_draw]{pam_validation_draw()}}). When the shared model has
+site effects, the site comes from a \code{site_id} or \code{rel} column; without
+either, an average site is assumed.}
 }
 \value{
 \code{detections} as a data.table with two added columns: \code{p_correct} (the
 fitted probability, \code{NA} where there is no model) and \code{p_model}
-("logistic", "pooled" or "none").
+("logistic", "shared", "pooled" or "none").
 }
 \description{
 Applies the fitted calibration to detections, using for each species the
