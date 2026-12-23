@@ -464,7 +464,7 @@ test_that("pam_report: render failures are logged and do not abort other formats
     render = function(...) stop("no latex"),
     .package = "rmarkdown"
   )
-  gen <- suppressWarnings(suppressMessages(pam_report(cfg)))
+  expect_warning(gen <- suppressMessages(pam_report(cfg)), "HTML and PDF report not written")
   expect_equal(basename(gen), "report_run1.xlsx")
   log_txt <- paste(readLines(file.path(tmp, "logs", "08_report.log")), collapse = "\n")
   expect_match(log_txt, "HTML rendering failed")
@@ -778,6 +778,52 @@ test_that("the full report renders with validation and the chosen sections", {
                                                              sections = c("species", "methods")))))
   expect_match(small, "id=\"species\"", fixed = TRUE)
   expect_false(grepl("id=\"reliability\"|<figure class=\"pf\"", small))
+})
+
+# precision tables as pamline 1.3.1 wrote them: no interval, no number of judged clips
+old_precision_tables <- function(cfg) {
+  dir <- file.path(cfg$paths$detections, "run01", "validation")
+  f <- file.path(dir, "precision_by_threshold.csv")
+  new <- data.table::fread(f)
+  data.table::fwrite(new[, .(scientific_name, min_confidence, n_events, coverage, precision_est)], f)
+  unlink(file.path(dir, "still_to_review.csv"))
+  new
+}
+
+test_that("precision tables of earlier versions are read with the clips counted from the bands", {
+  r <- report_validated()
+  new <- old_precision_tables(r$cfg)
+  d <- suppressMessages(pam_report_data(r$cfg, "run01"))
+  low <- function(x) x[min_confidence == min(min_confidence)][order(scientific_name), .(scientific_name, n_judged)]
+  expect_equal(low(d$by_threshold), low(new), ignore_attr = TRUE)
+  expect_true(all(is.na(d$by_threshold$ci_low)))
+  expect_match(d$findings, "of the detections with a score of", all = FALSE)
+  expect_false(any(grepl("NA|interval", d$findings)))
+
+  unlink(file.path(r$cfg$paths$detections, "run01", "validation", "precision_by_cell.csv"))
+  d <- suppressMessages(pam_report_data(r$cfg, "run01"))
+  expect_true(all(is.na(d$species_summary$n_judged)))      # unknown, not zero
+  expect_null(pam_rep_by_threshold(NULL))
+})
+
+test_that("the HTML report is written with precision tables of earlier versions", {
+  skip_on_cran()
+  skip_if_not_installed("rmarkdown")
+  skip_if_not(rmarkdown::pandoc_available(), "pandoc is not available")
+  r <- report_validated()
+  old_precision_tables(r$cfg)
+  make <- function() {
+    f <- suppressWarnings(suppressMessages(pam_report(r$cfg, formats = "html", force = TRUE, clips = FALSE)))
+    expect_length(f, 1L)
+    gsub("\\s+", " ", paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = " "))
+  }
+  html <- make()
+  expect_true(grepl("estimated correct \\([0-9]+ clips judged\\)", html))
+  expect_true(grepl("Compute the precision again", html, fixed = TRUE))
+  unlink(file.path(r$cfg$paths$detections, "run01", "validation", "precision_by_cell.csv"))
+  html <- make()
+  expect_true(grepl("estimated correct<", html, fixed = TRUE))
+  expect_false(grepl("NA clips|not reviewed", html))
 })
 
 test_that("the workbook has a cover, one row per species and the methods", {

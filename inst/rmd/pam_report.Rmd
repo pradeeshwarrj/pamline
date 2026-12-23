@@ -75,7 +75,7 @@ if (html) {
     if (has(sp)) tile(pam_rep_num(nrow(sp)), if (is.null(p$species)) "species kept" else "species chosen"),
     if (has(sp)) tile(pam_rep_num(sum(sp$events)), "events kept"),
     if (has(all_sp) && is.finite(all_sp$precision_est)) tile(percent(all_sp$precision_est),
-      sprintf("estimated correct (%s clips judged)", pam_rep_num(all_sp$n_judged))))
+      if (is.na(all_sp$n_judged)) "estimated correct" else sprintf("estimated correct (%s clips judged)", pam_rep_num(all_sp$n_judged))))
   links <- sprintf("<a href=\"#%s\">%s</a>", plan$show, pam_rep_esc(titles[plan$show]))
   pam_rep_raw("<div class=\"page\"><nav class=\"toc\" aria-label=\"Sections\"><b>In this report</b>", links, "</nav><main>",
               "<div class=\"cover\"><p class=\"kick\">Passive acoustic monitoring</p><h1>", pam_rep_esc(params$title), "</h1><p>",
@@ -167,8 +167,8 @@ s <- sp[, .(species = species_cell(common_name, scientific_name), events, sites,
             first = pam_rep_date(first_seen, FALSE), last = pam_rep_date(last_seen, FALSE), median_score)]
 nm <- c("Species", "Events", "Sites", "First", "Last", "Median score")
 key <- list(sp$common_name, NULL, NULL, sp$first_seen, sp$last_seen, NULL)
-if (!all(is.na(sp$n_judged))) {
-  s[, `:=`(judged = sp$n_judged, correct = ifelse(sp$n_judged > 0, percent(sp$precision_est), "not reviewed"),
+if (!all(is.na(sp$n_judged)) || !all(is.na(sp$precision_est))) {
+  s[, `:=`(judged = sp$n_judged, correct = ifelse(sp$n_judged %in% 0L, "not reviewed", percent(sp$precision_est)),
            ci = interval(sp$ci_low, sp$ci_high))]
   nm <- c(nm, "Clips judged", "Estimated correct", "95% interval")
   key <- c(key, list(NULL, sp$precision_est, sp$ci_low))
@@ -256,7 +256,9 @@ if (!is.null(v)) {
 
 ```{r prec-fig, eval=drawn("reliability", "prec"), fig.width=wide, fig.height=rows_in(nrow(f$prec$data), 0.27, 1.6, 0.8), fig.alt="Estimated share of correct detections per species with 95% interval"}
 head3("Correct detections per species")
-how("Each reviewed clip counts for the detections it stands for, so a round that drew more clips from the low scores does not make a species look worse. The line is the 95% interval; with few clips it is wide.")
+how("Each reviewed clip counts for the detections it stands for, so a round that drew more clips from the low scores does not make a species look worse. ",
+    if (all(is.na(f$prec$data$ci_low))) "The precision tables come from an earlier version of pamline and have no interval. Compute the precision again (pam_validation_report()) to add it."
+    else "The line is the 95% interval; with few clips it is wide.")
 print(f$prec)
 ```
 

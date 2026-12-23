@@ -284,7 +284,7 @@ pam_fig_precision <- function(data, top_n = 12L) {
     ggplot2::geom_linerange(ggplot2::aes(xmin = ci_low, xmax = ci_high), colour = k$main, alpha = 0.45, linewidth = 1.6, na.rm = TRUE) +
     ggplot2::geom_point(colour = k$main, size = 2.8) +
     ggplot2::scale_x_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25), labels = function(v) paste0(100 * v, "%")) +
-    ggplot2::labs(x = "Estimated share correct, with 95% interval", y = NULL) + pam_rep_theme("x")
+    ggplot2::labs(x = paste0("Estimated share correct", if (!all(is.na(sp$ci_low))) ", with 95% interval"), y = NULL) + pam_rep_theme("x")
 }
 
 #' Precision and recall against the confidence threshold (internal)
@@ -306,7 +306,7 @@ pam_fig_thresholds <- function(data) {
   if (!nrow(d) || data.table::uniqueN(d$x) < 2L) return(NULL)
   k <- pam_rep_colours()
   ggplot2::ggplot(d, ggplot2::aes(x = x, y = y)) +
-    ggplot2::geom_ribbon(ggplot2::aes(ymin = low, ymax = high), fill = k$main, alpha = 0.15) +
+    ggplot2::geom_ribbon(ggplot2::aes(ymin = low, ymax = high), fill = k$main, alpha = 0.15, na.rm = TRUE) +
     ggplot2::geom_line(colour = k$main, linewidth = 0.9) + ggplot2::geom_point(colour = k$main, size = 2.2) +
     ggplot2::facet_wrap(~group) +
     ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25), labels = function(v) paste0(100 * v, "%")) +

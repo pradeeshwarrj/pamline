@@ -400,6 +400,11 @@ pam_report <- function(cfg,
   )
 
   generated <- character()
+  failed <- character()
+  not_written <- function(format, e, hint = "") {
+    pam_log("WARN", paste0(format, " failed: ", conditionMessage(e), hint), stage = stage, log_dir = cfg$paths$logs)
+    TRUE
+  }
 
   # ---- Find template ----
   template <- system.file("rmd", "pam_report.Rmd", package = "pamline")
@@ -418,7 +423,7 @@ pam_report <- function(cfg,
     } else {
       pam_log("INFO", "Rendering HTML report...",
               stage = stage, log_dir = cfg$paths$logs)
-      tryCatch({
+      bad <- tryCatch({
         if (clips && "species" %in% sections) {
           rmd_params$clips <- tryCatch(pam_report_clips(cfg, data), error = function(e) {
             pam_log("INFO", paste("No clips in the report:", conditionMessage(e)),
@@ -439,11 +444,11 @@ pam_report <- function(cfg,
         generated <- c(generated, html_out)
         pam_log("INFO", paste("HTML:", html_out),
                 stage = stage, log_dir = cfg$paths$logs)
+        FALSE
       }, error = function(e) {
-        pam_log("WARN",
-                paste("HTML rendering failed:", conditionMessage(e)),
-                stage = stage, log_dir = cfg$paths$logs)
+        not_written("HTML rendering", e)
       })
+      if (bad) failed <- c(failed, "HTML")
     }
   }
 
@@ -457,7 +462,7 @@ pam_report <- function(cfg,
     } else {
       pam_log("INFO", "Rendering PDF report...",
               stage = stage, log_dir = cfg$paths$logs)
-      tryCatch({
+      bad <- tryCatch({
         rmarkdown::render(
           input = template,
           output_format = "pdf_document",
@@ -471,12 +476,11 @@ pam_report <- function(cfg,
         generated <- c(generated, pdf_out)
         pam_log("INFO", paste("PDF:", pdf_out),
                 stage = stage, log_dir = cfg$paths$logs)
+        FALSE
       }, error = function(e) {
-        pam_log("WARN",
-                paste("PDF rendering failed:", conditionMessage(e),
-                      "\nInstall LaTeX with: tinytex::install_tinytex()"),
-                stage = stage, log_dir = cfg$paths$logs)
+        not_written("PDF rendering", e, " \nInstall LaTeX with: tinytex::install_tinytex()")
       })
+      if (bad) failed <- c(failed, "PDF")
     }
   }
 
@@ -490,16 +494,16 @@ pam_report <- function(cfg,
     } else {
       pam_log("INFO", "Writing Excel report...",
               stage = stage, log_dir = cfg$paths$logs)
-      tryCatch({
+      bad <- tryCatch({
         pam_report_excel(data, xlsx_out)
         generated <- c(generated, xlsx_out)
         pam_log("INFO", paste("Excel:", xlsx_out),
                 stage = stage, log_dir = cfg$paths$logs)
+        FALSE
       }, error = function(e) {
-        pam_log("WARN",
-                paste("Excel writing failed:", conditionMessage(e)),
-                stage = stage, log_dir = cfg$paths$logs)
+        not_written("Excel writing", e)
       })
+      if (bad) failed <- c(failed, "Excel")
     }
   }
 
@@ -508,5 +512,9 @@ pam_report <- function(cfg,
                 length(generated), "files produced."),
           stage = stage, log_dir = cfg$paths$logs)
 
+  # a warning, so that the stage does not end as if everything was written
+  if (length(failed)) {
+    warning(paste(failed, collapse = " and "), " report not written; the reason is in the log (08_report.log)", call. = FALSE)
+  }
   invisible(generated)
 }

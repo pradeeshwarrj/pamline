@@ -46,6 +46,32 @@ pam_rep_read <- function(...) {
   if (is.null(x) || !nrow(x)) NULL else x
 }
 
+#' Precision per threshold, also from earlier versions (internal)
+#'
+#' `precision_by_threshold.csv` written before pamline 1.4.0 has no interval and
+#' no number of judged clips. The clips are counted from the table per
+#' confidence band; the interval stays empty.
+#' @param x `precision_by_threshold.csv`, or NULL.
+#' @param cells `precision_by_cell.csv`, or NULL.
+#' @return `x` with the columns `n_judged`, `ci_low` and `ci_high`.
+#' @keywords internal
+#' @noRd
+pam_rep_by_threshold <- function(x, cells = NULL) {
+  if (is.null(x) || !all(c("scientific_name", "min_confidence", "precision_est") %in% names(x))) return(NULL)
+  for (cn in setdiff(c("ci_low", "ci_high"), names(x))) data.table::set(x, j = cn, value = NA_real_)
+  if (!"n_judged" %in% names(x)) {
+    data.table::set(x, j = "n_judged", value = NA_integer_)
+    if (!is.null(cells) && all(c("scientific_name", "n_judged") %in% names(cells))) {
+      n <- cells[, .(n = sum(n_judged, na.rm = TRUE)), by = scientific_name]
+      n <- rbind(n, data.table::data.table(scientific_name = "ALL", n = sum(n$n)))
+      # the cells cover every band, so their sum belongs to the lowest threshold only
+      low <- which(x$min_confidence == min(x$min_confidence))
+      data.table::set(x, low, "n_judged", as.integer(n$n[match(x$scientific_name[low], n$scientific_name)]))
+    }
+  }
+  x[]
+}
+
 #' Common name of each species (internal)
 #' @param species Labels such as "Myophonus horsfieldii_Malabar Whistling-Thrush".
 #' @keywords internal
@@ -151,7 +177,7 @@ pam_report_species <- function(det, by_threshold = NULL, thresholds = NULL, supp
     for (cn in c("ci_low", "ci_high")) if (!cn %in% names(p)) p[, (cn) := NA_real_]
     out[p, `:=`(n_judged = as.integer(i.n_judged), precision_est = i.precision_est, ci_low = i.ci_low,
                 ci_high = i.ci_high), on = "scientific_name"]
-    out[is.na(n_judged), n_judged := 0L]
+    if (!all(is.na(p$n_judged))) out[is.na(n_judged), n_judged := 0L]
   }
   if (!is.null(thresholds) && all(c("scientific_name", "threshold") %in% names(thresholds))) {
     out[unique(thresholds, by = "scientific_name"), threshold := as.numeric(i.threshold), on = "scientific_name"]
@@ -284,7 +310,7 @@ pam_report_details <- function(cfg, run_id, data, species = NULL) {
     if (is.null(x) || is.null(species) || is.null(det) || !col %in% names(x)) return(x)
     x[x[[col]] %in% c(also, unique(det$scientific_name), unique(det$species))]
   }
-  by_threshold <- rd("precision_by_threshold.csv")
+  by_threshold <- pam_rep_by_threshold(rd("precision_by_threshold.csv"), rd("precision_by_cell.csv"))
   calib_thr <- rd("calibration_thresholds.csv")
   thr <- if (!is.null(data$thresholds)) data$thresholds else calib_thr
   support <- rd("still_to_review.csv")
@@ -407,9 +433,11 @@ pam_report_findings <- function(data) {
     if (judged > 0 && !is.null(all_sp) && nrow(all_sp) && all(c("ci_low", "ci_high") %in% names(all_sp))) {
       a <- all_sp[which.min(min_confidence)]
       if (is.finite(a$precision_est)) {
-        line <- paste0(line, sprintf(" Weighted by how the clips were drawn, an estimated **%s%%** of the detections with a score of %s or more are correct (95%% interval %s to %s%%%s).",
-                                     num(100 * a$precision_est), format(a$min_confidence), num(100 * a$ci_low), num(100 * a$ci_high),
-                                     if (isTRUE(a$coverage < 0.95)) sprintf("; the reviewed clips stand for %s%% of them", num(100 * a$coverage)) else ""))
+        extra <- c(if (is.finite(a$ci_low) && is.finite(a$ci_high)) sprintf("95%% interval %s to %s%%", num(100 * a$ci_low), num(100 * a$ci_high)),
+                   if (isTRUE(a$coverage < 0.95)) sprintf("the reviewed clips stand for %s%% of them", num(100 * a$coverage)))
+        line <- paste0(line, sprintf(" Weighted by how the clips were drawn, an estimated **%s%%** of the detections with a score of %s or more are correct%s.",
+                                     num(100 * a$precision_est), format(a$min_confidence),
+                                     if (length(extra)) sprintf(" (%s)", paste(extra, collapse = "; ")) else ""))
       }
     }
     out <- c(out, line)
