@@ -109,7 +109,7 @@ ex <- pam_example_project()
 # the later stages read the master table that the scan builds
 res <- suppressMessages(pam_scan_audio(ex$cfg))
 plan <- pam_validation_preview(ex$cfg, strategy = "stratified", n_per_cell = 2)
-#> 2026-12-22 12:08:31 [INFO] [03_assemble] assembled 19 detections (1 duplicates removed) from 1 batch files
+#> 2026-12-23 06:35:15 [INFO] [03_assemble] assembled 19 detections (1 duplicates removed) from 1 batch files
 plan$n_new
 #> [1] 11
 as.data.frame(plan$cells)
@@ -124,7 +124,7 @@ as.data.frame(plan$cells)
 
 # by day: how many events would two days per site and month give?
 by_day <- pam_validation_preview(ex$cfg, strategy = "occasion", n_occasions = 2)
-#> 2026-12-22 12:08:31 [INFO] [03_assemble] assembled 19 detections (1 duplicates removed) from 1 batch files
+#> 2026-12-23 06:35:15 [INFO] [03_assemble] assembled 19 detections (1 duplicates removed) from 1 batch files
 by_day$n_new
 #> [1] 10
 as.data.frame(by_day$occasions)
